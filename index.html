@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revelation Reciting Game — 13 Pages</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --gold:#b8860b; --gold-light:#e8c84a; --parchment:#faf6ee; --parchment-dark:#f0e8d4;
+    --ink:#1a1208; --ink-mid:#3d2e10; --ink-light:#7a6040; --rule:#c9b47a;
+    --panel:#f5edd8; --red:#c0272d; --orange:#e07b00; --green:#2e7d32;
+  }
+  body{ font-family:'EB Garamond', Georgia, serif; background:var(--parchment); color:var(--ink);
+        max-width:860px; margin:0 auto; padding:20px 16px 60px; font-size:19px; line-height:1.5; }
+  header{ text-align:center; border-bottom:2px solid var(--rule); padding-bottom:14px; margin-bottom:18px; }
+  h1{ font-family:'Cinzel', serif; font-size:1.9rem; letter-spacing:.04em; color:var(--ink); }
+  h1 .gold{ color:var(--gold); }
+  .tagline{ color:var(--ink-light); font-style:italic; margin-top:4px; }
+  .backlink{ display:inline-block; margin-top:8px; color:var(--gold); text-decoration:none; font-size:.95rem; }
+  .backlink:hover{ text-decoration:underline; }
+  .panel{ background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .panel h2{ font-family:'Cinzel', serif; font-size:1.05rem; letter-spacing:.05em; margin-bottom:10px; color:var(--ink-mid); }
+  .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field label{ font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-light); }
+  select, textarea{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
+    border:1px solid var(--rule); border-radius:6px; padding:8px 10px; }
+  textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.55; }
+  button{ font-family:'Cinzel', serif; font-size:.95rem; letter-spacing:.03em; cursor:pointer;
+    background:transparent; color:var(--gold); border:1.5px solid var(--gold); border-radius:999px;
+    padding:9px 20px; transition:all .15s; }
+  button:hover{ background:var(--gold); color:#fff; }
+  button.primary{ background:var(--gold); color:#fff; }
+  button.primary:hover{ background:var(--gold-light); border-color:var(--gold-light); color:var(--ink); }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  .modes{ display:flex; gap:10px; margin-bottom:12px; }
+  .modes button.active{ background:var(--gold); color:#fff; }
+  #studyText{ font-size:1.12rem; line-height:1.75; }
+  #studyText .vnum, #resultText .vnum{ font-size:.68em; color:var(--gold); vertical-align:super; font-weight:700; margin:0 1px; }
+  .hidden{ display:none !important; }
+  #resultText{ font-size:1.12rem; line-height:1.8; }
+  .w-missed{ color:var(--red); font-weight:600; }
+  .w-misspelt{ color:var(--orange); font-weight:600; border-bottom:2px dotted var(--orange); }
+  .w-wrong{ color:var(--red); font-weight:600; text-decoration:underline wavy var(--red) 1.5px; text-underline-offset:3px; }
+  .score-wrap{ display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
+  .score-big{ font-family:'Cinzel', serif; font-size:3.2rem; font-weight:700; color:var(--gold); line-height:1; }
+  .counts{ font-size:1rem; }
+  .counts span{ display:inline-block; margin-right:14px; }
+  .dot{ display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:baseline; }
+  .extras{ margin-top:10px; font-size:.95rem; color:var(--ink-mid); }
+  .extras .chip{ display:inline-block; background:var(--parchment-dark); border:1px solid var(--rule);
+    border-radius:999px; padding:1px 10px; margin:2px 3px 2px 0; text-decoration:line-through; }
+  .legend{ font-size:.9rem; color:var(--ink-light); margin-top:10px; }
+  .note{ font-size:.92rem; color:var(--ink-light); font-style:italic; margin-top:8px; }
+  #liveTranscript{ min-height:56px; background:#fff; border:1px solid var(--rule); border-radius:6px;
+    padding:10px 12px; font-size:1.05rem; color:var(--ink-mid); }
+  #micHelp{ background:#fdf6e0; border:1px solid var(--gold); border-radius:6px;
+    padding:10px 14px; font-size:.95rem; line-height:1.6; margin-bottom:12px; color:var(--ink-mid); }
+  .recording{ color:var(--red); font-weight:600; }
+  .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎯 Revelation <span class="gold">Reciting Game</span></h1>
+  <p class="tagline">Pick your verses, hide the text, and recite from memory — by typing or by speaking.</p>
+  <a class="backlink" href="index.html">← Back to 13 Pages</a>
+</header>
+
+<div class="panel" id="setupPanel">
+  <h2>1 · Choose your verses</h2>
+  <div class="row">
+    <div class="field"><label for="versionSel">Version</label>
+      <select id="versionSel">
+        <option value="niv2011">NIV 2011</option>
+        <option value="niv1984">NIV 1984</option>
+        <option value="korean">개역한글 (Korean)</option>
+      </select></div>
+    <div class="field"><label for="chapterSel">Chapter</label><select id="chapterSel"></select></div>
+    <div class="field"><label for="fromSel">From verse</label><select id="fromSel"></select></div>
+    <div class="field"><label for="toSel">To verse</label><select id="toSel"></select></div>
+  </div>
+  <p class="note" id="passageMeta"></p>
+</div>
+
+<div class="panel" id="studyPanel">
+  <h2>2 · Read &amp; memorise</h2>
+  <div id="studyText"></div>
+  <div class="btn-row"><button id="hideBtn" class="primary">🙈 Hide the text — start the test</button></div>
+</div>
+
+<div class="panel hidden" id="testPanel">
+  <h2>3 · Recite from memory</h2>
+  <div class="modes">
+    <button id="modeType" class="active">⌨️ Typing</button>
+    <button id="modeSpeak">🎤 Speaking</button>
+  </div>
+
+  <div id="typeBox">
+    <textarea id="typeInput" placeholder="Type the passage from memory, word for word…"></textarea>
+    <div class="btn-row">
+      <button id="gradeTypeBtn" class="primary">✅ Grade me</button>
+      <button id="peekBtn">👀 Peek at the text</button>
+    </div>
+    <p class="note">Punctuation doesn't count — only the words matter. Capital letters don't matter either.</p>
+  </div>
+
+  <div id="speakBox" class="hidden">
+    <div class="btn-row" style="margin:0 0 12px;">
+      <button id="micBtn" type="button">🎤 Enable microphone</button>
+    </div>
+    <div id="micHelp" class="hidden"></div>
+    <div id="liveTranscript">Your words will appear here as you speak…</div>
+    <div class="btn-row">
+      <button id="recBtn" class="primary">🎤 Start reciting</button>
+      <button id="gradeSpeakBtn" class="primary">✅ Grade me</button>
+      <button id="peekBtn2">👀 Peek at the text</button>
+    </div>
+    <p class="note">Speaking needs Chrome, Edge or Safari and microphone permission. If the mic doesn't start, tap Enable microphone — your browser will pop up and ask for access. Speak steadily, verse by verse.</p>
+  </div>
+</div>
+
+<div class="panel hidden" id="resultPanel">
+  <h2>Your result</h2>
+  <div class="score-wrap">
+    <div class="score-big" id="scoreBig">–</div>
+    <div class="counts" id="countsBox"></div>
+  </div>
+  <div id="resultText" style="margin-top:14px;"></div>
+  <div class="extras" id="extrasBox"></div>
+  <p class="legend">🔴 <b>red</b> = word missed &nbsp;·&nbsp; 🟠 <b>orange</b> = word misspelt (typing) &nbsp;·&nbsp; 🔴 <b>red wavy underline</b> = wrong word in that spot (hover/tap a marked word to see what you put)</p>
+  <div class="btn-row">
+    <button id="retryBtn" class="primary">🔁 Try again</button>
+    <button id="changeBtn">📖 Choose different verses</button>
+  </div>
+</div>
+
+<script src="translations-niv2011.js"></script>
+<script src="translations-niv1984.js"></script>
+<script src="translations-korean.js"></script>
+<script>
+"use strict";
+const TRANSLATIONS = window.__TRANS_PARTS;
+//__PURE_START__
+function normWord(w){
+  return w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+function tokeniseWords(text){
+  return text.split(/\s+/).map(function(w){ return { raw: w, norm: normWord(w) }; })
+    .filter(function(t){ return t.norm.length > 0; });
+}
+function lev(a, b){
+  const n = a.length, m = b.length;
+  if (!n) return m; if (!m) return n;
+  let prev = new Array(m + 1), cur = new Array(m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  for (let i = 1; i <= n; i++){
+    cur[0] = i;
+    for (let j = 1; j <= m; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i-1] === b[j-1] ? 0 : 1));
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[m];
+}
+function isMisspelt(targetNorm, saidNorm){
+  if (targetNorm === saidNorm) return false;
+  const d = lev(targetNorm, saidNorm);
+  const limit = targetNorm.length <= 4 ? 1 : (targetNorm.length <= 8 ? 2 : 3);
+  return d <= limit;
+}
+function alignWords(targetNorms, saidNorms){
+  const n = targetNorms.length, m = saidNorms.length;
+  const dp = [];
+  for (let i = 0; i <= n; i++){ dp.push(new Array(m + 1).fill(0)); dp[i][0] = i; }
+  for (let j = 0; j <= m; j++) dp[0][j] = j;
+  for (let i = 1; i <= n; i++){
+    for (let j = 1; j <= m; j++){
+      const cost = targetNorms[i-1] === saidNorms[j-1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i-1][j-1] + cost, dp[i-1][j] + 1, dp[i][j-1] + 1);
+    }
+  }
+  const ops = [];
+  let i = n, j = m;
+  while (i > 0 || j > 0){
+    if (i > 0 && j > 0){
+      const cost = targetNorms[i-1] === saidNorms[j-1] ? 0 : 1;
+      if (dp[i][j] === dp[i-1][j-1] + cost){
+        ops.push(cost === 0 ? { type: "match", t: i-1, s: j-1 } : { type: "sub", t: i-1, s: j-1 });
+        i--; j--; continue;
+      }
+    }
+    if (i > 0 && dp[i][j] === dp[i-1][j] + 1){ ops.push({ type: "miss", t: i-1 }); i--; continue; }
+    ops.push({ type: "extra", s: j-1 }); j--;
+  }
+  return ops.reverse();
+}
+function gradeRecitation(targetTokens, saidTokens, mode){
+  const ops = alignWords(targetTokens.map(t => t.norm), saidTokens.map(t => t.norm));
+  const marks = targetTokens.map(function(){ return { status: "missed", said: null }; });
+  const extras = [];
+  let correct = 0, misspelt = 0, wrong = 0;
+  ops.forEach(function(op){
+    if (op.type === "match"){ marks[op.t] = { status: "correct", said: null }; correct++; }
+    else if (op.type === "sub"){
+      const tw = targetTokens[op.t].norm, sw = saidTokens[op.s].norm;
+      if (mode === "type" && isMisspelt(tw, sw)){ marks[op.t] = { status: "misspelt", said: saidTokens[op.s].raw }; misspelt++; }
+      else { marks[op.t] = { status: "wrong", said: saidTokens[op.s].raw }; wrong++; }
+    }
+    else if (op.type === "extra"){ extras.push(saidTokens[op.s].raw); }
+  });
+  const total = targetTokens.length;
+  const missed = total - correct - misspelt - wrong;
+  const pct = total ? Math.round(100 * correct / total) : 0;
+  return { marks: marks, extras: extras, correct: correct, misspelt: misspelt, wrong: wrong, missed: missed, total: total, pct: pct };
+}
+//__PURE_END__
+
+// ── UI ──
+const $ = function(id){ return document.getElementById(id); };
+let mode = "type";
+let recognition = null, recognising = false, wantListening = false, finalTranscript = "", interimTranscript = "";
+let micGranted = false;
+
+function chaptersFor(ver){ return TRANSLATIONS[ver] || []; }
+function versesFor(ver, chNum){
+  const ch = chaptersFor(ver).find(function(c){ return c.chapter === chNum; });
+  return ch ? ch.verses : [];
+}
+function buildSelectors(){
+  const ver = $("versionSel").value;
+  const chSel = $("chapterSel");
+  chSel.innerHTML = "";
+  chaptersFor(ver).forEach(function(c){
+    const o = document.createElement("option");
+    o.value = c.chapter; o.textContent = "Revelation " + c.chapter;
+    chSel.appendChild(o);
+  });
+  buildVerseSelectors();
+}
+function buildVerseSelectors(){
+  const ver = $("versionSel").value;
+  const chNum = parseInt($("chapterSel").value, 10);
+  const verses = versesFor(ver, chNum);
+  const fromSel = $("fromSel"), toSel = $("toSel");
+  fromSel.innerHTML = ""; toSel.innerHTML = "";
+  verses.forEach(function(v){
+    const n = v[0];
+    const o1 = document.createElement("option"); o1.value = n; o1.textContent = "Verse " + n;
+    const o2 = document.createElement("option"); o2.value = n; o2.textContent = "Verse " + n;
+    fromSel.appendChild(o1); toSel.appendChild(o2);
+  });
+  if (verses.length){ fromSel.value = verses[0][0]; toSel.value = verses[Math.min(2, verses.length - 1)][0]; }
+  renderStudy();
+}
+function getPassage(){
+  const ver = $("versionSel").value;
+  const chNum = parseInt($("chapterSel").value, 10);
+  const from = parseInt($("fromSel").value, 10);
+  const to = parseInt($("toSel").value, 10);
+  const verses = versesFor(ver, chNum).filter(function(v){ return v[0] >= from && v[0] <= to; });
+  const tokens = [];
+  verses.forEach(function(v){
+    tokeniseWords(v[1]).forEach(function(t){ tokens.push({ raw: t.raw, norm: t.norm, verse: v[0] }); });
+  });
+  return { ver: ver, chapter: chNum, from: from, to: to, verses: verses, tokens: tokens };
+}
+function passageHTML(passage){
+  let html = "", lastVerse = null;
+  passage.tokens.forEach(function(t){
+    if (t.verse !== lastVerse){ html += '<span class="vnum">' + t.verse + "</span> "; lastVerse = t.verse; }
+    html += escapeHTML(t.raw) + " ";
+  });
+  return html;
+}
+function escapeHTML(s){
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function refLabel(p){
+  return "Revelation " + p.chapter + ":" + p.from + (p.to !== p.from ? "–" + p.to : "");
+}
+function renderStudy(){
+  const p = getPassage();
+  $("studyText").innerHTML = passageHTML(p);
+  $("passageMeta").textContent = refLabel(p) + " · " + p.tokens.length + " words";
+  $("studyPanel").classList.remove("hidden");
+  $("testPanel").classList.add("hidden");
+  $("resultPanel").classList.add("hidden");
+}
+function setMode(m){
+  mode = m;
+  $("modeType").classList.toggle("active", m === "type");
+  $("modeSpeak").classList.toggle("active", m === "speak");
+  $("typeBox").classList.toggle("hidden", m !== "type");
+  $("speakBox").classList.toggle("hidden", m !== "speak");
+  if (m === "speak") checkMicState();
+}
+function showResult(grade, saidText){
+  const p = getPassage();
+  $("scoreBig").textContent = grade.pct + "%";
+  let counts = '<span><span class="dot" style="background:var(--green)"></span>Correct: <b>' + grade.correct + "</b></span>" +
+    '<span><span class="dot" style="background:var(--red)"></span>Missed: <b>' + grade.missed + "</b></span>";
+  if (grade.misspelt) counts += '<span><span class="dot" style="background:var(--orange)"></span>Misspelt: <b>' + grade.misspelt + "</b></span>";
+  if (grade.wrong) counts += '<span><span class="dot" style="background:var(--red)"></span>Wrong word: <b>' + grade.wrong + "</b></span>";
+  counts += "<span>Total words: <b>" + grade.total + "</b></span>";
+  $("countsBox").innerHTML = counts;
+  let html = "", lastVerse = null;
+  p.tokens.forEach(function(t, idx){
+    if (t.verse !== lastVerse){ html += '<span class="vnum">' + t.verse + "</span> "; lastVerse = t.verse; }
+    const mk = grade.marks[idx];
+    if (mk.status === "correct") html += escapeHTML(t.raw) + " ";
+    else if (mk.status === "missed") html += '<span class="w-missed">' + escapeHTML(t.raw) + "</span> ";
+    else if (mk.status === "misspelt") html += '<span class="w-misspelt" title="You typed: ' + escapeHTML(mk.said || "") + '">' + escapeHTML(t.raw) + "</span> ";
+    else html += '<span class="w-wrong" title="You put: ' + escapeHTML(mk.said || "") + '">' + escapeHTML(t.raw) + "</span> ";
+  });
+  $("resultText").innerHTML = html;
+  if (grade.extras.length){
+    $("extrasBox").innerHTML = "Extra words you added: " + grade.extras.map(function(w){ return '<span class="chip">' + escapeHTML(w) + "</span>"; }).join("");
+  } else $("extrasBox").innerHTML = "";
+  $("resultPanel").classList.remove("hidden");
+  $("resultPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function gradeFromText(text){
+  const p = getPassage();
+  const said = tokeniseWords(text || "");
+  if (!said.length){ alert("Nothing to grade yet — recite the passage first."); return; }
+  showResult(gradeRecitation(p.tokens, said, mode), text);
+}
+// Microphone access: ask through getUserMedia so the browser itself pops up
+// its permission prompt on phone, tablet and desktop alike. If access was
+// previously blocked, the browser won't ask again — show the exact steps to
+// unblock it for whichever browser the person is using.
+function showMicHelp(html){ const h = $("micHelp"); h.innerHTML = html; h.classList.remove("hidden"); }
+function hideMicHelp(){ $("micHelp").classList.add("hidden"); }
+function micBlockedHelp(){
+  return "<b>🎤 The microphone is blocked for this page.</b> Your browser won't ask again until you allow it in its settings:<br>" +
+  "• <b>Chrome (computer):</b> click the tune/lock icon at the left of the address bar → Site settings → Microphone → Allow, then reload this page.<br>" +
+  "• <b>Chrome (Android phone/tablet):</b> tap the lock icon in the address bar → Permissions → Microphone → Allow, then reload.<br>" +
+  "• <b>Safari (iPhone/iPad):</b> tap the AA icon in the address bar → Website Settings → Microphone → Allow, then reload.<br>" +
+  "• <b>Safari (Mac):</b> Safari menu → Settings → Websites → Microphone → set this site to Allow, then reload.<br>" +
+  "Then tap <b>🎤 Enable microphone</b> again.";
+}
+async function requestMicAccess(){
+  if (micGranted) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showMicHelp("<b>🎤 This viewer can't ask for the microphone.</b> Open this page directly in Chrome, Edge or Safari (not inside another app's built-in viewer), then tap Enable microphone and your browser will pop up and ask for access.");
+    return true; // let speech recognition make its own attempt
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(function(t){ t.stop(); });
+    micGranted = true;
+    hideMicHelp();
+    $("micBtn").textContent = "🎤 Microphone ready ✅";
+    return true;
+  } catch(e){
+    const name = e && e.name ? e.name : "";
+    if (name === "NotAllowedError" || name === "SecurityError"){ showMicHelp(micBlockedHelp()); }
+    else if (name === "NotFoundError" || name === "OverconstrainedError"){ showMicHelp("<b>🎤 No microphone was found.</b> Plug in or enable a microphone, then tap Enable microphone again."); }
+    else if (name === "NotReadableError"){ showMicHelp("<b>🎤 The microphone is busy.</b> Another app is using it — close that app, then tap Enable microphone again."); }
+    else { showMicHelp("<b>🎤 Microphone access failed" + (name ? " (" + name + ")" : "") + ".</b> Check your browser's microphone settings, then tap Enable microphone again."); }
+    return false;
+  }
+}
+async function checkMicState(){
+  if (!navigator.permissions || !navigator.permissions.query) return;
+  try {
+    const st = await navigator.permissions.query({ name: "microphone" });
+    const update = function(){
+      if (st.state === "granted"){ micGranted = true; hideMicHelp(); $("micBtn").textContent = "🎤 Microphone ready ✅"; }
+      else if (st.state === "denied"){ showMicHelp(micBlockedHelp()); }
+    };
+    if (st.addEventListener) st.addEventListener("change", update); else st.onchange = update;
+    update();
+  } catch(e){}
+}
+// Speech
+function setupSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ $("recBtn").textContent = "🎤 Voice not supported in this viewer"; $("liveTranscript").textContent = "Speaking isn't available in this viewer. Open this page in Chrome and allow the microphone to recite by voice — or use Type mode, which works everywhere."; return; }
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.onresult = function(ev){
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++){
+      if (ev.results[i].isFinal) finalTranscript += ev.results[i][0].transcript + " ";
+      else interim += ev.results[i][0].transcript;
+    }
+    interimTranscript = interim;
+    $("liveTranscript").textContent = (finalTranscript + interim).trim() || "Listening…";
+  };
+  recognition.onend = function(){
+    recognising = false;
+    if (wantListening){
+      try { recognition.start(); recognising = true; return; } catch(e){}
+    }
+    $("recBtn").textContent = "🎤 Start reciting";
+    $("recBtn").classList.remove("recording");
+  };
+  recognition.onerror = function(ev){
+    recognising = false;
+    const err = ev && ev.error ? ev.error : "";
+    if (err === "not-allowed" || err === "service-not-allowed"){
+      wantListening = false;
+      showMicHelp(micBlockedHelp());
+      $("liveTranscript").textContent = "🎤 The microphone is blocked — follow the steps above to allow it, then tap Start reciting again. Speaking works best in Chrome.";
+      $("recBtn").textContent = "🎤 Start reciting";
+      $("recBtn").classList.remove("recording");
+    } else if (err === "no-speech" || err === "aborted"){
+      // brief silence or our own stop — onend handles restart/reset
+    } else if (err){
+      wantListening = false;
+      $("liveTranscript").textContent = "🎤 Listening hit a problem (" + err + "). Tap Start reciting to try again — Chrome works best for speaking.";
+      $("recBtn").textContent = "🎤 Start reciting";
+      $("recBtn").classList.remove("recording");
+    }
+  };
+}
+async function toggleRec(){
+  if (!recognition){
+    $("liveTranscript").textContent = "Speaking isn't available in this viewer. Open this page in Chrome and allow the microphone to recite by voice — or use Type mode, which works everywhere.";
+    return;
+  }
+  if (wantListening){ wantListening = false; if (recognising) recognition.stop(); return; }
+  const micOk = await requestMicAccess();
+  if (!micOk){
+    $("liveTranscript").textContent = "Microphone access is needed before reciting — follow the steps above, then tap Start reciting.";
+    return;
+  }
+  wantListening = true;
+  finalTranscript = ""; interimTranscript = "";
+  $("liveTranscript").textContent = "Listening…";
+  recognition.lang = $("versionSel").value === "korean" ? "ko-KR" : "en-US";
+  try { recognition.start(); recognising = true; $("recBtn").textContent = "⏹ Stop"; $("recBtn").classList.add("recording"); } catch(e){}
+}
+// Wire up
+$("versionSel").addEventListener("change", buildSelectors);
+$("chapterSel").addEventListener("change", buildVerseSelectors);
+$("fromSel").addEventListener("change", function(){ if (parseInt($("toSel").value,10) < parseInt($("fromSel").value,10)) $("toSel").value = $("fromSel").value; renderStudy(); });
+$("toSel").addEventListener("change", function(){ if (parseInt($("toSel").value,10) < parseInt($("fromSel").value,10)) $("fromSel").value = $("toSel").value; renderStudy(); });
+$("hideBtn").addEventListener("click", function(){ $("studyPanel").classList.add("hidden"); $("testPanel").classList.remove("hidden"); $("testPanel").scrollIntoView({ behavior: "smooth" }); });
+$("peekBtn").addEventListener("click", function(){ $("studyPanel").classList.remove("hidden"); $("studyPanel").scrollIntoView({ behavior: "smooth" }); });
+$("peekBtn2").addEventListener("click", function(){ $("studyPanel").classList.remove("hidden"); $("studyPanel").scrollIntoView({ behavior: "smooth" }); });
+$("modeType").addEventListener("click", function(){ setMode("type"); });
+$("modeSpeak").addEventListener("click", function(){ setMode("speak"); });
+$("gradeTypeBtn").addEventListener("click", function(){ gradeFromText($("typeInput").value); });
+$("gradeSpeakBtn").addEventListener("click", function(){
+  const text = (finalTranscript + " " + interimTranscript).trim();
+  if (!text){ $("liveTranscript").textContent = "Nothing captured yet — tap Start reciting and say the verses first, or switch to Type mode and type them."; return; }
+  wantListening = false;
+  if (recognising && recognition) recognition.stop();
+  gradeFromText(text);
+});
+$("recBtn").addEventListener("click", toggleRec);
+$("micBtn").addEventListener("click", function(){ requestMicAccess(); });
+$("retryBtn").addEventListener("click", function(){
+  $("resultPanel").classList.add("hidden");
+  $("typeInput").value = ""; finalTranscript = "";
+  $("liveTranscript").textContent = "Your words will appear here as you speak…";
+  interimTranscript = ""; wantListening = false;
+  $("testPanel").scrollIntoView({ behavior: "smooth" });
+});
+$("changeBtn").addEventListener("click", function(){ renderStudy(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+buildSelectors();
+setupSpeech();
+
+</script>
+</body>
+</html>
