@@ -14,6 +14,39 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## ✨ [1.2.0] — 2026-12-15 AEDT — Animated onboarding + Meta Muse theme
+
+**Status: ⏳ BUILT LOCALLY — deployment pending.** This version has been built and tested locally only. It must not be described as live until the files have been uploaded to the TestInzon test site and the deployed page has been checked. No Firebase or database changes are needed: `firebase-config.js`, `database.rules.json` and the three translation files are unchanged from v1.1.0.
+
+### ✨ Added — animated onboarding (sign-in choice + sign-up flow)
+- **A Muse-themed onboarding overlay** (modal card, fade + slide step transitions at ~250–350 ms, animated progress dots), requested by **Paul on 15 Dec 2026**: signing in should feel imperative — it is what saves a player's stats, friends, username and character — while still letting anyone play as a guest. Paul pointed to the Arc browser's sign-up as the delight benchmark: smooth, clean, animated, enticing.
+- **Step 0 — Choice (welcome):** a soft Muse-blue gradient glow behind the five characters, a short pitch, and two clear options: **"Sign in / Create account"** (primary, with the benefits — 📊 save your stats · 👥 keep your friends · ✨ your username & character everywhere) and **"Continue as guest"** (secondary, noting guests get no saved stats or friends but can sign in any time).
+- **Step 1 — Email:** the existing email-link sign-in, reused as-is (one shared send path for the panel and the onboarding). Sending advances to an animated **"Check your email 📬"** state — pulsing dots, the address shown, a Resend option — and the sign-in link still completes on the game page exactly as in v1.1.0.
+- **Step 2 — Username:** shown automatically when a sign-in completes with an unfinished profile, replacing the account panel's static "Finish setting up your profile" box as the primary path (the panel's later profile editing is unchanged). The username field gives **live feedback while typing** — checks for length, allowed characters and the profanity filter, reusing the existing validation/filter code — and an invalid name shakes the card gently and cannot continue.
+- **Step 3 — Character:** the five character tiles (lift on hover, pop with a blue ring when selected; Blue Lion pre-selected as the default). Continue saves username + character together through the existing profile save path.
+- **Step 4 — Welcome:** the player's character, username and friend code, with a **"🎮 Start playing"** button that closes the overlay and scrolls to the multiplayer panel.
+- **Triggers & rules:** the account panel's sign-in button opens the onboarding at the email step; clicking **Create a match** or **Join with code** as a signed-out guest opens the choice screen first — choosing guest runs the original action, and the choice is **remembered for the rest of the session** (sessionStorage) so it isn't asked again; choosing sign-in goes to the email step. Signed-in players with complete profiles never see it; the ✕ close is a plain "not now" with no side effects; **solo play is never gated**; and if accounts are unavailable (placeholder config / SDK failure) the overlay never appears and behaviour is exactly as in v1.1.0.
+
+### 🎨 Changed — full retheme to the Meta Muse app design language
+- The whole page now uses **Paul's Muse theme** — the same design language as his boards and Spaces: clean **white / very pale blue-grey** page, **near-black ink** text, **pale blue-grey panels and insets** (#EAF1F8 / #EFF5FB), **Muse blue #0064D1** accent (hover #0053AE), **pill-shaped blue buttons**, white cards with 1px #DCE5EE borders, large 20 px radii and soft cool shadows, and clean sans typography throughout (title included — no serif).
+- Verse text sits in a pale blue-grey inset box in a comfortable sans (1.12 rem / 1.8 line-height); inputs are white with #C9D6E4 borders and a blue focus ring; room and friend codes, verse numbers and the big score are Muse blue; character tiles are white cards with a blue selection ring.
+- Grading stays unmistakable on white: missed = strong red, misspelt = strong orange with dotted underline, wrong word = red wavy underline. The winner banner is a soft green tint; help/info boxes are pale blue.
+- This **supersedes the v1.1.0 "Claude-style" warm theme** (paper background, clay accent): 📌 Paul found that retheme still looked too much like the old design, so v1.2.0 removes the warm palette entirely — no clay/paper colours remain in the visible UI.
+
+### 📌 Decisions and version control
+- 📌 **Muse theme, not Claude theme (Paul, 15 Dec 2026):** the game's page is to use the Meta Muse app design and colours — the design language Paul already uses across his boards and Spaces.
+- 📌 **Sign-in imperative but optional (Paul, 15 Dec 2026):** the sign-in pitch is front-and-centre at the moment a guest reaches for multiplayer, with "Continue as guest" always offered and remembered per session; solo play is never interrupted.
+- Onboarding is a new feature plus a full retheme on the game's own version line, so **v1.1.0 → v1.2.0**.
+
+### ⏳ Deployment — pending
+- **Files to be uploaded to `TestInzon/revelation-reciting-game` (`main`) by browser upload** (the GitHub connector cannot write to TestInzon repos — see v1.0.0 notes):
+  - `index.html` — 103,936 bytes — SHA-256 `be3e5326fc48f463bccb8fe0ec47ad8ee5cdc855c0e83be8380924742cb5d4e5`
+  - `CHANGELOG.md` — updated in the same commit (this entry).
+  - Unchanged from v1.1.0: `firebase-config.js`, `database.rules.json`, the three `translations-*.js` files and the five `avatars/*.png` files (checksums match the v1.1.0 entry below).
+- **Live checks after deployment (⏳ pending):** the test site must be checked live — new Muse theme visible, guest Create → choice screen → guest proceeds, sign-in round trip through the onboarding steps, and a two-player match — before v1.2.0 is described as live.
+
+---
+
 ## 🚀 [1.1.0] — 2026-12-15 AEDT — Multiplayer matches, sign-in, saved stats, friends & profiles + GoatCounter
 
 **Status: ✅ DEPLOYED & VERIFIED LIVE on the test site, 15 Dec 2026.** The free Firebase project **revelation-reciting-game** (Spark plan, no billing) was created under Paul's test Google account (paulinzon2@gmail.com) on 15 Dec 2026, its Realtime Database was created, the real configuration was added to `firebase-config.js`, and the game also got its own GoatCounter site (code `revelation-reciting-game`). Upload, live match, sign-in and stats checks all passed; see the Deployment section at the end of this entry.

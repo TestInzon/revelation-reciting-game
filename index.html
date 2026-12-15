@@ -4,106 +4,169 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Revelation Reciting Game — 13 Pages</title>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root{
-    --paper:#FAF9F5; --paper-2:#F7F5F0; --ink:#1F1E1D; --ink-mid:#4A4741; --ink-light:#6B6762;
-    --border:#E6E1D8; --border-strong:#D9D2C4; --accent:#D97757; --accent-hover:#C5664A;
-    --accent-tint:#FDF3EF; --accent-border:#EBC9BA;
-    --red:#C0272D; --orange:#C77400; --green:#2E7D32;
+    --paper:#F7FAFC; --paper-2:#EFF5FB; --ink:#101418; --ink-mid:#3D4C5C; --ink-light:#5B6B7B;
+    --border:#DCE5EE; --border-strong:#C9D6E4; --inset:#EAF1F8; --inset-2:#EFF5FB;
+    --accent:#0064D1; --accent-hover:#0053AE;
+    --accent-tint:#EFF5FB; --accent-border:#BFD9F2;
+    --red:#D92D20; --orange:#DC6803; --green:#12805C;
+    --green-tint:#E8F7EE; --green-border:#A9DFC0;
     /* legacy aliases so older inline styles keep working on the new theme */
-    --gold:#D97757; --gold-light:#E8A58C; --parchment:#FAF9F5; --parchment-dark:#F0EDE6;
-    --panel:#FFFFFF; --rule:#E6E1D8;
-    --shadow:0 1px 3px rgba(31,30,29,.05), 0 6px 20px rgba(31,30,29,.045);
+    --gold:#0064D1; --gold-light:#4C9AFF; --parchment:#FFFFFF; --parchment-dark:#EAF1F8;
+    --panel:#FFFFFF; --rule:#DCE5EE;
+    --shadow:0 1px 3px rgba(16,42,80,.06), 0 8px 24px rgba(16,42,80,.06);
   }
   body{ font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         background:var(--paper); color:var(--ink);
         max-width:860px; margin:0 auto; padding:24px 16px 64px; font-size:17px; line-height:1.55; }
   header{ text-align:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
-  h1{ font-family:Georgia, "Times New Roman", serif; font-weight:600; font-size:2rem; letter-spacing:.01em; color:var(--ink); }
+  h1{ font-weight:700; font-size:2rem; letter-spacing:-.02em; color:var(--ink); }
   h1 .gold{ color:var(--accent); }
   .tagline{ color:var(--ink-light); margin-top:5px; }
-  .backlink{ display:inline-block; margin-top:8px; color:var(--accent); text-decoration:none; font-size:.95rem; }
+  .backlink{ display:inline-block; margin-top:8px; color:var(--accent); text-decoration:none; font-size:.95rem; font-weight:600; }
   .backlink:hover{ text-decoration:underline; }
-  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:16px;
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:20px;
           padding:22px 24px; margin-bottom:18px; box-shadow:var(--shadow); }
-  .panel h2{ font-size:1.02rem; font-weight:600; letter-spacing:.01em; margin-bottom:12px; color:var(--ink); }
+  .panel h2{ font-size:1.02rem; font-weight:600; letter-spacing:-.01em; margin-bottom:12px; color:var(--ink); }
   .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
   .field{ display:flex; flex-direction:column; gap:4px; }
   .field label{ font-size:.76rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-light); }
   select, textarea, input[type="text"], input[type="email"]{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
-    border:1px solid var(--border-strong); border-radius:10px; padding:9px 12px; }
+    border:1px solid var(--border-strong); border-radius:12px; padding:9px 12px; }
   select:focus, textarea:focus, input[type="text"]:focus, input[type="email"]:focus{
-    outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(217,119,87,.20); }
-  button.small{ padding:3px 12px; font-size:.8rem; margin-left:8px; }
+    outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,100,209,.18); }
+  button.small{ padding:3px 14px; font-size:.8rem; margin-left:8px; }
   .acct-stats{ font-size:1rem; color:var(--ink-mid); margin-top:6px; }
   .acct-stats span{ display:inline-block; margin-right:14px; }
   .friend-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight:700; letter-spacing:.14em; color:var(--accent); }
-  .setup-box{ border:1px solid var(--accent-border); border-radius:14px; padding:16px 18px; margin-top:14px; background:var(--accent-tint); }
+  .setup-box{ border:1px solid var(--accent-border); border-radius:16px; padding:16px 18px; margin-top:14px; background:var(--accent-tint); }
   .setup-box h2{ margin-bottom:6px; }
   .field-error{ color:var(--red); font-size:.92rem; min-height:1.15em; margin-top:4px; }
   .avatar-grid{ display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 4px; }
   .avatar-pick{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 10px 7px;
-    border-radius:14px; border:1.5px solid var(--border); background:#fff; cursor:pointer; font-family:inherit; }
-  .avatar-pick:hover{ background:var(--paper-2); color:inherit; border-color:var(--border-strong); }
-  .avatar-pick.selected{ border-color:var(--accent); background:var(--accent-tint); box-shadow:0 0 0 2px rgba(217,119,87,.35); }
+    border-radius:16px; border:1.5px solid var(--border); background:#fff; cursor:pointer; font-family:inherit;
+    transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease; }
+  .avatar-pick:hover{ background:var(--inset-2); color:inherit; border-color:var(--border-strong);
+    transform:translateY(-3px); box-shadow:0 8px 18px rgba(16,42,80,.12); }
+  .avatar-pick.selected{ border-color:var(--accent); background:var(--accent-tint); box-shadow:0 0 0 2px rgba(0,100,209,.35); }
   .avatar-pick .avatar-img{ width:52px; height:52px; }
   .avatar-name{ font-size:.72rem; font-weight:600; color:var(--ink-light); }
-  .avatar-pick.selected .avatar-name{ color:var(--accent-hover); }
+  .avatar-pick.selected .avatar-name{ color:var(--accent); }
   .avatar-img{ width:32px; height:32px; border-radius:50%; object-fit:cover; vertical-align:-9px;
-    border:1px solid var(--border); background:var(--paper-2); }
+    border:1px solid var(--border); background:var(--inset); }
   .profile-head{ font-size:1.3rem; margin-top:10px; display:flex; align-items:center; gap:11px; }
   .profile-head .avatar-img{ width:46px; height:46px; vertical-align:middle; }
-  textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.55; }
-  button{ font-family:inherit; font-size:.95rem; font-weight:550; letter-spacing:.01em; cursor:pointer;
-    background:#fff; color:var(--ink); border:1px solid var(--border-strong); border-radius:11px;
-    padding:9px 18px; transition:background .15s, border-color .15s, color .15s; }
-  button:hover{ background:var(--paper-2); border-color:#C9C1B1; color:var(--ink); }
+  textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.6; }
+  button{ font-family:inherit; font-size:.95rem; font-weight:600; letter-spacing:.01em; cursor:pointer;
+    background:#fff; color:var(--ink); border:1px solid var(--border-strong); border-radius:999px;
+    padding:9px 20px; transition:background .15s, border-color .15s, color .15s, box-shadow .15s; }
+  button:hover{ background:var(--inset-2); border-color:var(--accent); color:var(--ink); }
   button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
   button.primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); color:#fff; }
   button:disabled{ opacity:.45; cursor:not-allowed; }
   .modes{ display:flex; gap:10px; margin-bottom:12px; }
   .modes button.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  #studyText{ font-family:Georgia, "Times New Roman", serif; font-size:1.16rem; line-height:1.8; }
+  #studyText{ font-size:1.12rem; line-height:1.8; background:var(--inset); border:1px solid var(--border);
+    border-radius:14px; padding:18px 20px; }
   #studyText .vnum, #resultText .vnum{ font-size:.68em; color:var(--accent); vertical-align:super; font-weight:700; margin:0 1px; }
   .hidden{ display:none !important; }
-  #resultText{ font-family:Georgia, "Times New Roman", serif; font-size:1.16rem; line-height:1.85; }
-  .w-missed{ color:var(--red); font-weight:600; }
-  .w-misspelt{ color:var(--orange); font-weight:600; border-bottom:2px dotted var(--orange); }
-  .w-wrong{ color:var(--red); font-weight:600; text-decoration:underline wavy var(--red) 1.5px; text-underline-offset:3px; }
+  #resultText{ font-size:1.12rem; line-height:1.85; background:var(--inset); border:1px solid var(--border);
+    border-radius:14px; padding:18px 20px; }
+  .w-missed{ color:var(--red); font-weight:700; }
+  .w-misspelt{ color:var(--orange); font-weight:700; border-bottom:2px dotted var(--orange); }
+  .w-wrong{ color:var(--red); font-weight:700; text-decoration:underline wavy var(--red) 1.5px; text-underline-offset:3px; }
   .score-wrap{ display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
-  .score-big{ font-family:Georgia, "Times New Roman", serif; font-size:3.1rem; font-weight:700; color:var(--accent); line-height:1; }
+  .score-big{ font-size:3.1rem; font-weight:800; letter-spacing:-.03em; color:var(--accent); line-height:1; }
   .counts{ font-size:1rem; }
   .counts span{ display:inline-block; margin-right:14px; }
   .dot{ display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:baseline; }
   .extras{ margin-top:10px; font-size:.95rem; color:var(--ink-mid); }
-  .extras .chip{ display:inline-block; background:var(--paper-2); border:1px solid var(--border);
+  .extras .chip{ display:inline-block; background:var(--inset); border:1px solid var(--border);
     border-radius:999px; padding:1px 10px; margin:2px 3px 2px 0; text-decoration:line-through; }
   .legend{ font-size:.9rem; color:var(--ink-light); margin-top:10px; }
   .note{ font-size:.92rem; color:var(--ink-light); margin-top:8px; }
-  #liveTranscript{ min-height:56px; background:var(--paper-2); border:1px solid var(--border); border-radius:10px;
+  #liveTranscript{ min-height:56px; background:var(--inset); border:1px solid var(--border); border-radius:12px;
     padding:10px 12px; font-size:1.02rem; color:var(--ink-mid); }
-  #micHelp{ background:var(--accent-tint); border:1px solid var(--accent-border); border-radius:10px;
+  #micHelp{ background:var(--accent-tint); border:1px solid var(--accent-border); border-radius:12px;
     padding:10px 14px; font-size:.95rem; line-height:1.6; margin-bottom:12px; color:var(--ink-mid); }
-  .recording{ color:var(--red); font-weight:600; }
+  .recording{ color:var(--red); font-weight:700; }
   .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
   .room-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:2rem; font-weight:700; letter-spacing:.18em; color:var(--accent); }
   .mp-list{ list-style:none; margin-top:8px; }
-  .mp-list li{ padding:8px 0; border-bottom:1px solid #EFEAE1; }
+  .mp-list li{ padding:8px 0; border-bottom:1px solid #E7EEF5; }
   .mp-list li:last-child{ border-bottom:none; }
-  .winner-banner{ font-size:1.18rem; font-weight:600; color:var(--ink); background:var(--accent-tint); border:1px solid var(--accent-border); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+  .winner-banner{ font-size:1.18rem; font-weight:600; color:var(--ink); background:var(--green-tint); border:1px solid var(--green-border); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
   .leaderboard{ width:100%; border-collapse:collapse; font-size:.98rem; }
-  .leaderboard th, .leaderboard td{ padding:8px 6px; border-bottom:1px solid #EFEAE1; text-align:left; vertical-align:top; }
-  .leaderboard th{ font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-light); }
+  .leaderboard th, .leaderboard td{ padding:8px 6px; border-bottom:1px solid #E7EEF5; text-align:left; vertical-align:top; }
+  .leaderboard th{ font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-light); background:var(--inset-2); }
   #mpRoomCodeInput{ text-transform:uppercase; letter-spacing:.12em; }
+
+  /* ── Onboarding overlay (v1.2.0) ── */
+  .ob-overlay{ position:fixed; inset:0; z-index:60; background:rgba(13,27,46,.48);
+    display:flex; align-items:center; justify-content:center; padding:18px;
+    animation:obFade .25s ease both; }
+  @keyframes obFade{ from{ opacity:0; } to{ opacity:1; } }
+  .ob-card{ position:relative; background:#fff; border:1px solid var(--border); border-radius:22px;
+    box-shadow:0 24px 60px rgba(13,42,86,.28); width:100%; max-width:430px;
+    max-height:calc(100vh - 36px); overflow:auto; padding:30px 28px 26px; }
+  .ob-card.shake{ animation:obShake .4s ease; }
+  @keyframes obShake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-7px); }
+    40%{ transform:translateX(6px); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(3px); } }
+  .ob-step{ animation:obSlide .32s ease both; }
+  @keyframes obSlide{ from{ opacity:0; transform:translateX(14px); } to{ opacity:1; transform:translateX(0); } }
+  .ob-close{ position:absolute; top:12px; right:12px; width:34px; height:34px; padding:0;
+    border-radius:50%; line-height:1; font-size:.95rem; color:var(--ink-light); z-index:2; }
+  .ob-dots{ display:flex; gap:7px; justify-content:center; margin:2px 0 16px; }
+  .ob-dot{ width:8px; height:8px; border-radius:50%; background:#D5E1EE; transition:background .3s, transform .3s; }
+  .ob-dot.on{ background:var(--accent); transform:scale(1.2); }
+  .ob-card h2{ font-size:1.35rem; font-weight:700; letter-spacing:-.01em; text-align:center; margin-bottom:8px; color:var(--ink); }
+  .ob-sub{ text-align:center; color:var(--ink-light); font-size:.98rem; }
+  .ob-glow{ position:relative; padding:16px 4px 6px; margin-bottom:6px; }
+  .ob-glow::before{ content:""; position:absolute; left:6%; right:6%; top:0; height:118px; border-radius:50%;
+    background:radial-gradient(closest-side, rgba(0,100,209,.22), rgba(0,100,209,0)); }
+  .ob-hero{ position:relative; display:flex; justify-content:center; gap:7px; }
+  .ob-hero img{ width:54px; height:54px; border-radius:50%; object-fit:cover; background:var(--inset);
+    border:2px solid #fff; box-shadow:0 6px 16px rgba(16,42,80,.18); }
+  .ob-benefits{ list-style:none; margin:16px 0 4px; }
+  .ob-benefits li{ background:var(--inset-2); border:1px solid var(--border); border-radius:12px;
+    padding:9px 13px; margin-bottom:8px; font-size:.97rem; }
+  .ob-wide{ width:100%; margin-top:10px; padding:12px 18px; font-size:1rem; }
+  .ob-textbtn{ display:block; margin:12px auto 0; background:none; border:none; padding:4px 8px;
+    color:var(--accent); font-size:.95rem; font-weight:600; cursor:pointer; }
+  .ob-textbtn:hover{ background:none; border:none; text-decoration:underline; color:var(--accent-hover); }
+  .ob-note{ text-align:center; font-size:.88rem; color:var(--ink-light); margin-top:12px; }
+  .ob-field{ margin-top:14px; }
+  .ob-field label{ display:block; font-size:.76rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-light); margin-bottom:4px; }
+  .ob-field input{ width:100%; }
+  .ob-mail{ font-size:2.7rem; text-align:center; line-height:1.1; }
+  .ob-pulse{ display:flex; gap:6px; justify-content:center; margin:16px 0 4px; }
+  .ob-pulse span{ width:9px; height:9px; border-radius:50%; background:var(--accent); animation:obPulse 1.2s ease-in-out infinite; }
+  .ob-pulse span:nth-child(2){ animation-delay:.15s; }
+  .ob-pulse span:nth-child(3){ animation-delay:.3s; }
+  @keyframes obPulse{ 0%,100%{ transform:scale(.6); opacity:.4; } 50%{ transform:scale(1); opacity:1; } }
+  .ob-checks{ list-style:none; margin:10px 0 2px; font-size:.92rem; }
+  .ob-checks li{ position:relative; color:var(--ink-light); padding:2px 0 2px 24px; transition:color .2s; }
+  .ob-checks li::before{ content:"•"; position:absolute; left:7px; font-weight:700; }
+  .ob-checks li.ok{ color:var(--green); }
+  .ob-checks li.ok::before{ content:"✓"; }
+  .ob-checks li.bad{ color:var(--red); }
+  .ob-checks li.bad::before{ content:"✗"; }
+  .ob-avatars{ justify-content:center; }
+  .ob-done-avatar{ text-align:center; margin-bottom:6px; }
+  .ob-done-avatar .avatar-img{ width:84px; height:84px; border-width:2px; }
+  .ob-done-code{ text-align:center; font-size:1.05rem; margin-top:8px; }
+
   @media (max-width:560px){
     body{ padding:14px 10px 48px; font-size:16px; }
-    .panel{ padding:16px; border-radius:14px; }
+    .panel{ padding:16px; border-radius:18px; }
     h1{ font-size:1.55rem; }
     .score-big{ font-size:2.4rem; }
     .avatar-pick .avatar-img{ width:44px; height:44px; }
     .room-code{ font-size:1.6rem; }
+    .ob-card{ padding:24px 18px 20px; }
+    .ob-hero img{ width:44px; height:44px; }
   }
 </style>
 </head>
@@ -283,6 +346,84 @@
   <div class="btn-row">
     <button id="retryBtn" class="primary">🔁 Try again</button>
     <button id="changeBtn">📖 Choose different verses</button>
+  </div>
+</div>
+
+<div class="ob-overlay hidden" id="obOverlay" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+  <div class="ob-card" id="obCard">
+    <button type="button" class="ob-close" id="obCloseBtn" aria-label="Close">✕</button>
+    <div class="ob-dots" id="obDots"><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
+
+    <div class="ob-step" id="obStep0">
+      <div class="ob-glow"><div class="ob-hero">
+        <img src="avatars/eagle.png" alt="Eagle"><img src="avatars/tiger.png" alt="Pink Tiger"><img src="avatars/lion.png" alt="Blue Lion"><img src="avatars/chick.png" alt="Chick"><img src="avatars/sheep.png" alt="Sheep">
+      </div></div>
+      <h2 id="obTitle">Play together — and keep your progress</h2>
+      <p class="ob-sub">Multiplayer matches are free for everyone. An account simply remembers you between games.</p>
+      <ul class="ob-benefits">
+        <li>📊 <b>Save your stats</b> — every score, your best %, and your history</li>
+        <li>👥 <b>Keep your friends</b> — add them once, play together any time</li>
+        <li>✨ <b>Your username &amp; character</b> — recognised in every match</li>
+      </ul>
+      <button type="button" class="primary ob-wide" id="obChooseSignInBtn">🔑 Sign in / Create account</button>
+      <button type="button" class="ob-wide" id="obChooseGuestBtn">Continue as guest</button>
+      <p class="ob-note">Guests play in full — just no saved stats or friends. You can sign in any time.</p>
+    </div>
+
+    <div class="ob-step hidden" id="obStep1">
+      <h2>Sign in with your email</h2>
+      <p class="ob-sub">No password to remember — we email you a magic sign-in link. Tap it and you're in.</p>
+      <div class="ob-field">
+        <label for="obEmailInput">Email</label>
+        <input type="email" id="obEmailInput" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <p class="field-error" id="obEmailError"></p>
+      <button type="button" class="primary ob-wide" id="obSendLinkBtn">📧 Email me a sign-in link</button>
+      <button type="button" class="ob-textbtn" id="obBackToChoiceBtn">← Back</button>
+    </div>
+
+    <div class="ob-step hidden" id="obStepSent">
+      <div class="ob-mail">📬</div>
+      <h2>Check your email</h2>
+      <p class="ob-sub">We sent a sign-in link to <b id="obSentEmail"></b>.<br>Open it — on this device, if you can — to finish signing in.</p>
+      <div class="ob-pulse"><span></span><span></span><span></span></div>
+      <button type="button" class="ob-wide" id="obResendBtn">↻ Resend the link</button>
+      <button type="button" class="ob-textbtn" id="obSentCloseBtn">I'll open it now</button>
+    </div>
+
+    <div class="ob-step hidden" id="obStep2">
+      <h2>Choose your username</h2>
+      <p class="ob-sub">This is the name other players will see in matches, leaderboards and friends lists.</p>
+      <div class="ob-field">
+        <label for="obNameInput">Username</label>
+        <input type="text" id="obNameInput" maxlength="20" placeholder="e.g. PaulInzon" autocomplete="off">
+      </div>
+      <ul class="ob-checks">
+        <li id="obCheckLen">2–20 characters</li>
+        <li id="obCheckChars">Letters, numbers, spaces, _ and - only</li>
+        <li id="obCheckClean">Friendly — nothing rude</li>
+      </ul>
+      <p class="field-error" id="obNameError"></p>
+      <button type="button" class="primary ob-wide" id="obNameNextBtn">Continue</button>
+    </div>
+
+    <div class="ob-step hidden" id="obStep3">
+      <h2>Pick your character</h2>
+      <p class="ob-sub">Your character appears next to your name everywhere you play.</p>
+      <div class="avatar-grid ob-avatars" id="obAvatars"></div>
+      <p class="field-error" id="obAvatarError"></p>
+      <button type="button" class="primary ob-wide" id="obFinishBtn">Continue</button>
+      <button type="button" class="ob-textbtn" id="obBackToNameBtn">← Back</button>
+    </div>
+
+    <div class="ob-step hidden" id="obStep4">
+      <div class="ob-done-avatar" id="obDoneAvatar"></div>
+      <h2 id="obDoneTitle">You're all set!</h2>
+      <p class="ob-sub">Your stats and friends will now be saved every time you play.</p>
+      <p class="ob-done-code">Your friend code: <span class="friend-code" id="obDoneCode">------</span></p>
+      <p class="ob-note">Share your friend code so friends can add you.</p>
+      <button type="button" class="primary ob-wide" id="obPlayBtn">🎮 Start playing</button>
+    </div>
   </div>
 </div>
 
@@ -1002,7 +1143,7 @@ async function acctEnsureProfile(){
   acctRenderProfile();
 }
 function renderAvatarPickers(){
-  ["acctSetupAvatars", "acctAvatars"].forEach(function(id){
+  ["acctSetupAvatars", "acctAvatars", "obAvatars"].forEach(function(id){
     const box = $(id);
     if (!box) return;
     box.innerHTML = AVATARS.map(function(av){
@@ -1216,6 +1357,15 @@ async function acctOnSignedIn(user){
   if (mpState.room){
     try { mpRenderRoom(mpState.room); } catch(e){}
   }
+  // A fresh sign-in whose profile isn't finished goes through the animated
+  // onboarding (username → character → welcome) rather than stopping at the
+  // account panel's static setup box. obShow is defined in the onboarding
+  // section below and quietly does nothing when accounts are unavailable.
+  if (!acctProfileComplete()) obShow(2);
+}
+function acctProfileComplete(){
+  const username = acctUsername();
+  return !!username && validateUsername(username).ok;
 }
 function acctOnSignedOut(){
   acctDetachListeners();
@@ -1226,19 +1376,29 @@ function acctOnSignedOut(){
   $("acctSignedOut").classList.remove("hidden");
   acctRefreshInvite();
 }
+function acctValidEmail(email){
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+}
+async function acctSendLinkTo(email){
+  // The one shared "email a sign-in link" path — used by the account panel
+  // and by the onboarding flow, so both behave identically. Resolves true
+  // when Firebase accepted the request; throws otherwise.
+  const url = window.location.href.split(/[?#]/)[0];
+  await acct.auth.sendSignInLinkToEmail(email, { url: url, handleCodeInApp: true });
+  lsSet("rrgSignInEmail", email);
+  return true;
+}
 async function acctSendLink(){
   if (!acct.auth){ acctSetStatus("Accounts are unavailable right now."); return; }
   const email = $("acctEmailInput").value.trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+  if (!acctValidEmail(email)){
     acctSetStatus("Please enter your email address first.");
     $("acctEmailInput").focus();
     return;
   }
-  const url = window.location.href.split(/[?#]/)[0];
   $("acctSendLinkBtn").disabled = true;
   try {
-    await acct.auth.sendSignInLinkToEmail(email, { url: url, handleCodeInApp: true });
-    lsSet("rrgSignInEmail", email);
+    await acctSendLinkTo(email);
     acctSetStatus("📧 Sign-in link sent to " + email + ". Open the link in that email — on this device, if you can — to finish signing in.");
   } catch(e){
     acctSetStatus("The sign-in email couldn't be sent just then" + (e && e.message ? " (" + e.message + ")" : "") + ". Please try again.");
@@ -1247,14 +1407,14 @@ async function acctSendLink(){
   }
 }
 async function acctSaveProfile(fromSetup){
-  if (!acct.user) return;
+  if (!acct.user) return false;
   const input = $(fromSetup ? "acctSetupNameInput" : "acctNameInput");
   const errorEl = $(fromSetup ? "acctSetupNameError" : "acctNameError");
   const check = validateUsername(input.value);
   if (!check.ok){
     if (errorEl) errorEl.textContent = check.error;
     input.focus();
-    return;
+    return false;
   }
   if (errorEl) errorEl.textContent = "";
   try {
@@ -1272,8 +1432,10 @@ async function acctSaveProfile(fromSetup){
     $("mpNameInput").value = check.name;
     acctRenderProfile();
     acctSetStatus("✅ Profile saved. Your username is your default name in multiplayer.");
+    return true;
   } catch(e){
     acctSetStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
+    return false;
   }
 }
 async function acctSaveAvatar(){
@@ -1436,6 +1598,182 @@ function acctInit(){
   } catch(e){
     acctUnavailable();
   }
+}
+
+// ── Onboarding: sign-in choice + animated sign-up flow (v1.2.0) ──
+// Signing in should feel imperative — it is what saves a player's stats,
+// friends, username and character — but nobody is forced: "Continue as
+// guest" is always one tap away, is remembered for the rest of the session,
+// and solo play is never gated at all. The flow reuses the account system's
+// own pieces (acctSendLinkTo for the email link, validateUsername and
+// containsProfanity for the live checks, acctSaveProfile for the final
+// save, renderAvatarPickers for the character grid) rather than duplicating
+// them. If accounts are unavailable the overlay never appears.
+const ob = { open: false, step: -1, pendingAction: null, guestChoice: false };
+const OB_STEP_IDS = { 0: "obStep0", 1: "obStep1", sent: "obStepSent", 2: "obStep2", 3: "obStep3", 4: "obStep4" };
+function ssGet(key){ try { return window.sessionStorage ? window.sessionStorage.getItem(key) : null; } catch(e){ return null; } }
+function ssSet(key, value){
+  try {
+    if (!window.sessionStorage) return;
+    if (value) window.sessionStorage.setItem(key, value); else window.sessionStorage.removeItem(key);
+  } catch(e){}
+}
+function obGuestChosen(){
+  return ob.guestChoice || ssGet("rrgGuestChoice") === "1";
+}
+function obAvailable(){
+  return acct.available && !!acct.auth && !!$("obOverlay");
+}
+function obGo(step){
+  ob.step = step;
+  Object.keys(OB_STEP_IDS).forEach(function(key){
+    const el = $(OB_STEP_IDS[key]);
+    if (el) el.classList.toggle("hidden", String(step) !== key);
+  });
+  const active = step === 0 ? 0 : step === 1 || step === "sent" ? 1 : step;
+  const dots = $("obDots");
+  if (dots){
+    dots.classList.toggle("hidden", step === 0);
+    Array.prototype.forEach.call(dots.children, function(dot, i){
+      dot.classList.toggle("on", i < active);
+    });
+  }
+  if (step === 2) obUpdateNameChecks();
+  if (step === 3){
+    if (!acct.draftAvatarId){
+      acct.draftAvatarId = DEFAULT_AVATAR_ID;
+      acct.avatarDirty = true;
+    }
+    renderAvatarPickers();
+  }
+}
+function obShow(step){
+  if (!obAvailable()) return false;
+  if (acct.user && acctProfileComplete()) return false;
+  ob.open = true;
+  $("obOverlay").classList.remove("hidden");
+  obGo(step);
+  return true;
+}
+function obClose(){
+  ob.open = false;
+  ob.pendingAction = null;
+  const overlay = $("obOverlay");
+  if (overlay) overlay.classList.add("hidden");
+}
+function obShake(){
+  const card = $("obCard");
+  if (!card) return;
+  card.classList.remove("shake");
+  // Restart the animation even if it is already applied.
+  void card.offsetWidth;
+  card.classList.add("shake");
+}
+// Gate for Create/Join: returns true when the click has been intercepted
+// by the choice screen and the original action must NOT run yet.
+function obGate(action){
+  if (acct.user) return false;
+  if (!obAvailable()) return false;
+  if (obGuestChosen()) return false;
+  ob.pendingAction = action;
+  return obShow(0);
+}
+function obChooseGuest(){
+  ob.guestChoice = true;
+  ssSet("rrgGuestChoice", "1");
+  const action = ob.pendingAction;
+  obClose();
+  if (action === "create") mpCreateRoom();
+  else if (action === "join") mpJoinRoom();
+}
+function obChooseSignIn(){
+  ob.pendingAction = null;
+  const panelEmail = $("acctEmailInput") ? $("acctEmailInput").value.trim() : "";
+  if (panelEmail && !$("obEmailInput").value.trim()) $("obEmailInput").value = panelEmail;
+  obGo(1);
+}
+async function obSendLink(){
+  const email = $("obEmailInput").value.trim();
+  const errorEl = $("obEmailError");
+  if (!acctValidEmail(email)){
+    errorEl.textContent = "Please enter your email address.";
+    $("obEmailInput").focus();
+    return;
+  }
+  errorEl.textContent = "";
+  $("obSendLinkBtn").disabled = true;
+  try {
+    await acctSendLinkTo(email);
+    $("obSentEmail").textContent = email;
+    obGo("sent");
+  } catch(e){
+    errorEl.textContent = "The sign-in email couldn't be sent just then. Please check the address and try again.";
+  } finally {
+    $("obSendLinkBtn").disabled = false;
+  }
+}
+function obNameParts(){
+  return String($("obNameInput").value || "").trim().replace(/\s+/g, " ");
+}
+function obUpdateNameChecks(){
+  const name = obNameParts();
+  const set = function(id, state){
+    const li = $(id);
+    if (!li) return;
+    li.classList.toggle("ok", state === "ok");
+    li.classList.toggle("bad", state === "bad");
+  };
+  if (!name){
+    set("obCheckLen", ""); set("obCheckChars", ""); set("obCheckClean", "");
+    return;
+  }
+  set("obCheckLen", name.length >= 2 && name.length <= 20 ? "ok" : "bad");
+  set("obCheckChars", /^[A-Za-z0-9 _-]+$/.test(name) ? "ok" : "bad");
+  set("obCheckClean", containsProfanity(name) ? "bad" : "ok");
+}
+function obNameNext(){
+  const check = validateUsername($("obNameInput").value);
+  if (!check.ok){
+    $("obNameError").textContent = check.error;
+    obUpdateNameChecks();
+    obShake();
+    $("obNameInput").focus();
+    return;
+  }
+  $("obNameError").textContent = "";
+  obGo(3);
+}
+async function obFinish(){
+  const check = validateUsername($("obNameInput").value);
+  if (!check.ok){
+    obGo(2);
+    $("obNameError").textContent = check.error;
+    obShake();
+    return;
+  }
+  if (!acct.draftAvatarId) acct.draftAvatarId = DEFAULT_AVATAR_ID;
+  $("obAvatarError").textContent = "";
+  $("obFinishBtn").disabled = true;
+  // Reuse the account panel's own save path: it reads the setup form, so
+  // hand it the onboarding values first.
+  $("acctSetupNameInput").value = check.name;
+  let saved = false;
+  try { saved = await acctSaveProfile(true); } catch(e){ saved = false; }
+  $("obFinishBtn").disabled = false;
+  if (!saved){
+    $("obAvatarError").textContent = "Your profile couldn't be saved just then. Please check your connection and try again.";
+    obShake();
+    return;
+  }
+  $("obDoneAvatar").innerHTML = avatarHTML(acct.profile || {});
+  $("obDoneTitle").textContent = "You're all set, " + check.name + "!";
+  $("obDoneCode").textContent = (acct.profile && acct.profile.friendCode) || "------";
+  obGo(4);
+}
+function obStartPlaying(){
+  obClose();
+  const panel = $("multiplayerPanel");
+  if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // ── UI ──
@@ -1700,15 +2038,25 @@ $("changeBtn").addEventListener("click", function(){
   if (mpState.active){ $("lobbyPanel").scrollIntoView({ behavior: "smooth" }); return; }
   renderStudy(); window.scrollTo({ top: 0, behavior: "smooth" });
 });
-$("mpCreateBtn").addEventListener("click", mpCreateRoom);
-$("mpJoinBtn").addEventListener("click", mpJoinRoom);
+$("mpCreateBtn").addEventListener("click", function(){ if (obGate("create")) return; mpCreateRoom(); });
+$("mpJoinBtn").addEventListener("click", function(){ if (obGate("join")) return; mpJoinRoom(); });
 $("mpReadyBtn").addEventListener("click", mpToggleReady);
 $("mpStartBtn").addEventListener("click", mpStartMatch);
 $("mpRematchBtn").addEventListener("click", mpRematch);
 $("mpLeaveBtn").addEventListener("click", mpLeaveRoom);
 $("mpLeaveBtn2").addEventListener("click", mpLeaveRoom);
 $("mpInviteBtn").addEventListener("click", mpCopyInvite);
-$("acctSendLinkBtn").addEventListener("click", acctSendLink);
+$("acctSendLinkBtn").addEventListener("click", function(){
+  // The account panel's sign-in CTA opens the onboarding at the email step;
+  // if the overlay can't appear (accounts unavailable), send the link
+  // directly, exactly as before.
+  if (obShow(1)){
+    const email = $("acctEmailInput").value.trim();
+    if (email) $("obEmailInput").value = email;
+  } else {
+    acctSendLink();
+  }
+});
 $("acctSaveNameBtn").addEventListener("click", function(){ acctSaveProfile(false); });
 $("acctSetupSaveBtn").addEventListener("click", function(){ acctSaveProfile(true); });
 $("acctSaveAvatarBtn").addEventListener("click", acctSaveAvatar);
@@ -1724,6 +2072,22 @@ function acctAddFriendClick(ev){
 }
 $("mpPlayerList").addEventListener("click", acctAddFriendClick);
 $("leaderboardBody").addEventListener("click", acctAddFriendClick);
+$("obAvatars").addEventListener("click", acctAvatarGridClick);
+$("obCloseBtn").addEventListener("click", obClose);
+$("obChooseGuestBtn").addEventListener("click", obChooseGuest);
+$("obChooseSignInBtn").addEventListener("click", obChooseSignIn);
+$("obSendLinkBtn").addEventListener("click", obSendLink);
+$("obResendBtn").addEventListener("click", obSendLink);
+$("obBackToChoiceBtn").addEventListener("click", function(){ obGo(0); });
+$("obSentCloseBtn").addEventListener("click", obClose);
+$("obNameInput").addEventListener("input", obUpdateNameChecks);
+$("obNameNextBtn").addEventListener("click", obNameNext);
+$("obBackToNameBtn").addEventListener("click", function(){ obGo(2); });
+$("obFinishBtn").addEventListener("click", obFinish);
+$("obPlayBtn").addEventListener("click", obStartPlaying);
+document.addEventListener("keydown", function(ev){
+  if (ev.key === "Escape" && ob.open) obClose();
+});
 buildSelectors();
 setupSpeech();
 initAnalytics();
