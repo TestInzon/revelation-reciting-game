@@ -8,79 +8,103 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root{
-    --gold:#b8860b; --gold-light:#e8c84a; --parchment:#faf6ee; --parchment-dark:#f0e8d4;
-    --ink:#1a1208; --ink-mid:#3d2e10; --ink-light:#7a6040; --rule:#c9b47a;
-    --panel:#f5edd8; --red:#c0272d; --orange:#e07b00; --green:#2e7d32;
+    --paper:#FAF9F5; --paper-2:#F7F5F0; --ink:#1F1E1D; --ink-mid:#4A4741; --ink-light:#6B6762;
+    --border:#E6E1D8; --border-strong:#D9D2C4; --accent:#D97757; --accent-hover:#C5664A;
+    --accent-tint:#FDF3EF; --accent-border:#EBC9BA;
+    --red:#C0272D; --orange:#C77400; --green:#2E7D32;
+    /* legacy aliases so older inline styles keep working on the new theme */
+    --gold:#D97757; --gold-light:#E8A58C; --parchment:#FAF9F5; --parchment-dark:#F0EDE6;
+    --panel:#FFFFFF; --rule:#E6E1D8;
+    --shadow:0 1px 3px rgba(31,30,29,.05), 0 6px 20px rgba(31,30,29,.045);
   }
-  body{ font-family:'EB Garamond', Georgia, serif; background:var(--parchment); color:var(--ink);
-        max-width:860px; margin:0 auto; padding:20px 16px 60px; font-size:19px; line-height:1.5; }
-  header{ text-align:center; border-bottom:2px solid var(--rule); padding-bottom:14px; margin-bottom:18px; }
-  h1{ font-family:'Cinzel', serif; font-size:1.9rem; letter-spacing:.04em; color:var(--ink); }
-  h1 .gold{ color:var(--gold); }
-  .tagline{ color:var(--ink-light); font-style:italic; margin-top:4px; }
-  .backlink{ display:inline-block; margin-top:8px; color:var(--gold); text-decoration:none; font-size:.95rem; }
+  body{ font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background:var(--paper); color:var(--ink);
+        max-width:860px; margin:0 auto; padding:24px 16px 64px; font-size:17px; line-height:1.55; }
+  header{ text-align:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
+  h1{ font-family:Georgia, "Times New Roman", serif; font-weight:600; font-size:2rem; letter-spacing:.01em; color:var(--ink); }
+  h1 .gold{ color:var(--accent); }
+  .tagline{ color:var(--ink-light); margin-top:5px; }
+  .backlink{ display:inline-block; margin-top:8px; color:var(--accent); text-decoration:none; font-size:.95rem; }
   .backlink:hover{ text-decoration:underline; }
-  .panel{ background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
-  .panel h2{ font-family:'Cinzel', serif; font-size:1.05rem; letter-spacing:.05em; margin-bottom:10px; color:var(--ink-mid); }
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:16px;
+          padding:22px 24px; margin-bottom:18px; box-shadow:var(--shadow); }
+  .panel h2{ font-size:1.02rem; font-weight:600; letter-spacing:.01em; margin-bottom:12px; color:var(--ink); }
   .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
   .field{ display:flex; flex-direction:column; gap:4px; }
-  .field label{ font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-light); }
+  .field label{ font-size:.76rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-light); }
   select, textarea, input[type="text"], input[type="email"]{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
-    border:1px solid var(--rule); border-radius:6px; padding:8px 10px; }
+    border:1px solid var(--border-strong); border-radius:10px; padding:9px 12px; }
+  select:focus, textarea:focus, input[type="text"]:focus, input[type="email"]:focus{
+    outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(217,119,87,.20); }
   button.small{ padding:3px 12px; font-size:.8rem; margin-left:8px; }
   .acct-stats{ font-size:1rem; color:var(--ink-mid); margin-top:6px; }
   .acct-stats span{ display:inline-block; margin-right:14px; }
-  .friend-code{ font-family:'Cinzel', serif; font-weight:700; letter-spacing:.14em; color:var(--gold); }
-  .setup-box{ border:1.5px dashed var(--gold); border-radius:8px; padding:12px 14px; margin-top:12px; background:#fffdf4; }
+  .friend-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight:700; letter-spacing:.14em; color:var(--accent); }
+  .setup-box{ border:1px solid var(--accent-border); border-radius:14px; padding:16px 18px; margin-top:14px; background:var(--accent-tint); }
   .setup-box h2{ margin-bottom:6px; }
   .field-error{ color:var(--red); font-size:.92rem; min-height:1.15em; margin-top:4px; }
-  .avatar-grid{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
-  .avatar-pick{ font-size:1.3rem; line-height:1.15; padding:4px 8px; border-radius:10px; border:1.5px solid var(--rule); background:#fff; }
-  .avatar-pick:hover{ background:#fdf6e0; color:inherit; }
-  .avatar-pick.selected{ border-color:var(--gold); background:#fdf6e0; box-shadow:0 0 0 2px var(--gold-light); }
-  .profile-head{ font-size:1.35rem; margin-top:10px; }
+  .avatar-grid{ display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 4px; }
+  .avatar-pick{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 10px 7px;
+    border-radius:14px; border:1.5px solid var(--border); background:#fff; cursor:pointer; font-family:inherit; }
+  .avatar-pick:hover{ background:var(--paper-2); color:inherit; border-color:var(--border-strong); }
+  .avatar-pick.selected{ border-color:var(--accent); background:var(--accent-tint); box-shadow:0 0 0 2px rgba(217,119,87,.35); }
+  .avatar-pick .avatar-img{ width:52px; height:52px; }
+  .avatar-name{ font-size:.72rem; font-weight:600; color:var(--ink-light); }
+  .avatar-pick.selected .avatar-name{ color:var(--accent-hover); }
+  .avatar-img{ width:32px; height:32px; border-radius:50%; object-fit:cover; vertical-align:-9px;
+    border:1px solid var(--border); background:var(--paper-2); }
+  .profile-head{ font-size:1.3rem; margin-top:10px; display:flex; align-items:center; gap:11px; }
+  .profile-head .avatar-img{ width:46px; height:46px; vertical-align:middle; }
   textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.55; }
-  button{ font-family:'Cinzel', serif; font-size:.95rem; letter-spacing:.03em; cursor:pointer;
-    background:transparent; color:var(--gold); border:1.5px solid var(--gold); border-radius:999px;
-    padding:9px 20px; transition:all .15s; }
-  button:hover{ background:var(--gold); color:#fff; }
-  button.primary{ background:var(--gold); color:#fff; }
-  button.primary:hover{ background:var(--gold-light); border-color:var(--gold-light); color:var(--ink); }
+  button{ font-family:inherit; font-size:.95rem; font-weight:550; letter-spacing:.01em; cursor:pointer;
+    background:#fff; color:var(--ink); border:1px solid var(--border-strong); border-radius:11px;
+    padding:9px 18px; transition:background .15s, border-color .15s, color .15s; }
+  button:hover{ background:var(--paper-2); border-color:#C9C1B1; color:var(--ink); }
+  button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); color:#fff; }
   button:disabled{ opacity:.45; cursor:not-allowed; }
   .modes{ display:flex; gap:10px; margin-bottom:12px; }
-  .modes button.active{ background:var(--gold); color:#fff; }
-  #studyText{ font-size:1.12rem; line-height:1.75; }
-  #studyText .vnum, #resultText .vnum{ font-size:.68em; color:var(--gold); vertical-align:super; font-weight:700; margin:0 1px; }
+  .modes button.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  #studyText{ font-family:Georgia, "Times New Roman", serif; font-size:1.16rem; line-height:1.8; }
+  #studyText .vnum, #resultText .vnum{ font-size:.68em; color:var(--accent); vertical-align:super; font-weight:700; margin:0 1px; }
   .hidden{ display:none !important; }
-  #resultText{ font-size:1.12rem; line-height:1.8; }
+  #resultText{ font-family:Georgia, "Times New Roman", serif; font-size:1.16rem; line-height:1.85; }
   .w-missed{ color:var(--red); font-weight:600; }
   .w-misspelt{ color:var(--orange); font-weight:600; border-bottom:2px dotted var(--orange); }
   .w-wrong{ color:var(--red); font-weight:600; text-decoration:underline wavy var(--red) 1.5px; text-underline-offset:3px; }
   .score-wrap{ display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
-  .score-big{ font-family:'Cinzel', serif; font-size:3.2rem; font-weight:700; color:var(--gold); line-height:1; }
+  .score-big{ font-family:Georgia, "Times New Roman", serif; font-size:3.1rem; font-weight:700; color:var(--accent); line-height:1; }
   .counts{ font-size:1rem; }
   .counts span{ display:inline-block; margin-right:14px; }
   .dot{ display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:baseline; }
   .extras{ margin-top:10px; font-size:.95rem; color:var(--ink-mid); }
-  .extras .chip{ display:inline-block; background:var(--parchment-dark); border:1px solid var(--rule);
+  .extras .chip{ display:inline-block; background:var(--paper-2); border:1px solid var(--border);
     border-radius:999px; padding:1px 10px; margin:2px 3px 2px 0; text-decoration:line-through; }
   .legend{ font-size:.9rem; color:var(--ink-light); margin-top:10px; }
-  .note{ font-size:.92rem; color:var(--ink-light); font-style:italic; margin-top:8px; }
-  #liveTranscript{ min-height:56px; background:#fff; border:1px solid var(--rule); border-radius:6px;
-    padding:10px 12px; font-size:1.05rem; color:var(--ink-mid); }
-  #micHelp{ background:#fdf6e0; border:1px solid var(--gold); border-radius:6px;
+  .note{ font-size:.92rem; color:var(--ink-light); margin-top:8px; }
+  #liveTranscript{ min-height:56px; background:var(--paper-2); border:1px solid var(--border); border-radius:10px;
+    padding:10px 12px; font-size:1.02rem; color:var(--ink-mid); }
+  #micHelp{ background:var(--accent-tint); border:1px solid var(--accent-border); border-radius:10px;
     padding:10px 14px; font-size:.95rem; line-height:1.6; margin-bottom:12px; color:var(--ink-mid); }
   .recording{ color:var(--red); font-weight:600; }
   .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-  .room-code{ font-family:'Cinzel', serif; font-size:2rem; font-weight:700; letter-spacing:.18em; color:var(--gold); }
+  .room-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:2rem; font-weight:700; letter-spacing:.18em; color:var(--accent); }
   .mp-list{ list-style:none; margin-top:8px; }
-  .mp-list li{ padding:7px 0; border-bottom:1px solid var(--parchment-dark); }
+  .mp-list li{ padding:8px 0; border-bottom:1px solid #EFEAE1; }
   .mp-list li:last-child{ border-bottom:none; }
-  .winner-banner{ font-family:'Cinzel', serif; font-size:1.25rem; font-weight:700; color:var(--ink-mid); background:#fdf6e0; border:1px solid var(--gold); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .winner-banner{ font-size:1.18rem; font-weight:600; color:var(--ink); background:var(--accent-tint); border:1px solid var(--accent-border); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
   .leaderboard{ width:100%; border-collapse:collapse; font-size:.98rem; }
-  .leaderboard th, .leaderboard td{ padding:7px 6px; border-bottom:1px solid var(--parchment-dark); text-align:left; vertical-align:top; }
-  .leaderboard th{ font-family:'Cinzel', serif; font-size:.82rem; letter-spacing:.04em; color:var(--ink-mid); }
+  .leaderboard th, .leaderboard td{ padding:8px 6px; border-bottom:1px solid #EFEAE1; text-align:left; vertical-align:top; }
+  .leaderboard th{ font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-light); }
   #mpRoomCodeInput{ text-transform:uppercase; letter-spacing:.12em; }
+  @media (max-width:560px){
+    body{ padding:14px 10px 48px; font-size:16px; }
+    .panel{ padding:16px; border-radius:14px; }
+    h1{ font-size:1.55rem; }
+    .score-big{ font-size:2.4rem; }
+    .avatar-pick .avatar-img{ width:44px; height:44px; }
+    .room-code{ font-size:1.6rem; }
+  }
 </style>
 </head>
 <body>
@@ -152,7 +176,7 @@
         <div class="btn-row"><button id="acctSetupSaveBtn" class="primary">💾 Save my profile</button></div>
       </div>
       <div id="acctProfileView" class="hidden">
-        <p class="profile-head"><span id="acctAvatarBig">🙂</span> <b id="acctUsernameText"></b></p>
+        <p class="profile-head"><span id="acctAvatarBig"><img class="avatar-img" src="avatars/lion.png" alt="Blue Lion"></span> <b id="acctUsernameText"></b></p>
         <div class="row" style="margin-top:10px;">
           <div class="field"><label for="acctNameInput">Username</label>
             <input type="text" id="acctNameInput" maxlength="20" placeholder="e.g. PaulInzon"></div>
@@ -460,7 +484,7 @@ function mpRenderLeaderboard(room){
   if (tied.length > 1){
     $("winnerBanner").textContent = "🤝 It's a tie! " + tied.map(function(e){ return e.name || "Player"; }).join(" and ") + " — " + top.pct + "%";
   } else {
-    $("winnerBanner").textContent = "🏆 Winner: " + (top.avatarEmoji || DEFAULT_AVATAR) + " " + (top.name || "Player") + " — " + top.pct + "%";
+    $("winnerBanner").innerHTML = "🏆 Winner: " + avatarHTML(top) + " <b>" + escapeHTML(top.name || "Player") + "</b> — " + top.pct + "%";
   }
   $("leaderboardBody").innerHTML = entries.map(function(entry, index){
     const details = [];
@@ -468,7 +492,7 @@ function mpRenderLeaderboard(room){
     if (entry.wrong) details.push(entry.wrong + " wrong");
     if (entry.missed) details.push(entry.missed + " missed");
     if (!details.length) details.push("No mistakes");
-    return "<tr><td>" + (index + 1) + "</td><td>" + escapeHTML(entry.avatarEmoji || DEFAULT_AVATAR) + " <b>" + escapeHTML(entry.name || "Player") + "</b>" + acctAddButtonHTML(entry) + "</td>" +
+    return "<tr><td>" + (index + 1) + "</td><td>" + avatarHTML(entry) + " <b>" + escapeHTML(entry.name || "Player") + "</b>" + acctAddButtonHTML(entry) + "</td>" +
       "<td><b>" + entry.pct + "%</b></td><td>" + entry.correct + " / " + entry.total + "</td>" +
       "<td>" + escapeHTML(details.join(" · ")) + "</td><td>" + mpFormatDuration(entry.durationMs) + "</td></tr>";
   }).join("");
@@ -507,7 +531,7 @@ function mpRenderRoom(room){
     else if (room.status === "playing") state = "🎮 Reciting";
     else state = player.ready ? "✅ Ready" : "⏳ Not ready";
     if (player.online === false) state += " · offline";
-    return "<li>" + escapeHTML(player.avatarEmoji || DEFAULT_AVATAR) + " <b>" + escapeHTML(player.name || "Player") + "</b>" +
+    return "<li>" + avatarHTML(player) + " <b>" + escapeHTML(player.name || "Player") + "</b>" +
       (player.isHost ? " 👑 Host" : "") + " — " + state + acctAddButtonHTML(player) + "</li>";
   }).join("");
   $("mpReadyBtn").textContent = own.ready ? "✅ Ready — tap to undo" : "Mark me ready";
@@ -841,15 +865,34 @@ function validateUsername(raw){
   if (containsProfanity(name)) return { ok: false, error: "That name isn’t allowed — please choose another." };
   return { ok: true, name: name };
 }
-// Emoji avatars: a preset picker of friendly symbols. The default, used
-// whenever a player hasn't picked one yet, is 🙂 (Paul's choice, 15 Dec
-// 2026). 🕊️ stays in the picker for anyone who wants it.
-const DEFAULT_AVATAR = "🙂";
-const AVATAR_EMOJIS = [
-  "🙂", "😊", "😄", "😇", "🕊️", "✝️", "🐑", "🌟", "🙏", "📖",
-  "🎵", "🕯️", "👑", "⚓", "🦁", "🐬", "🦉", "🐝", "🦋", "🐢",
-  "🐶", "🐱", "🐠", "🌻", "🌴", "🌈", "🍇", "🫒"
+// Character avatars: five characters from a picture Paul supplied
+// (15 Dec 2026), kept as avatars/*.png next to this page. A player's
+// choice is stored as profile.avatarId. There are no emoji avatars:
+// a player who hasn't chosen one yet — and every guest — is shown the
+// default character, the Blue Lion (DEFAULT_AVATAR_ID; Paul may pick a
+// different default when the final artwork lands — it is this one
+// constant). Image paths are relative so they work under the GitHub
+// Pages subpath.
+const DEFAULT_AVATAR_ID = "lion";
+const AVATARS = [
+  { id: "eagle", name: "Eagle", src: "avatars/eagle.png" },
+  { id: "tiger", name: "Pink Tiger", src: "avatars/tiger.png" },
+  { id: "lion", name: "Blue Lion", src: "avatars/lion.png" },
+  { id: "chick", name: "Chick", src: "avatars/chick.png" },
+  { id: "sheep", name: "Sheep", src: "avatars/sheep.png" }
 ];
+function avatarById(id){
+  for (let i = 0; i < AVATARS.length; i++) if (AVATARS[i].id === id) return AVATARS[i];
+  return null;
+}
+function avatarHTML(record){
+  // record: a room player/submission, a friend entry, or a profile.
+  const av = avatarById(record && record.avatarId) || avatarById(DEFAULT_AVATAR_ID);
+  return '<img class="avatar-img" src="' + av.src + '" alt="' + av.name + '">';
+}
+function acctAvatarId(){
+  return (acct.profile && acct.profile.avatarId) || "";
+}
 
 // ── Accounts: email-link sign-in, saved stats & friends (Firebase Auth) ──
 // Guests can do everything without an account; sign-in only adds saved
@@ -860,16 +903,13 @@ let acct = {
   available: false, auth: null, user: null, profile: null, stats: null,
   friends: {}, friendData: {}, friendPresence: {}, listeners: [],
   presenceRef: null, winCheckedKey: "",
-  draftAvatar: "", avatarDirty: false, removeConfirmUid: ""
+  draftAvatarId: "", avatarDirty: false, removeConfirmUid: ""
 };
 function acctUsername(){
   // The earlier build stored the player's name as displayName; it counts as
   // their username until they choose a new one.
   if (!acct.profile) return "";
   return acct.profile.username || acct.profile.displayName || "";
-}
-function acctAvatar(){
-  return (acct.profile && acct.profile.avatarEmoji) || DEFAULT_AVATAR;
 }
 function lsGet(key){ try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch(e){ return null; } }
 function lsSet(key, value){
@@ -890,7 +930,7 @@ function mpAccountFields(){
   // player's avatar and username, and signed-in players can add them as a
   // friend. Never includes the player's email.
   if (!acct.user) return {};
-  const fields = { uid: acct.user.uid, avatarEmoji: acctAvatar() };
+  const fields = { uid: acct.user.uid, avatarId: acctAvatarId() };
   const username = acctUsername();
   if (username) fields.username = username;
   if (acct.profile && acct.profile.friendCode) fields.friendCode = acct.profile.friendCode;
@@ -958,16 +998,18 @@ async function acctEnsureProfile(){
   }
   acct.profile = profile;
   acct.avatarDirty = false;
-  acct.draftAvatar = profile.avatarEmoji || DEFAULT_AVATAR;
+  acct.draftAvatarId = profile.avatarId || "";
   acctRenderProfile();
 }
 function renderAvatarPickers(){
   ["acctSetupAvatars", "acctAvatars"].forEach(function(id){
     const box = $(id);
     if (!box) return;
-    box.innerHTML = AVATAR_EMOJIS.map(function(emoji){
-      const cls = emoji === acct.draftAvatar ? "avatar-pick selected" : "avatar-pick";
-      return '<button type="button" class="' + cls + '" data-avatar="' + emoji + '">' + emoji + "</button>";
+    box.innerHTML = AVATARS.map(function(av){
+      const cls = av.id === acct.draftAvatarId ? "avatar-pick selected" : "avatar-pick";
+      return '<button type="button" class="' + cls + '" data-avatar="' + av.id + '">' +
+        '<img class="avatar-img" src="' + av.src + '" alt="' + av.name + '">' +
+        '<span class="avatar-name">' + av.name + "</span></button>";
     }).join("");
   });
 }
@@ -975,21 +1017,21 @@ function acctAvatarGridClick(ev){
   const target = ev.target;
   const btn = target && target.closest ? target.closest("[data-avatar]") : null;
   if (!btn) return;
-  acct.draftAvatar = btn.getAttribute("data-avatar") || DEFAULT_AVATAR;
+  acct.draftAvatarId = btn.getAttribute("data-avatar") || "";
   acct.avatarDirty = true;
   renderAvatarPickers();
 }
 function acctRenderProfile(){
   const profile = acct.profile || {};
   const username = acctUsername();
-  if (!acct.avatarDirty) acct.draftAvatar = profile.avatarEmoji || DEFAULT_AVATAR;
+  if (!acct.avatarDirty) acct.draftAvatarId = profile.avatarId || "";
   const check = username ? validateUsername(username) : { ok: false };
   const complete = !!check.ok;
   const setup = $("acctSetupPanel"), view = $("acctProfileView");
   if (setup) setup.classList.toggle("hidden", complete);
   if (view) view.classList.toggle("hidden", !complete);
   if (complete){
-    $("acctAvatarBig").textContent = acctAvatar();
+    $("acctAvatarBig").innerHTML = avatarHTML(profile);
     $("acctUsernameText").textContent = username;
   }
   if (document.activeElement !== $("acctNameInput")) $("acctNameInput").value = username || "";
@@ -1064,11 +1106,11 @@ function acctRenderFriends(){
     const data = acct.friendData[fuid] || {};
     const entry = acct.friends[fuid] || {};
     const name = data.name || entry.name || "Player";
-    const avatar = data.avatar || DEFAULT_AVATAR;
+    const avatar = avatarHTML(data);
     const online = !!(data.presence && data.presence.online === true);
     let statsText = "";
     if (data.stats) statsText = " · ⭐ Best " + (data.stats.bestPct || 0) + "% · 🎮 " + (data.stats.gamesPlayed || 0) + " games";
-    let html = "<li>" + escapeHTML(avatar) + " " + (online ? "🟢" : "⚪") + " <b>" + escapeHTML(name) + "</b>" + escapeHTML(statsText);
+    let html = "<li>" + avatar + " " + (online ? "🟢" : "⚪") + " <b>" + escapeHTML(name) + "</b>" + escapeHTML(statsText);
     if (acct.removeConfirmUid === fuid){
       html += ' <span>Remove ' + escapeHTML(name) + '? <button type="button" class="small" data-removefriend-confirm="' + fuid + '">Confirm</button>' +
         ' <button type="button" class="small" data-removefriend-cancel="1">Cancel</button></span>';
@@ -1116,7 +1158,7 @@ function acctRefreshFriend(fuid){
   db.ref("users/" + fuid + "/profile").once("value").then(function(snapshot){
     const value = snapshot.val() || {};
     if (value.username || value.displayName) acct.friendData[fuid].name = value.username || value.displayName;
-    if (value.avatarEmoji) acct.friendData[fuid].avatar = value.avatarEmoji;
+    if (value.avatarId) acct.friendData[fuid].avatarId = value.avatarId;
     acctRenderFriends();
   }).catch(function(){});
   db.ref("users/" + fuid + "/stats").once("value").then(function(snapshot){
@@ -1179,7 +1221,7 @@ function acctOnSignedOut(){
   acctDetachListeners();
   acct.user = null; acct.profile = null; acct.stats = null;
   acct.friends = {}; acct.friendData = {}; acct.presenceRef = null;
-  acct.draftAvatar = ""; acct.avatarDirty = false; acct.removeConfirmUid = "";
+  acct.draftAvatarId = ""; acct.avatarDirty = false; acct.removeConfirmUid = "";
   $("acctSignedIn").classList.add("hidden");
   $("acctSignedOut").classList.remove("hidden");
   acctRefreshInvite();
@@ -1216,16 +1258,15 @@ async function acctSaveProfile(fromSetup){
   }
   if (errorEl) errorEl.textContent = "";
   try {
-    const avatar = acct.draftAvatar || DEFAULT_AVATAR;
     // displayName is kept in step with username for older records/friends
     // entries written by the previous build.
-    await firebase.database().ref("users/" + acct.user.uid + "/profile").update({
-      username: check.name, displayName: check.name, avatarEmoji: avatar
-    });
+    const updates = { username: check.name, displayName: check.name };
+    if (acct.draftAvatarId) updates.avatarId = acct.draftAvatarId;
+    await firebase.database().ref("users/" + acct.user.uid + "/profile").update(updates);
     if (acct.profile){
       acct.profile.username = check.name;
       acct.profile.displayName = check.name;
-      acct.profile.avatarEmoji = avatar;
+      if (acct.draftAvatarId) acct.profile.avatarId = acct.draftAvatarId;
     }
     acct.avatarDirty = false;
     $("mpNameInput").value = check.name;
@@ -1237,10 +1278,13 @@ async function acctSaveProfile(fromSetup){
 }
 async function acctSaveAvatar(){
   if (!acct.user) return;
-  const avatar = acct.draftAvatar || DEFAULT_AVATAR;
+  if (!acct.draftAvatarId){
+    acctSetStatus("Pick one of the five characters first, then save your picture.");
+    return;
+  }
   try {
-    await firebase.database().ref("users/" + acct.user.uid + "/profile/avatarEmoji").set(avatar);
-    if (acct.profile) acct.profile.avatarEmoji = avatar;
+    await firebase.database().ref("users/" + acct.user.uid + "/profile/avatarId").set(acct.draftAvatarId);
+    if (acct.profile) acct.profile.avatarId = acct.draftAvatarId;
     acct.avatarDirty = false;
     acctRenderProfile();
     acctSetStatus("✅ Picture saved.");
