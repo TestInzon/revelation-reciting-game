@@ -26,13 +26,13 @@
     <p class="ob-sub">Reading and reciting are free for everyone. An account simply remembers you between visits.</p>
     <ul class="ob-benefits">
       <li>📊 <b>Save your stats</b> — every score, your best %, and your history</li>
-      <li>📖 <b>Your counters</b> — verses memorised and words revealed, growing with you</li>
+      <li>📖 <b>Your personal trackers</b> — verses memorised and words revealed, growing with you</li>
       <li>👥 <b>Keep your friends</b> — add them once, play together any time</li>
       <li>✨ <b>Your name &amp; character</b> — recognised everywhere in the project</li>
     </ul>
     <button type="button" class="primary ob-wide" id="choiceSignInBtn">🔑 Sign in / Create account</button>
     <button type="button" class="ob-wide" id="choiceGuestBtn">Continue as guest</button>
-    <p class="ob-note">Guests play in full — just no saved stats, friends or counters. You can sign in any time.</p>
+    <p class="ob-note">Guests play in full — just no saved stats, friends or personal trackers. You can sign in any time.</p>
     <p class="field-error hidden" id="acctOffNote" style="text-align:center;">Accounts are unavailable right now — you can still continue as a guest.</p>
   </div>
 
@@ -115,7 +115,7 @@
   <div class="ob-step hidden" id="stepDone">
     <div class="ob-done-avatar" id="doneAvatar"></div>
     <h2 id="doneTitle">You're all set!</h2>
-    <p class="ob-sub" id="doneSub">Your stats, counters and friends will now be saved every time you play.</p>
+    <p class="ob-sub" id="doneSub">Your stats, personal trackers and friends will now be saved every time you play.</p>
     <p class="ob-done-code" id="doneCodeWrap">Your friend code: <span class="friend-code" id="doneCode">------</span></p>
     <p class="ob-note" id="doneCodeNote">Share your friend code so friends can add you.</p>
     <p class="ob-note hidden" id="doneGuestNote">You're playing as a guest — this profile lives on this device only. Sign in any time to save it forever.</p>
@@ -300,7 +300,7 @@ async function finishProfile(){
   }
   $("doneAvatar").innerHTML = avatarHTML(RRG.profile || data);
   $("doneTitle").textContent = "You're all set, " + data.username + "!";
-  $("doneSub").textContent = "Your stats, counters and friends will now be saved every time you play.";
+  $("doneSub").textContent = "Your stats, personal trackers and friends will now be saved every time you play.";
   $("doneCode").textContent = (RRG.profile && RRG.profile.friendCode) || "------";
   $("doneCodeWrap").classList.remove("hidden");
   $("doneCodeNote").classList.remove("hidden");

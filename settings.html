@@ -36,7 +36,7 @@
 <div class="panel" id="privacyPanel">
   <h2>🔎 Privacy</h2>
   <div class="setting-row">
-    <div class="setting-text"><b>Show my counters on my profile</b><span>When on, friends can see your 📖 verses memorised and 🔎 words revealed counters. When off, only you can see them — here and in your own stats.</span></div>
+    <div class="setting-text"><b>Show my personal trackers on my profile</b><span>When on, friends can see your personal trackers — 📖 verses memorised and 🔎 words revealed. When off, only you can see them — here and in your own stats.</span></div>
     <label class="switch-row"><input type="checkbox" id="setShowCounters"> On</label>
   </div>
   <p class="note" id="privacyStatus"></p>
@@ -63,7 +63,7 @@
     <p class="note" id="switchStatus"></p>
     <div class="danger-zone">
       <h3>⚠️ Danger zone — delete account</h3>
-      <p class="note" style="font-style:normal;">Deleting your account removes your profile, stats, counters and friend code, and takes you out of every friend's list. This cannot be undone. To confirm, type <b>DELETE</b> below.</p>
+      <p class="note" style="font-style:normal;">Deleting your account removes your profile, stats, personal trackers and friend code, and takes you out of every friend's list. This cannot be undone. To confirm, type <b>DELETE</b> below.</p>
       <div class="row" style="margin-top:10px;">
         <div class="field"><label for="deleteConfirmInput">Type DELETE to confirm</label>
           <input type="text" class="confirm-input" id="deleteConfirmInput" placeholder="DELETE" autocomplete="off"></div>
@@ -183,7 +183,7 @@ $("setShowCounters").addEventListener("change", async function(){
   const show = $("setShowCounters").checked;
   const saved = await RRG.saveProfile({ showCounters: show });
   $("privacyStatus").textContent = saved
-    ? (show ? "✅ Your counters are visible on your profile." : "✅ Your counters are now hidden from friends — you can still see them yourself.")
+    ? (show ? "✅ Your personal trackers are visible on your profile." : "✅ Your personal trackers are now hidden from friends — you can still see them yourself.")
     : "That couldn't be saved just then. Please check your connection and try again.";
 });
 $("signOutBtn").addEventListener("click", async function(){

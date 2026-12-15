@@ -14,9 +14,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 🔧 [2.0.2] — 2026-12-16 AEDT — Lion & Chick avatars re-centred; "counters" renamed to "personal trackers"
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Two of Paul's review fixes from the voice call of 16 Dec 2026:
+- 🦁🐤 **Avatars re-centred** (~04:07 AEDT): the Blue Lion's face sat low in its frame with the chin clipped, and the Chick's face filled the frame off-centre. Both were re-cropped from Paul's original Grok character sheets with the **face centred in the frame**, matching the Eagle/Tiger/Sheep framing (lion: face centred, mane flowing to the edges, shoulders visible; chick: same front open-beak pose, face centred, a faint neighbouring figure at the sheet's corner cleaned out). New SHA-256: lion `1942d3d4…`, chick `64c0f6eb…`. Eagle, Pink Tiger and Sheep are untouched.
+- ✏️ **Wording** (~04:11 AEDT): "counters" renamed to **"personal trackers"** in all player-facing text — the sign-in page's feature list and guest note, the completion message, Settings' "Show my personal trackers on my profile" toggle and its confirmation messages, the delete-account warning, the homepage guest note, and the game page's "Playing as" line. Internal field names (`showCounters`) are unchanged, so existing profiles are unaffected.
+
+---
+
 ## 🔧 [2.0.1] — 2026-12-16 AEDT — Test hub's Read links point at the 13 Pages TEST copy
 
-**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Paul's decision on the voice call of 16 Dec 2026 (~04:06 AEDT): while the project is in test, every link to the 13 Pages reading goes to the **test copy** (https://testinzon.github.io/13pages-test/); when the project goes live, those links switch to the live 13 Pages site instead. Changed (3 links): the project bar's 📖 Read link and the bottom tab bar's Read link in `app-common.js`, and the homepage's 13 Pages tile in `home.html`. No other behaviour changes; `node --check` passes.
+**Status: ✅ DEPLOYED & VERIFIED LIVE — 16 Dec 2026, 4:09 AM AEDT.** Commit `0220613` on `main`. Paul's decision on the voice call of 16 Dec 2026 (~04:06 AEDT): while the project is in test, every link to the 13 Pages reading goes to the **test copy** (https://testinzon.github.io/13pages-test/); when the project goes live, those links switch to the live 13 Pages site instead. Changed (3 links): the project bar's 📖 Read link and the bottom tab bar's Read link in `app-common.js`, and the homepage's 13 Pages tile in `home.html`. Live check: after Pages rebuilt (~1 minute), the homepage tile and the tab-bar Read link both pointed at the test copy, and clicking through loaded it ("13 Pages — TEST (Red Letter)"). No other behaviour changes; `node --check` passes.
 
 ---
 

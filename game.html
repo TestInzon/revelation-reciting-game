@@ -750,7 +750,7 @@ function gameOnAccountChange(){
   const line = $("identityLine");
   if (line){
     if (RRG.user && idn && idn.name){
-      line.innerHTML = "Playing as " + avatarHTML(idn) + " <b>" + escapeHTML(idn.name) + "</b> — your stats and counters are being saved.";
+      line.innerHTML = "Playing as " + avatarHTML(idn) + " <b>" + escapeHTML(idn.name) + "</b> — your stats and personal trackers are being saved.";
     } else if (idn && idn.guest && idn.name){
       line.innerHTML = "Playing as guest " + avatarHTML(idn) + " <b>" + escapeHTML(idn.name) + "</b> — progress on this device only.";
     } else {
