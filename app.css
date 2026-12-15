@@ -457,6 +457,83 @@ body.in-round .roundbar{ display:flex; }
 #projBg.proj-bg-on{ opacity:1; }
 @media (prefers-reduced-motion: reduce){ #projBg{ transition:none; } }
 
+/* ── Return to Session pill (v2.2.0, item 4) ──
+   Paul's exact styling: an orange-outlined pill in the top bar while a
+   Showdown session is waiting on another page. The slot is always in
+   the bar's flex row (fixed height, right-anchored chip), so the pill
+   fading in never moves anything. */
+.tb-session-slot{ display:flex; align-items:center; min-height:34px; }
+.tb-session{ border:1.5px solid #E8590C; color:#E8590C; background:transparent;
+  text-decoration:none; font-weight:700; font-size:.88rem; white-space:nowrap;
+  padding:6px 14px; border-radius:999px; animation:sessionIn .3s ease both; }
+.tb-session:hover{ background:rgba(232,89,12,.08); }
+@keyframes sessionIn{ from{ opacity:0; } to{ opacity:1; } }
+@media (max-width:560px){ .tb-session{ font-size:.8rem; padding:5px 10px; } }
+
+/* ── Profile panel (v2.2.0, items 11+12) ──
+   The chip at top right expands into this overlay panel — a tight
+   version of Settings (profile, tracker switches, account), anchored
+   under the chip. Overlay positioning: the page layout never moves.
+   Opens with a quick fade + slight rise (~220ms). */
+.pp-panel{ position:fixed; top:62px; right:12px; z-index:80; width:min(332px, calc(100vw - 24px));
+  background:#fff; border:1px solid var(--border); border-radius:18px;
+  box-shadow:0 22px 48px rgba(16,42,80,.20); padding:16px;
+  opacity:0; transform:translateY(-6px) scale(.985); transform-origin:top right;
+  pointer-events:none; visibility:hidden;
+  transition:opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
+.pp-panel.pp-open{ opacity:1; transform:none; pointer-events:auto; visibility:visible;
+  transition:opacity .22s ease, transform .22s ease, visibility 0s; }
+@media (prefers-reduced-motion: reduce){ .pp-panel{ transition:none; } }
+.pp-head{ display:flex; align-items:center; gap:11px; margin-bottom:10px; }
+.pp-head .avatar-img{ width:46px; height:46px; }
+.pp-head-main{ flex:1; min-width:0; }
+.pp-head-main b{ font-size:1.05rem; }
+.pp-section{ border-top:1px solid #E7EEF5; padding-top:10px; margin-top:12px; }
+.pp-section-title{ font-size:.76rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:.07em; color:var(--ink-light); margin-bottom:7px; }
+.pp-switch{ display:flex; padding:4px 0; font-size:.95rem; }
+.pp-action{ display:block; width:100%; text-align:left; margin-top:6px;
+  background:var(--inset-2); border:1px solid var(--border); border-radius:12px;
+  padding:9px 12px; font-size:.95rem; font-weight:600; color:var(--ink);
+  text-decoration:none; cursor:pointer; font-family:inherit; }
+.pp-action:hover{ border-color:var(--accent); background:var(--inset); color:var(--ink); }
+.pp-action.pp-danger{ color:var(--red); }
+.pp-music-row{ display:flex; align-items:center; gap:9px; font-size:.95rem; }
+.pp-music-row .track-sub{ flex:1; }
+
+/* ── Showdown invites (v2.2.0, item 7) ── */
+.invite-card{ display:flex; align-items:center; gap:12px; background:var(--accent-tint);
+  border:1px solid var(--accent-border); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+.invite-card .invite-main{ flex:1; min-width:0; font-size:.97rem; }
+.invite-list{ display:flex; flex-direction:column; gap:2px; margin-top:8px; }
+.invite-row{ display:flex; align-items:center; gap:10px; padding:7px 6px; border-radius:10px; cursor:pointer; }
+.invite-row:hover{ background:var(--inset-2); }
+.invite-row input[type="checkbox"]{ width:19px; height:19px; accent-color:var(--accent); cursor:pointer; }
+.invite-row .avatar-img{ width:34px; height:34px; }
+.invite-row .friend-main b{ font-size:.98rem; }
+
+/* Minimal music chrome (v2.2.0, item 14): one quiet mute button. */
+.mute-btn{ flex:none; display:inline-flex; align-items:center; justify-content:center;
+  gap:6px; font-size:.92rem; padding:7px 13px; }
+
+/* ── Button tap highlight (v2.2.0, item 16) ──
+   Paul: pressed buttons "light up blue briefly" beyond their graphic
+   on mobile. That flash is the browser's tap highlight — an overlay
+   painted over the element's whole box (and it reads as spilling past
+   pill graphics). It is switched off for the project's interactive
+   elements, :active feedback is confined to each element's own box,
+   and keyboard focus keeps a visible ring drawn INSIDE the bounds
+   (negative outline offset) so nothing ever paints outside a button.
+   No global * reset — form fields keep their own focus treatment. */
+button, a, select, input, textarea, label,
+.sb-item, .game-tile, .car-card, .avatar-pick, .track-row, .invite-row, .kebab{
+  -webkit-tap-highlight-color: transparent; }
+button, a{ touch-action:manipulation; }
+button:active, .sb-item:active, .game-tile:active, .avatar-pick:active,
+.tb-chip:active, .tb-session:active{ box-shadow:none; }
+button:focus-visible, a:focus-visible{
+  outline:2px solid var(--accent); outline-offset:-2px; }
+
 /* ── Smooth loading (v2.0.4 — Paul's standing no-snapping rule) ──
    Pages paint from the locally cached profile in their final layout and
    refresh silently; anything that genuinely has to wait crossfades. */

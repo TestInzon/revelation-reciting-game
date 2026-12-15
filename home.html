@@ -68,13 +68,13 @@
     <div class="game-tiles">
       <a class="game-tile" href="https://testinzon.github.io/13pages-test/">
         <div class="tile-visual"><img src="assets/logo-icon.png" alt=""></div>
-        <div class="tile-title">13 Pages</div>
+        <div class="tile-title">13 Pages Origin</div>
         <div class="tile-sub">The main part of the Project: read Revelation and hide the words as you learn them.</div>
-        <div class="tile-cta"><span>📖 Open 13 Pages</span></div>
+        <div class="tile-cta"><span>📖 Open 13 Pages Origin</span></div>
       </a>
       <a class="game-tile" href="game.html">
         <div class="tile-visual"><img class="tile-avatar" src="avatars/lion.png" alt=""></div>
-        <div class="tile-title">Revelation Reciting Game</div>
+        <div class="tile-title">13 Pages Showdown</div>
         <div class="tile-sub">Recite verses from memory — solo or in multiplayer matches with friends, up to 10 players.</div>
         <div class="tile-cta"><span>🎮 Play</span></div>
       </a>
@@ -137,6 +137,12 @@
       <div id="statsHistoryBox"></div>
     </div>
     <p class="note hidden" id="statsGuestNote">🔒 Sign in to save your stats and personal trackers between visits. As a guest, this session's memorised verses are counted below your profile — just for this session.</p>
+  </div>
+
+  <div class="panel hidden" id="invitesPanel">
+    <h2>🎮 Showdown invites</h2>
+    <div id="invitesList"></div>
+    <p class="note" id="invitesStatus"></p>
   </div>
 
   <div class="panel" id="friendsPanel">
@@ -310,11 +316,12 @@ function renderFriendProfileCard(){
   if (!fuid || !RRG.friends[fuid]){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   const info = RRG.friendInfo[fuid] || {};
   const online = !!(info.presence && info.presence.online === true);
-  // The friend-facing render: counters appear only if that friend allows
-  // it (their "Show my counters" setting, default on).
+  // The friend-facing render (v2.2.0): only the two personal-tracker
+  // numbers can appear here, each only if that friend allows it. Game
+  // stats and match history are owner-only and are not even fetched.
   box.innerHTML = profilePreviewHTML(
-    { name: info.name || "Player", avatarId: info.avatarId, description: info.description || "", showCounters: info.showCounters },
-    { stats: info.stats, online: online }
+    { name: info.name || "Player", avatarId: info.avatarId, description: info.description || "", showCounters: info.showCounters, showVerses: info.showVerses, showWords: info.showWords },
+    { trackers: info.trackers, online: online }
   ) + '<button type="button" class="ob-textbtn" id="friendProfileClose">Close</button>';
   box.classList.remove("hidden");
   $("friendProfileClose").addEventListener("click", function(){
@@ -337,14 +344,74 @@ function revealHome(){
   void main.offsetWidth;
   main.classList.add("shown");
 }
+// ── Showdown invites (v2.2.0, item 7) ──
+// Friends invite each other from the Showdown lobby; the invite lands
+// here as a card. Join clears the invite and hands the room code to
+// the game page (sessionStorage), which joins the room on arrival.
+// Dismiss just clears it. A stale invite (room already closed) is
+// cleaned up by the game page's "room not found" path, which sends
+// the player back here.
+function renderInvites(){
+  const codes = Object.keys(RRG.invites || {});
+  const panel = $("invitesPanel");
+  panel.classList.toggle("hidden", !RRG.user || codes.length === 0);
+  if (!RRG.user || !codes.length){ $("invitesList").innerHTML = ""; return; }
+  $("invitesList").innerHTML = codes.map(function(code){
+    const inv = RRG.invites[code] || {};
+    return '<div class="invite-card"><div class="invite-main">🎮 <b>' + escapeHTML(inv.from || "A friend") +
+      '</b> invited you to a 13 Pages Showdown room<br><span class="note">Room code: <span class="friend-code">' +
+      escapeHTML(code) + '</span></span></div>' +
+      '<button type="button" class="primary" data-join-invite="' + escapeHTML(code) + '">Join</button>' +
+      '<button type="button" data-dismiss-invite="' + escapeHTML(code) + '">Dismiss</button></div>';
+  }).join("");
+}
+$("invitesPanel").addEventListener("click", function(ev){
+  const target = ev.target;
+  if (!target || !target.closest) return;
+  const joinBtn = target.closest("[data-join-invite]");
+  if (joinBtn){
+    const code = joinBtn.getAttribute("data-join-invite");
+    if (RRG.user && RRG.db()){
+      try { RRG.db().ref("users/" + RRG.user.uid + "/invites/" + code).remove(); } catch(e){}
+    }
+    try { window.sessionStorage.setItem("rrgJoinInvite", code); } catch(e){}
+    rrgGo("game.html");
+    return;
+  }
+  const dismissBtn = target.closest("[data-dismiss-invite]");
+  if (dismissBtn){
+    const code = dismissBtn.getAttribute("data-dismiss-invite");
+    if (RRG.user && RRG.db()){
+      RRG.db().ref("users/" + RRG.user.uid + "/invites/" + code).remove()
+        .then(function(){ $("invitesStatus").textContent = "Invite dismissed."; })
+        .catch(function(){});
+    }
+  }
+});
+// Deep links into the homepage: the sidebar's Friends entry lands on
+// #friends, and the profile panel's Edit profile lands on #edit. Each
+// is honoured once, when the page first renders with an identity.
+function handleHomeHash(){
+  if (home.hashHandled) return;
+  home.hashHandled = true;
+  if (window.location.hash === "#friends"){
+    const panel = $("friendsPanel");
+    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (window.location.hash === "#edit"){
+    openEditor();
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch(e){}
+  }
+}
 function renderAll(){
   if (!guardRoute()) return;
   home.bootMode = false;
   revealHome();
   renderProfile();
   renderStats();
+  renderInvites();
   renderFriends();
   if (home.editing) renderEditorPreview();
+  handleHomeHash();
 }
 // ── Instant first paint from the local cache (v2.0.4) ──
 // Runs before Firebase answers: the profile card, stats and friends are

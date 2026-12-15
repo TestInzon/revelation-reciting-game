@@ -37,7 +37,7 @@
 
 <div class="panel" id="musicSettingsPanel">
   <h2>🎵 Music</h2>
-  <p class="note" style="font-style:normal;">Background music plays in the Reciting Game only. In a match, the host picks the room's track — unless you choose your own here, which always wins for your ears.</p>
+  <p class="note" style="font-style:normal;">Background music plays in 13 Pages Showdown only — it fades in when you make or join a lobby. The track you choose here is the one you hear; there's no separate picker in the game any more (just a mute button there).</p>
   <div class="track-list" id="setTrackList"></div>
   <div class="music-controls">
     <div class="field"><label for="setVolume">Volume</label>
@@ -56,10 +56,15 @@
 </div>
 
 <div class="panel" id="privacyPanel">
-  <h2>🔎 Privacy</h2>
+  <h2>🔎 Personal trackers</h2>
+  <p class="note" style="font-style:normal;">Choose which of your personal trackers friends can see on your profile — each one separately. Your game stats and match history are never shown to friends. Off means only you can see that tracker.</p>
   <div class="setting-row">
-    <div class="setting-text"><b>Show my personal trackers on my profile</b><span>When on, friends can see your personal trackers — 📖 verses memorised and 🔎 words revealed. When off, only you can see them — here and in your own stats.</span></div>
-    <label class="switch-row"><input type="checkbox" id="setShowCounters"> On</label>
+    <div class="setting-text"><b>📖 Verses memorised</b><span>Friends can see how many verses you've memorised.</span></div>
+    <label class="switch-row"><input type="checkbox" id="setShowVerses"> On</label>
+  </div>
+  <div class="setting-row">
+    <div class="setting-text"><b>🔎 Words revealed</b><span>Friends can see how many words you've revealed in 13 Pages Origin.</span></div>
+    <label class="switch-row"><input type="checkbox" id="setShowWords"> On</label>
   </div>
   <p class="note" id="privacyStatus"></p>
 </div>
@@ -133,7 +138,7 @@ function renderTrackList(){
   let html = '<div class="track-row' + (own === "" ? " current" : "") + '">' +
     '<span class="track-art-wrap">🎲</span>' +
     '<div class="track-main"><div class="track-title">🎲 Automatic</div>' +
-    '<div class="track-sub">The host\'s pick in matches · Pixelland when solo</div></div>' +
+    '<div class="track-sub">Pixelland — the friendly default</div></div>' +
     (own === "" ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="">Use</button>') +
     "</div>";
   html += MUSIC_TRACKS.slice(0, MUSIC_PICKER_FIRST).map(function(track){ return settingsTrackRow(track, own); }).join("");
@@ -174,8 +179,8 @@ function renderMusicSettings(){
 }
 function renderPrivacy(){
   const idn = RRG.identity();
-  const show = !idn || idn.showCounters !== false;
-  if (document.activeElement !== $("setShowCounters")) $("setShowCounters").checked = show;
+  if (document.activeElement !== $("setShowVerses")) $("setShowVerses").checked = trackerVisibleFor(idn, "verses");
+  if (document.activeElement !== $("setShowWords")) $("setShowWords").checked = trackerVisibleFor(idn, "words");
 }
 function renderAccount(){
   const off = !RRG.available;
@@ -227,13 +232,19 @@ $("setDucking").addEventListener("change", function(){
   musicPrefSet({ ducking: $("setDucking").checked });
   setMusicStatus("✅ Saved.");
 });
-$("setShowCounters").addEventListener("change", async function(){
-  const show = $("setShowCounters").checked;
-  const saved = await RRG.saveProfile({ showCounters: show });
+async function saveTrackerToggle(){
+  // Per-tracker switches (v2.2.0, item 3). The legacy showCounters
+  // master is kept in step — it reads as "at least one tracker is
+  // visible" — so older builds still honour the owner's choice.
+  const verses = $("setShowVerses").checked;
+  const words = $("setShowWords").checked;
+  const saved = await RRG.saveProfile({ showVerses: verses, showWords: words, showCounters: verses || words });
   $("privacyStatus").textContent = saved
-    ? (show ? "✅ Your personal trackers are visible on your profile." : "✅ Your personal trackers are now hidden from friends — you can still see them yourself.")
+    ? "✅ Saved — 📖 verses " + (verses ? "shown" : "hidden") + ", 🔎 words " + (words ? "shown" : "hidden") + "."
     : "That couldn't be saved just then. Please check your connection and try again.";
-});
+}
+$("setShowVerses").addEventListener("change", saveTrackerToggle);
+$("setShowWords").addEventListener("change", saveTrackerToggle);
 $("signOutBtn").addEventListener("click", async function(){
   await RRG.signOut();
   rrgGo("index.html");

@@ -1,5 +1,7 @@
 "use strict";
-/* Revelation Reciting Game — shared code for the multi-page site (v2.0.0).
+/* 13 Pages Project — shared code for the multi-page site (v2.0.0).
+   (The game was renamed 13 Pages Showdown and the reading site
+   13 Pages Origin in v2.2.0, Paul, 16 Dec 2026.)
    Loaded by index.html (sign-in), home.html (hub), game.html (the game) and
    settings.html. Holds the helpers every page needs: the profanity filter
    and name/description validation, the five character avatars, guest
@@ -70,13 +72,32 @@ const PROFANITY_BLOCKLIST = [
   "blowjob", "handjob", "masturbate", "porn",
   "nigger", "nigga", "faggot", "chink", "spic", "kike", "coon", "wetback",
   "tranny", "retard",
-  "nazi", "hitler", "pedo", "paedo", "rapist"
+  "nazi", "hitler", "pedo", "paedo", "rapist",
+  // ── v2.2.0 (Paul, 16 Dec 2026): "there can be no slander allowed in the
+  // description or names (unless it's against satan)". The list grows
+  // with more slurs, insults and defamatory labels, plus a few targeted-
+  // insult PHRASES (entries with spaces are normalised the same way as
+  // the checked text, so "son of a bitch" matches as one run). This is
+  // still a keyword filter, not understanding: it cannot judge whether
+  // a statement is really slander — it blocks the vocabulary of it.
+  "cocksucker", "motherfucker", "dickhead", "shithead", "fuckface",
+  "fuckwit", "dumbass", "jackass", "skank", "scumbag", "tosser",
+  "gook", "beaner", "raghead", "spastic",
+  "molester", "pervert", "nonce",
+  "son of a bitch", "piece of shit", "full of shit", "go to hell",
+  "is a liar", "is a thief", "is a cheat", "is a criminal"
   // Deliberately NOT listed: very short or ambiguous words whose innocent
   // uses are common in real names — "ass" (Cassandra), "hell" (Michelle),
   // "cum" (Cummings), "sex" (Essex), "tit" (Titus), "fag" (Fagin), "abo"
   // (a genuine Finnish/Nigerian given name, and the Arabic name element
   // "Abou"). Substring matching still has known false positives — e.g.
   // "Dickson" contains "dick" — the accepted trade-off of a simple filter.
+  // Also deliberately NOT listed, by Paul's exception: "satan", "devil",
+  // "demon" and friends — speaking against Satan is allowed here, so
+  // none of them may ever be blocked. ("groomer" was considered and left
+  // off: it is also an ordinary job — a dog groomer is not slandering
+  // anyone. "dyke" was left off too: it is a genuine surname, e.g. Van
+  // Dyke. "paki" was left off: it sits inside "Pakistani", a nationality.)
 ];
 function normaliseNameForFilter(name){
   const leet = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
@@ -102,13 +123,27 @@ function collapseWithMap(s){
   return { text: chars.join(""), starts: starts, runs: runs };
 }
 const PROFANITY_TERMS = PROFANITY_BLOCKLIST.map(function(term){
-  return { flat: term, collapsed: collapseRepeatedLetters(term) };
+  // Terms are normalised exactly like the text being checked, so phrase
+  // entries ("son of a bitch") match as one unspaced run ("sonofabitch").
+  const flat = normaliseNameForFilter(term);
+  return { flat: flat, collapsed: collapseRepeatedLetters(flat), phrase: term.indexOf(" ") !== -1 };
 });
+// Paul's exception (v2.2.0): speech against Satan is allowed. The
+// targeted-insult PHRASES ("is a liar", "is a thief"…) are therefore
+// skipped when the text is about Satan / the devil — "the devil is a
+// liar" is a Bible-community sentence, not slander. Profanity and
+// slurs themselves stay blocked either way: the exception covers
+// what's said ABOUT Satan, not a licence for foul language.
+const SATAN_CONTEXT = /satan|devil|demon|lucifer/;
 function containsProfanity(name){
   const flat = normaliseNameForFilter(name);
   if (!flat) return false;
-  // Plain check (unchanged): the normalised name contains the term itself.
+  const satanContext = SATAN_CONTEXT.test(flat);
+  // Plain check: the normalised name contains the term itself.
+  // (Targeted-insult phrases are skipped in a Satan context — see
+  // SATAN_CONTEXT above.)
   for (let t = 0; t < PROFANITY_TERMS.length; t++){
+    if (PROFANITY_TERMS[t].phrase && satanContext) continue;
     if (flat.indexOf(PROFANITY_TERMS[t].flat) !== -1) return true;
   }
   // Collapsed check (guarded): a match counts only when the flat span it
@@ -117,6 +152,7 @@ function containsProfanity(name){
   // innocent words ("Second", "Nigeria", "Bobs") and pass.
   const col = collapseWithMap(flat);
   return PROFANITY_TERMS.some(function(term){
+    if (term.phrase && satanContext) return false;
     let from = 0, idx = -1;
     while ((idx = col.text.indexOf(term.collapsed, from)) !== -1){
       for (let k = idx; k < idx + term.collapsed.length; k++){
@@ -245,10 +281,13 @@ function guestVersesGet(){
     return o && typeof o === "object" ? o : {};
   } catch(e){ return {}; }
 }
-function guestVerseAdd(chapter, verses, pct){
-  if (pct < 90 || !verses || !verses.length) return;
+function guestVerseAdd(verseKeys, pct){
+  // verseKeys are "chapter:verse" strings (v2.2.0: a passage can span
+  // chapters, so callers pass the full key of every verse, not one
+  // chapter + verse numbers).
+  if (pct < 90 || !verseKeys || !verseKeys.length) return;
   const o = guestVersesGet();
-  verses.forEach(function(v){ o[chapter + ":" + v] = true; });
+  verseKeys.forEach(function(k){ o[k] = true; });
   try { ssSet(GUEST_VERSES_KEY, JSON.stringify(o)); } catch(e){}
 }
 function guestVersesCount(){ return Object.keys(guestVersesGet()).length; }
@@ -266,21 +305,50 @@ function wordsRevealedCount(stats){ return (stats && stats.wordsRevealed) || 0; 
 function countersText(stats){
   return "📖 " + versesMemorisedCount(stats) + " verses memorised · 🔎 " + wordsRevealedCount(stats) + " words revealed";
 }
+// ── Per-tracker privacy (v2.2.0 — Paul: "allow hiding specific account
+// trackers, not just all or nothing", and "game stats… I think better
+// no") ──
+// Each personal tracker (verses memorised / words revealed) has its own
+// profile switch (showVerses / showWords, default ON). The older
+// showCounters switch survives as a legacy MASTER: an explicit false
+// there still hides both, so profiles saved by earlier builds keep
+// behaving the way their owner chose. A tracker shows to friends only
+// when the master and its own switch both allow it. Match stats and
+// history are NOT trackers: they are owner-only and never rendered on a
+// friend-facing surface at all (the friend data feed no longer even
+// carries them — see rrgSyncFriendListeners and the database rules).
+function trackerVisibleFor(profileLike, which){
+  if (!profileLike) return true;
+  if (profileLike.showCounters === false) return false;
+  if (which === "verses") return profileLike.showVerses !== false;
+  if (which === "words") return profileLike.showWords !== false;
+  return true;
+}
 function countersVisibleFor(profileLike){
-  // "Show my counters on my profile" — default ON; only an explicit false hides them.
-  return !profileLike || profileLike.showCounters !== false;
+  return trackerVisibleFor(profileLike, "verses") || trackerVisibleFor(profileLike, "words");
+}
+// Friend-facing tracker line built from bare NUMBERS (the public
+// trackers node) — never from another player's stats object.
+function trackersText(trackers, profileLike){
+  if (!trackers) return "";
+  const parts = [];
+  if (trackerVisibleFor(profileLike, "verses")) parts.push("📖 " + (trackers.verses || 0) + " verses memorised");
+  if (trackerVisibleFor(profileLike, "words")) parts.push("🔎 " + (trackers.words || 0) + " words revealed");
+  return parts.join(" · ");
 }
 function profilePreviewHTML(identity, opts){
   // The friend-facing profile card: avatar + presence, name, description,
-  // and the counters line ONLY when the owner lets others see it
-  // (opts.stats supplies their stats). Used for the live preview in profile
-  // creation and for viewing a friend's profile on the homepage.
+  // and the tracker numbers ONLY where the owner lets others see each
+  // one (opts.trackers supplies the public numbers). Used for the live
+  // preview in profile creation and for viewing a friend's profile on
+  // the homepage. Game stats and match history never appear here.
   opts = opts || {};
   let html = '<div class="preview-card">' + avatarPresenceHTML(identity, opts.online !== false) +
     '<div class="preview-main"><b>' + escapeHTML(identity.name || "Your name") + "</b>" +
     '<span class="desc-line">' + escapeHTML(identity.description || "No description yet") + "</span>";
-  if (opts.stats && countersVisibleFor(identity)){
-    html += '<div class="counters-line">' + countersText(opts.stats) + "</div>";
+  if (opts.trackers){
+    const line = trackersText(opts.trackers, identity);
+    if (line) html += '<div class="counters-line">' + line + "</div>";
   }
   html += "</div></div>";
   return html;
@@ -462,7 +530,7 @@ function createCarousel(container, options){
 const RRG = {
   available: false, ready: false, user: null, profile: null, stats: null,
   saveError: "",
-  friends: {}, friendInfo: {},
+  friends: {}, friendInfo: {}, invites: {},
   _auth: null, _db: null, _started: false,
   _cbs: [], _listeners: [], _friendRefs: {}, _presenceRef: null
 };
@@ -505,6 +573,7 @@ function rrgCachedIdentity(){
   return {
     name: p.username || p.displayName || "", avatarId: p.avatarId || "",
     description: p.description || "", showCounters: p.showCounters,
+    showVerses: p.showVerses, showWords: p.showWords,
     friendCode: p.friendCode || "", guest: false
   };
 }
@@ -555,6 +624,7 @@ function rrgDetachUserListeners(){
     const refs = RRG._friendRefs[fuid];
     try { refs.profileRef.off("value", refs.profileCb); } catch(e){}
     try { refs.presenceRef.off("value", refs.presenceCb); } catch(e){}
+    try { refs.trackersRef.off("value", refs.trackersCb); } catch(e){}
   });
   RRG._friendRefs = {};
 }
@@ -565,6 +635,7 @@ function rrgSyncFriendListeners(){
       const refs = RRG._friendRefs[fuid];
       try { refs.profileRef.off("value", refs.profileCb); } catch(e){}
       try { refs.presenceRef.off("value", refs.presenceCb); } catch(e){}
+      try { refs.trackersRef.off("value", refs.trackersCb); } catch(e){}
       delete RRG._friendRefs[fuid];
       delete RRG.friendInfo[fuid];
     }
@@ -574,6 +645,12 @@ function rrgSyncFriendListeners(){
     RRG.friendInfo[fuid] = RRG.friendInfo[fuid] || {};
     const profileRef = db.ref("users/" + fuid + "/profile");
     const presenceRef = db.ref("presence/" + fuid);
+    // v2.2.0 (item 2): friends' game STATS and match history are no
+    // longer fetched at all — they are the owner's business only. The
+    // only numbers that cross to friends are the two personal-tracker
+    // counts on the small public "trackers" node, and each renders
+    // only when its owner allows it (trackerVisibleFor).
+    const trackersRef = db.ref("users/" + fuid + "/trackers");
     const profileCb = function(snapshot){
       const value = snapshot.val() || {};
       const info = RRG.friendInfo[fuid] || (RRG.friendInfo[fuid] = {});
@@ -581,6 +658,8 @@ function rrgSyncFriendListeners(){
       if (value.avatarId) info.avatarId = value.avatarId;
       info.description = value.description || "";
       info.showCounters = value.showCounters;
+      info.showVerses = value.showVerses;
+      info.showWords = value.showWords;
       rrgEmit();
     };
     const presenceCb = function(snapshot){
@@ -588,14 +667,16 @@ function rrgSyncFriendListeners(){
       info.presence = snapshot.val();
       rrgEmit();
     };
-    RRG._friendRefs[fuid] = { profileRef: profileRef, profileCb: profileCb, presenceRef: presenceRef, presenceCb: presenceCb };
+    const trackersCb = function(snapshot){
+      const info = RRG.friendInfo[fuid] || (RRG.friendInfo[fuid] = {});
+      const value = snapshot.val() || {};
+      info.trackers = { verses: value.verses || 0, words: value.words || 0 };
+      rrgEmit();
+    };
+    RRG._friendRefs[fuid] = { profileRef: profileRef, profileCb: profileCb, presenceRef: presenceRef, presenceCb: presenceCb, trackersRef: trackersRef, trackersCb: trackersCb };
     profileRef.on("value", profileCb, function(){});
     presenceRef.on("value", presenceCb, function(){});
-    db.ref("users/" + fuid + "/stats").once("value").then(function(snapshot){
-      const info = RRG.friendInfo[fuid] || (RRG.friendInfo[fuid] = {});
-      info.stats = snapshot.val();
-      rrgEmit();
-    }).catch(function(){});
+    trackersRef.on("value", trackersCb, function(){});
   });
 }
 function rrgAttachUserListeners(){
@@ -611,6 +692,12 @@ function rrgAttachUserListeners(){
   rrgListen(db.ref("users/" + uid + "/friends"), function(snapshot){
     RRG.friends = snapshot.val() || {};
     rrgSyncFriendListeners();
+    rrgEmit();
+  });
+  // Showdown invites (v2.2.0, item 7): friends write invitations into
+  // users/<uid>/invites/<roomCode>; the homepage shows them as cards.
+  rrgListen(db.ref("users/" + uid + "/invites"), function(snapshot){
+    RRG.invites = snapshot.val() || {};
     rrgEmit();
   });
 }
@@ -636,6 +723,16 @@ async function rrgLoadAccount(user){
     // another account somehow holds it, nothing changes here; the
     // player is only asked to pick a new name when they next save).
     if (profile.username) RRG.claimUsername(profile.username);
+    // Public trackers backfill (v2.2.0): the small numbers node friends
+    // are allowed to see is synced from the private stats on load, so
+    // pre-v2.2.0 accounts show correct counts to friends straight away.
+    try {
+      const statsSnap = await db.ref("users/" + uid + "/stats").once("value");
+      const st = statsSnap.val() || {};
+      await db.ref("users/" + uid + "/trackers").set({
+        verses: versesMemorisedCount(st), words: wordsRevealedCount(st)
+      });
+    } catch(e){}
   } catch(e){
     if (!RRG.profile) RRG.profile = {};
   }
@@ -681,7 +778,7 @@ RRG.init = function(){
     } else {
       rrgDetachUserListeners();
       RRG.user = null; RRG.profile = null; RRG.stats = null;
-      RRG.friends = {}; RRG.friendInfo = {}; RRG._presenceRef = null;
+      RRG.friends = {}; RRG.friendInfo = {}; RRG.invites = {}; RRG._presenceRef = null;
       RRG.ready = true;
       rrgEmit();
     }
@@ -702,6 +799,7 @@ RRG.identity = function(){
       name: RRG.username(), avatarId: RRG.profile.avatarId || "",
       description: RRG.profile.description || "",
       showCounters: RRG.profile.showCounters,
+      showVerses: RRG.profile.showVerses, showWords: RRG.profile.showWords,
       friendCode: RRG.profile.friendCode || "", guest: false
     };
   }
@@ -710,6 +808,7 @@ RRG.identity = function(){
     return {
       name: g.name || "", avatarId: g.avatarId || "",
       description: g.description || "", showCounters: g.showCounters,
+      showVerses: g.showVerses, showWords: g.showWords,
       friendCode: "", guest: true
     };
   }
@@ -815,6 +914,8 @@ RRG.saveProfile = async function(data){
     updates.description = d.description;
   }
   if (data.showCounters !== undefined) updates.showCounters = !!data.showCounters;
+  if (data.showVerses !== undefined) updates.showVerses = !!data.showVerses;
+  if (data.showWords !== undefined) updates.showWords = !!data.showWords;
   if (RRG.user){
     // Username uniqueness: claim the name BEFORE writing the profile.
     // Claiming my current name again is a no-op (and backfills the
@@ -852,6 +953,8 @@ RRG.saveProfile = async function(data){
   if (updates.avatarId) g.avatarId = updates.avatarId;
   if (updates.description !== undefined) g.description = updates.description;
   if (updates.showCounters !== undefined) g.showCounters = updates.showCounters;
+  if (updates.showVerses !== undefined) g.showVerses = updates.showVerses;
+  if (updates.showWords !== undefined) g.showWords = updates.showWords;
   guestSet(g);
   rrgEmit();
   return true;
@@ -945,14 +1048,21 @@ RRG.recordGame = function(grade, modePlayed, passageInfo){
   // the project (e.g. wordsRevealed from the 13 Pages site) are preserved.
   if (!RRG.user || !RRG.available) return Promise.resolve(false);
   try {
+    const passageRecord = { translation: passageInfo.translation, chapter: passageInfo.chapter, verses: passageInfo.from + "-" + passageInfo.to, label: passageInfo.label };
+    if (passageInfo.endChapter && passageInfo.endChapter !== passageInfo.chapter) passageRecord.endChapter = passageInfo.endChapter;
     const entry = {
       pct: grade.pct, correct: grade.correct, total: grade.total, mode: modePlayed,
-      passage: { translation: passageInfo.translation, chapter: passageInfo.chapter, verses: passageInfo.from + "-" + passageInfo.to, label: passageInfo.label },
+      passage: passageRecord,
       at: Date.now()
     };
-    const verses = passageInfo.verses || [];
-    const chapter = passageInfo.chapter;
-    const ref = RRG._db.ref("users/" + RRG.user.uid + "/stats");
+    // v2.2.0: passages can span chapters, so callers pass the full
+    // "chapter:verse" key of every verse (verseKeys). The legacy
+    // single-chapter shape (chapter + verse numbers) still works.
+    const verseKeys = passageInfo.verseKeys && passageInfo.verseKeys.length
+      ? passageInfo.verseKeys
+      : (passageInfo.verses || []).map(function(v){ return passageInfo.chapter + ":" + v; });
+    const uid = RRG.user.uid;
+    const ref = RRG._db.ref("users/" + uid + "/stats");
     return ref.transaction(function(current){
       const stats = current || { gamesPlayed: 0, wins: 0, bestPct: 0, totalPctSum: 0, totalWordsCorrect: 0, totalWords: 0, lastPlayed: 0, history: [] };
       stats.gamesPlayed = (stats.gamesPlayed || 0) + 1;
@@ -961,9 +1071,9 @@ RRG.recordGame = function(grade, modePlayed, passageInfo){
       stats.totalWordsCorrect = (stats.totalWordsCorrect || 0) + grade.correct;
       stats.totalWords = (stats.totalWords || 0) + grade.total;
       stats.lastPlayed = Date.now();
-      if (grade.pct >= 90 && verses.length){
+      if (grade.pct >= 90 && verseKeys.length){
         stats.versesMemorised = stats.versesMemorised || {};
-        verses.forEach(function(v){ stats.versesMemorised[chapter + ":" + v] = true; });
+        verseKeys.forEach(function(k){ stats.versesMemorised[k] = true; });
       }
       let history = [];
       if (Array.isArray(stats.history)) history = stats.history.slice();
@@ -971,7 +1081,18 @@ RRG.recordGame = function(grade, modePlayed, passageInfo){
       history.unshift(entry);
       stats.history = history.slice(0, 10);
       return stats;
-    }).then(function(){ return true; }).catch(function(){ return false; });
+    }).then(function(result){
+      // Keep the small public trackers node in step with the private
+      // stats (v2.2.0): friends may see these two numbers — each only
+      // if its owner allows it — and nothing else.
+      try {
+        const st = (result && result.snapshot && result.snapshot.val()) || {};
+        RRG._db.ref("users/" + uid + "/trackers").set({
+          verses: versesMemorisedCount(st), words: wordsRevealedCount(st)
+        }).catch(function(){});
+      } catch(e){}
+      return true;
+    }).catch(function(){ return false; });
   } catch(e){
     return Promise.resolve(false);
   }
@@ -1006,11 +1127,22 @@ RRG.deleteAccount = async function(typed){
   return { ok: true, msg: "Account deleted." };
 };
 function rrgAddButtonHTML(record){
+  // The lobby / leaderboard "Add friend" button (in the lobby since
+  // v2.0.0; verified and hardened in v2.2.0, item 6). It renders only
+  // when the VIEWER is signed in (guests never see it) and the other
+  // player is signed in too (only they publish a uid + friend code).
+  // Friendship is checked by uid first — room records carry it — and
+  // by friend code as a fallback. Adding uses the established mutual
+  // add-by-code path (RRG.addFriendByCode).
   if (!RRG.user || !RRG.profile || !record || !record.friendCode) return "";
+  if (record.uid && record.uid === RRG.user.uid) return "";
   if (record.friendCode === RRG.profile.friendCode) return "";
-  const isFriend = Object.keys(RRG.friends || {}).some(function(uid){
-    return RRG.friends[uid] && RRG.friends[uid].code === record.friendCode;
-  });
+  let isFriend = !!(record.uid && RRG.friends && RRG.friends[record.uid]);
+  if (!isFriend){
+    isFriend = Object.keys(RRG.friends || {}).some(function(uid){
+      return RRG.friends[uid] && RRG.friends[uid].code === record.friendCode;
+    });
+  }
   if (isFriend) return ' <span class="note">· friends ✓</span>';
   return ' <button type="button" class="small" data-addfriend="' + escapeHTML(record.friendCode) + '">➕ Add friend</button>';
 }
@@ -1032,6 +1164,24 @@ function rrgAddButtonHTML(record){
 // only, and nothing here fakes it.
 const READ_URL = "https://testinzon.github.io/13pages-test/";
 const SIDEBAR_KEY = "rrgSidebar";
+// ── Active Showdown session (v2.2.0, item 4) ──
+// While a player is in a Showdown room (lobby or mid-match), the game
+// page records the session here; every OTHER page's top bar then shows
+// a "↩ Return to Session" pill (orange outline, Paul's exact ask) that
+// takes them back to game.html, which restores the room. The flag is
+// cleared when they leave the room or the room closes.
+const SESSION_KEY = "rrgActiveSession";
+function rrgSessionGet(){
+  try {
+    const raw = lsGet(SESSION_KEY);
+    const s = raw ? JSON.parse(raw) : null;
+    return s && s.code ? s : null;
+  } catch(e){ return null; }
+}
+function rrgSessionSet(s){
+  try { lsSet(SESSION_KEY, s ? JSON.stringify(s) : ""); } catch(e){}
+}
+function rrgSessionClear(){ rrgSessionSet(null); }
 function rrgPageName(){
   const p = window.location.pathname || "";
   if (/game\.html$/.test(p)) return "game";
@@ -1077,11 +1227,16 @@ function renderShell(){
       '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar">☰</button>' +
       '<a class="tb-mark" href="home.html"><img class="tb-logo" src="assets/logo-icon.png" alt="">' +
       '<span class="tb-word">13 Pages <b>Project</b></span></a>' +
+      '<span class="tb-session-slot" id="tbSessionSlot"></span>' +
       (hasId
-        ? '<a class="tb-chip" href="settings.html">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></a>"
+        ? '<button type="button" class="tb-chip" id="profileChipBtn" aria-haspopup="dialog" aria-expanded="false">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></button>"
         : (page === "signin" ? "" : '<a class="tb-signin" href="index.html">Sign in</a>'));
     const toggle = $("sbToggleBtn");
     if (toggle) toggle.addEventListener("click", rrgToggleSidebar);
+    const chipBtn = $("profileChipBtn");
+    if (chipBtn) chipBtn.addEventListener("click", rrgToggleProfilePanel);
+    rrgRenderSessionPill();
+    if (profilePanelOpen) renderProfilePanel();
   }
   const sb = $("sidebar");
   if (sb){
@@ -1097,8 +1252,9 @@ function renderShell(){
           '<button type="button" class="sb-mini-btn" id="sbMiniBtn" aria-label="Collapse or expand the sidebar">«</button></div>' +
         '<nav class="sb-nav">' +
           item("home.html", "🏠", "Home", "home") +
-          item(READ_URL, "📖", "13 Pages", "read") +
-          item("game.html", "🎮", "Revelation Reciting Game", "game") +
+          item("home.html#friends", "👥", "Friends", "friends") +
+          item(READ_URL, "📖", "13 Pages Origin", "read") +
+          item("game.html", "🎮", "13 Pages Showdown", "game") +
           item("settings.html", "⚙️", "Settings", "settings") +
         "</nav>" +
         '<div class="sb-foot"><button type="button" class="sb-hide-btn" id="sbHideBtn">✕ <span class="sb-label">Hide sidebar</span></button></div>' +
@@ -1131,6 +1287,155 @@ function renderShell(){
       '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
   }
   initProjectBackground();
+}
+
+// ── Return to Session pill (v2.2.0, item 4) ──
+// Lives in a reserved slot in the top bar (the slot is always in the
+// DOM, so the pill fading in can never move the mark or the chip —
+// the bar's height is fixed and the chip is right-anchored). It shows
+// on every page EXCEPT the game page itself, and only while a session
+// flag exists.
+function rrgRenderSessionPill(){
+  const slot = $("tbSessionSlot");
+  if (!slot) return;
+  const s = rrgPageName() !== "game" ? rrgSessionGet() : null;
+  slot.innerHTML = s
+    ? '<a class="tb-session" href="game.html" title="You have a Showdown session waiting">↩ Return to Session</a>'
+    : "";
+}
+
+// ── Profile panel (v2.2.0, items 11+12) ──
+// Paul: clicking the profile at top right should open "a smooth but
+// quick expanding pill containing a tighter version of the settings
+// page" — omit the music section unless in Showdown, omit the privacy
+// section. So the panel carries: the profile summary + Edit profile
+// (which opens the existing editor), the two per-tracker switches
+// (presented as personal-trackers controls, not a "privacy" block),
+// and the account actions. On the Showdown page only, a compact music
+// block joins it (the game page supplies it through the
+// __rrgPanelMusic hooks). The full settings.html page is untouched.
+// The panel is an overlay anchored under the chip — it never touches
+// the page layout (no-snapping rule) — and closes on outside click,
+// Esc, or a second click on the chip.
+let profilePanelOpen = false;
+let profilePanelWired = false;
+function rrgEnsureProfilePanel(){
+  let panel = $("profilePanelPop");
+  if (panel) return panel;
+  panel = document.createElement("div");
+  panel.id = "profilePanelPop";
+  panel.className = "pp-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Profile and settings");
+  document.body.appendChild(panel);
+  if (!profilePanelWired){
+    profilePanelWired = true;
+    panel.addEventListener("click", function(ev){
+      const t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest("#ppEditBtn")){
+        rrgCloseProfilePanel();
+        if (rrgPageName() === "home"){
+          const btn = $("editProfileBtn");
+          if (btn){ btn.click(); return; }
+        }
+        rrgGo("home.html#edit");
+        return;
+      }
+      if (t.closest("#ppSignOutBtn")){
+        rrgCloseProfilePanel();
+        RRG.signOut().then(function(){ rrgGo("index.html"); });
+        return;
+      }
+      if (t.closest("#ppGuestLeaveBtn")){
+        rrgCloseProfilePanel();
+        guestClear();
+        rrgGo("index.html");
+        return;
+      }
+    });
+    panel.addEventListener("change", function(ev){
+      const t = ev.target;
+      if (!t) return;
+      if (t.id === "ppShowVerses" || t.id === "ppShowWords"){
+        const patch = {};
+        patch[t.id === "ppShowVerses" ? "showVerses" : "showWords"] = t.checked;
+        RRG.saveProfile(patch);
+        return;
+      }
+      if (t.id === "ppMusicMute" && typeof window.__rrgPanelMusicMute === "function"){
+        window.__rrgPanelMusicMute(t.checked);
+      }
+    });
+    document.addEventListener("pointerdown", function(ev){
+      if (!profilePanelOpen) return;
+      const panelEl = $("profilePanelPop");
+      const chip = $("profileChipBtn");
+      if (panelEl && panelEl.contains(ev.target)) return;
+      if (chip && chip.contains(ev.target)) return;
+      rrgCloseProfilePanel();
+    });
+    document.addEventListener("keydown", function(ev){
+      if (ev.key === "Escape" && profilePanelOpen) rrgCloseProfilePanel();
+    });
+  }
+  return panel;
+}
+function renderProfilePanel(){
+  const panel = rrgEnsureProfilePanel();
+  const idn = RRG.identity() || rrgCachedIdentity();
+  if (!idn){ panel.innerHTML = ""; return; }
+  const page = rrgPageName();
+  let html =
+    '<div class="pp-head">' + avatarHTML(idn) +
+      '<div class="pp-head-main"><b>' + escapeHTML(idn.name || (idn.guest ? "Guest" : "Player")) + "</b>" +
+      '<span class="desc-line">' + escapeHTML(idn.description || "No description yet") + "</span></div></div>" +
+    '<button type="button" class="pp-action" id="ppEditBtn">✏️ Edit profile</button>' +
+    '<div class="pp-section"><div class="pp-section-title">📊 Personal trackers — who can see them</div>' +
+      '<label class="switch-row pp-switch"><input type="checkbox" id="ppShowVerses"' + (trackerVisibleFor(idn, "verses") ? " checked" : "") + '> 📖 Verses memorised</label>' +
+      '<label class="switch-row pp-switch"><input type="checkbox" id="ppShowWords"' + (trackerVisibleFor(idn, "words") ? " checked" : "") + '> 🔎 Words revealed</label>' +
+    "</div>";
+  // Music belongs to Showdown only (Paul, item 11): the game page
+  // fills this block through its hook; everywhere else it stays out.
+  if (page === "game" && typeof window.__rrgPanelMusicHTML === "function"){
+    html += '<div class="pp-section"><div class="pp-section-title">🎵 Music</div>' + window.__rrgPanelMusicHTML() + "</div>";
+  }
+  html += '<div class="pp-section"><div class="pp-section-title">👤 Account</div>';
+  if (idn.guest){
+    html += '<p class="note" style="margin:0 0 8px;">You\'re playing as a guest — this profile lives on this device only.</p>' +
+      '<a class="pp-action" href="index.html">🔑 Sign in / create account</a>' +
+      '<button type="button" class="pp-action" id="ppGuestLeaveBtn">Leave guest mode</button>';
+  } else {
+    html += '<button type="button" class="pp-action" id="ppSignOutBtn">🚪 Sign out</button>' +
+      '<a class="pp-action" href="settings.html">➕ Add / switch account</a>' +
+      '<a class="pp-action" href="settings.html">⚙️ All settings</a>' +
+      '<a class="pp-action pp-danger" href="settings.html">🗑️ Delete account…</a>';
+  }
+  html += "</div>";
+  panel.innerHTML = html;
+}
+function rrgOpenProfilePanel(){
+  const panel = rrgEnsureProfilePanel();
+  renderProfilePanel();
+  profilePanelOpen = true;
+  // Force a reflow so the opening transition always runs from the
+  // closed state (fade + slight rise — never a snap).
+  panel.classList.remove("pp-open");
+  void panel.offsetWidth;
+  panel.classList.add("pp-open");
+  const chip = $("profileChipBtn");
+  if (chip) chip.setAttribute("aria-expanded", "true");
+}
+function rrgCloseProfilePanel(){
+  const panel = $("profilePanelPop");
+  profilePanelOpen = false;
+  if (panel) panel.classList.remove("pp-open");
+  const chip = $("profileChipBtn");
+  if (chip) chip.setAttribute("aria-expanded", "false");
+}
+function rrgToggleProfilePanel(){
+  if (profilePanelOpen) rrgCloseProfilePanel();
+  else rrgOpenProfilePanel();
 }
 
 // ── 13 Pages Project background: animated halftone dot wave ──
