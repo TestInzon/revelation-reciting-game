@@ -1137,13 +1137,22 @@ function renderShell(){
 // The shared Project background pattern, first built for the reading
 // page (13pages-test v2.7.6) and adopted here for the hub pages in
 // v2.1.0: a fixed canvas behind everything paints a grid of pale
-// Muse-blue dots whose size and opacity undulate in a slow travelling
-// wave — the web equivalent of the After Effects CC Ball Action /
+// Muse-blue dots that RIDE a slow travelling wave — each dot drifts
+// from its grid point (up to 0.18× the grid spacing vertically, half
+// that sideways) while its size and opacity follow the same wave
+// phase, so crests swell, brighten and move diagonally across the
+// field — the web equivalent of the After Effects CC Ball Action /
 // Trapcode Form look Paul likes — a whisper behind the page, never a
-// screensaver. Manners: density is capped, the loop pauses when the
-// tab is hidden, prefers-reduced-motion gets one still frame, and the
-// canvas is fixed with pointer-events:none, so it can never move or
-// block content. Runs once per page, however often renderShell fires.
+// screensaver. (Wave motion added in v2.1.1, matching 13pages-test
+// v2.7.7.) Manners: density is capped, the loop pauses when the tab is
+// hidden, prefers-reduced-motion gets one still frame, and the canvas
+// is fixed with pointer-events:none, so it can never move or block
+// content. Scroll stability (v2.1.1, Paul's Fold8 twitch): the canvas
+// CSS height is 100lvh and the resize handler ignores height-only
+// changes of ≤120 px (mobile URL-bar jitter) — the grid rebuilds only
+// on a width change or a genuine large height change, so scrolling
+// never repaints the field at a new size. Runs once per page, however
+// often renderShell fires.
 let rrgBgStarted = false;
 function initProjectBackground(){
   if (rrgBgStarted) return;
@@ -1156,6 +1165,7 @@ function initProjectBackground(){
 
   const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   let W = 0, H = 0, dots = [];
+  let builtW = 0, builtH = 0, spacing = 24, ampY = 0, ampX = 0;
   let raf = null, running = false, startT = 0, lastDraw = -100;
 
   function reduced(){ return !!(mq && mq.matches); }
@@ -1165,11 +1175,16 @@ function initProjectBackground(){
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = window.innerWidth || 0;
     H = window.innerHeight || 0;
+    builtW = W; builtH = H;
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     /* Spacing grows with viewport area so the dot count stays under ~4,200. */
-    const spacing = Math.max(24, Math.ceil(Math.sqrt((W * H) / 4200)));
+    spacing = Math.max(24, Math.ceil(Math.sqrt((W * H) / 4200)));
+    /* Wave amplitudes scale with the grid: a dot never drifts more than
+       0.18× the spacing vertically, 0.09× sideways — motion, not migration. */
+    ampY = spacing * 0.18;
+    ampX = spacing * 0.09;
     dots = [];
     const cx = W / 2;
     for (let y = spacing / 2; y < H + spacing; y += spacing) {
@@ -1188,16 +1203,24 @@ function initProjectBackground(){
     ctx.fillStyle = "#000";
     for (let i = 0; i < dots.length; i++) {
       const d = dots[i];
-      /* Three slow sine fields combined — a travelling, breathing wave. */
-      const w = Math.sin(d.x * 0.011 + t * 0.00042)
-              + Math.sin(d.y * 0.013 - t * 0.00031)
-              + Math.sin((d.x + d.y) * 0.005 + t * 0.00021);
-      const n = (w + 3) / 6;                    /* 0..1 */
+      /* One travelling wave, sampled at three phases. Size and opacity
+         follow the combined phase (as they always have — crests are the
+         big, bright dots), and now the dot's POSITION rides the wave
+         too: vertical drift from the diagonal + x phases (in phase with
+         the brightening, so a crest visibly lifts as it passes), plus a
+         gentler sideways sway phase-shifted off the y phase. */
+      const phA = d.x * 0.011 - t * 0.00042;
+      const phB = d.y * 0.013 + t * 0.00031;
+      const phD = (d.x + d.y) * 0.005 - t * 0.00021;
+      const sA = Math.sin(phA), sB = Math.sin(phB), sD = Math.sin(phD);
+      const n = (sA + sB + sD + 3) / 6;         /* 0..1 */
       const a = (0.04 + n * 0.09) * d.s;        /* alpha ~0.04–0.13 before the column fade */
       if (a <= 0.004) continue;
+      const dy = ampY * (0.55 * sD + 0.45 * sA);   /* |dy| ≤ ampY = 0.18 × spacing */
+      const dx = ampX * Math.sin(phB + 1.3);       /* |dx| ≤ ampX = 0.09 × spacing */
       ctx.beginPath();
       ctx.fillStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")";
-      ctx.arc(d.x, d.y, 0.7 + n * 1.5, 0, 6.2831853);
+      ctx.arc(d.x + dx, d.y + dy, 0.7 + n * 1.5, 0, 6.2831853);
       ctx.fill();
     }
   }
@@ -1231,9 +1254,17 @@ function initProjectBackground(){
   window.addEventListener("resize", function(){
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
+      /* Scroll-twitch guard (v2.1.1): on mobile the URL bar showing and
+         hiding changes innerHeight by well under 120 px on every scroll
+         direction change — rebuilding then repaints the whole field at a
+         new size mid-scroll, which reads as a twitch. Ignore height-only
+         jitter; rebuild only on a width change or a genuine large height
+         change (rotation, fold/unfold, window resize). */
+      const nw = window.innerWidth || 0, nh = window.innerHeight || 0;
+      if (nw === builtW && Math.abs(nh - builtH) <= 120) return;
       build();
       if (reduced()) draw(1400);
-    }, 150);
+    }, 250);
   }, { passive: true });
 
   document.addEventListener("visibilitychange", function(){
