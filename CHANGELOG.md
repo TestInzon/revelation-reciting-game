@@ -14,9 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
-## 🚀 [1.1.0] — 2026-12-15 AEDT — Multiplayer matches, sign-in, saved stats, friends & profiles + GoatCounter (deployment pending)
+## 🚀 [1.1.0] — 2026-12-15 AEDT — Multiplayer matches, sign-in, saved stats, friends & profiles + GoatCounter
 
-**Status: ⏳ BUILT LOCALLY — deployment pending.** The free Firebase project **revelation-reciting-game** (Spark plan, no billing) was created under Paul's test Google account (paulinzon2@gmail.com) on 15 Dec 2026, its Realtime Database was created, the real configuration was added to `firebase-config.js`, and the game also got its own GoatCounter site (code `revelation-reciting-game`). The upload to the test site and the live end-to-end checks happen after this build is finished; see the Deployment section at the end of this entry.
+**Status: ✅ DEPLOYED & VERIFIED LIVE on the test site, 15 Dec 2026.** The free Firebase project **revelation-reciting-game** (Spark plan, no billing) was created under Paul's test Google account (paulinzon2@gmail.com) on 15 Dec 2026, its Realtime Database was created, the real configuration was added to `firebase-config.js`, and the game also got its own GoatCounter site (code `revelation-reciting-game`). Upload, live match, sign-in and stats checks all passed; see the Deployment section at the end of this entry.
 
 ### ✨ Added — multiplayer
 - **Two-to-ten player matches over the internet**, requested by **Paul on 15 Dec 2026 (voice call, AEDT)** so people on different computers, networks and in different countries can play together.
@@ -85,11 +85,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 - 📌 **Profiles before deployment (Paul, 15 Dec 2026):** Paul then also asked for editable usernames with a profanity filter, an avatar as part of the sign-up process, and the option to delete friends — likewise folded into v1.1.0 before deployment.
 - 📌 **Character avatars + retheme (Paul, 15 Dec 2026):** Paul replaced the emoji avatar picker with five character avatars from a picture he supplied ("5 avatars only" — no emoji avatars; players who haven't chosen show the default character, the Blue Lion), and asked for the page to be styled like Muse AI — modern and clean. Both changes folded into v1.1.0 before deployment.
 
-### 🚀 Deployment — prepared 15 Dec 2026 AEDT, upload pending (test site)
+### 🚀 Deployment — 15 Dec 2026 AEDT (test site) ✅ DEPLOYED & VERIFIED LIVE
 - **Firebase:** project `revelation-reciting-game` (project number 637839792133), **Spark (free) plan**, Google Analytics off, no billing added. Realtime Database `revelation-reciting-game-default-rtdb` (us-central1). Web app "Revelation Reciting Game" registered; its values are in `firebase-config.js`.
-- ⚠️ **Rules must be re-published at deployment:** the rules currently live in the console are the earlier rooms-only version. The updated `database.rules.json` in this build (rooms + users + friendCodes + presence) must be published to the console as part of the deployment, or the sign-in, stats and friends features will be refused by the old rules. Email-link sign-in must also be enabled in Firebase Authentication and `testinzon.github.io` added to the authorised domains.
-- **GoatCounter:** second site `revelation-reciting-game` added to Paul's existing account and verified; its code is set in `firebase-config.js`. The `13pages` site was not changed.
-- **Files to be uploaded to `TestInzon/revelation-reciting-game` (`main`) by browser upload** (the GitHub connector cannot write to TestInzon repos — see v1.0.0 notes), planned commit message **"v1.1.0 — Multiplayer matches (Firebase) + GoatCounter"**:
+- ✅ **Rules published:** the updated `database.rules.json` (rooms + users + friendCodes + presence) is live in the console (verified at deployment — the console already matched the file exactly). Email-link sign-in is enabled in Firebase Authentication and `testinzon.github.io` is on the authorised domains list.
+- **GoatCounter:** second site `revelation-reciting-game` added to Paul's existing account and verified; its code is set in `firebase-config.js`, and the live page was confirmed loading `gc.zgo.at/count.js` for that code. The `13pages` site was not changed.
+- **Uploaded to `TestInzon/revelation-reciting-game` (`main`) by browser upload** (the GitHub connector cannot write to TestInzon repos — see v1.0.0 notes), commit message **"v1.1.0 — Multiplayer, sign-in, saved stats & friends + GoatCounter"** — root files in commit `dad6b6b`, `avatars/.gitkeep` in `0fb4577`, the five avatar PNGs in `5b12073`. **Release v1.1.0** published from `5b12073`: https://github.com/TestInzon/revelation-reciting-game/releases/tag/v1.1.0
+- **Files as deployed:**
   - `index.html` — 86,537 bytes — SHA-256 `b26bedd34dc2189f9f5668059efda12f16af3104b3c7b7bafd8ada453d1eb356`
   - `avatars/eagle.png` — 82,772 bytes — SHA-256 `04e4e22fd8aa02f9daf6a98de007d5b9c14cf4db618fe3bcbd349d3f1b89412b`
   - `avatars/tiger.png` — 89,061 bytes — SHA-256 `c61342cdfd5c01d798983f57822ad5fa65115a6f2ec68bd54f55999eb1bbb87b`
@@ -99,7 +100,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
   - `firebase-config.js` — 1,407 bytes — SHA-256 `0668168d39e179e0687376680b4e5db4e16c2275ec956dd481804bc5cbd1a55f`
   - `database.rules.json` — 360 bytes — SHA-256 `d14052f506a98bbe0372f9da38d49bb29a6b67eb0411cdd930f7a313232e74fc`
   - The three translation files are unchanged from v1.0.0 (checksums match the v1.0.0 entry below).
-- **Live checks after deployment (⏳ pending):** once uploaded, the test site must be checked live — multiplayer switched on, a real two-player match (create room → join with code → start → both submit → leaderboard), an email-link sign-in round trip, and stats/friends saving — before v1.1.0 is described as live.
+- **Live checks after deployment (✅ all passed, 15 Dec 2026 ~22:54–23:20 AEDT):** the test site serves v1.1.0 in the new theme with multiplayer switched on ("Multiplayer is ready"); avatar images load from `avatars/`; a real two-player match was played on the live site (room `5ET247`, Revelation 1:1–3 NIV 2011 — Tester A and Tester B both scored 100%, 80/80, leaderboard ordered by time, both shown with the default Blue Lion avatar); an email-link sign-in round trip completed (link emailed to paulinzon2@gmail.com, opened, "Signed in as paulinzon2@gmail.com"); the profile setup saved username "TesterA" with the Eagle avatar and issued friend code `DW37W9`; a solo test then recorded in My Stats (Games: 1, Wins: 1, Best: 100%, Average: 100%, Words correct: 80/80).
 
 ---
 
