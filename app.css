@@ -29,6 +29,14 @@ h1 .gold{ color:var(--accent); }
   border:1px solid var(--border); background:#fff; border-radius:999px; padding:5px 16px; }
 .topnav a:hover{ border-color:var(--accent); background:var(--inset-2); }
 .topnav a.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+/* Sign-in page logo band (v2.0.4, Paul): the 13 Pages logo on a pale-blue band,
+   matching the reading page's tinted banner. Fixed height — nothing shifts. */
+.logo-band{ height:118px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(to bottom, var(--inset), var(--inset-2));
+  border:1px solid var(--border); border-radius:20px; margin:14px 0 6px; overflow:hidden; }
+.logo-band img{ height:88px; width:auto; animation:bandfade .45s ease both; }
+@keyframes bandfade{ from{ opacity:0; } to{ opacity:1; } }
+@media (max-width:640px){ .logo-band{ height:94px; } .logo-band img{ height:68px; } }
 .panel{ background:var(--panel); border:1px solid var(--border); border-radius:20px;
         padding:22px 24px; margin-bottom:18px; box-shadow:var(--shadow); }
 .panel h2{ font-size:1.02rem; font-weight:600; letter-spacing:-.01em; margin-bottom:12px; color:var(--ink); }
@@ -263,6 +271,14 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
 .track-title{ font-weight:600; font-size:.97rem; }
 .track-sub{ font-size:.83rem; color:var(--ink-light); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .track-row .badge{ font-size:.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; }
+/* Collapsible tail of a music picker (v2.0.4): rows beyond the first
+   three live in .track-more and expand with a smooth height animation —
+   never a sudden jump (Paul's no-snapping rule). */
+.track-more{ display:flex; flex-direction:column; gap:8px; overflow:hidden;
+  max-height:0; transition:max-height .45s ease; }
+.track-more-btn{ align-self:center; border:none; background:var(--inset-2); color:var(--accent);
+  font-weight:600; font-size:.9rem; padding:7px 16px; border-radius:999px; cursor:pointer; }
+.track-more-btn:hover{ background:var(--inset); border:none; }
 .music-controls{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:12px; }
 .music-controls input[type="range"]{ width:150px; accent-color:var(--accent); }
 .switch-row{ display:flex; align-items:center; gap:9px; font-size:.97rem; cursor:pointer; }
@@ -311,7 +327,12 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 .tb-link.active{ background:var(--accent); color:#fff; }
 .tb-chip{ margin-left:auto; display:flex; align-items:center; gap:8px; text-decoration:none;
   color:var(--ink); font-weight:600; font-size:.93rem; padding:4px 12px 4px 5px;
-  border:1px solid var(--border); border-radius:999px; background:#fff; }
+  border:1px solid var(--border); border-radius:999px; background:#fff;
+  /* Fixed slot from first paint (v2.0.4, no-snapping rule): the chip is
+     rendered at its final size immediately — from the cached profile if
+     Firebase hasn't answered yet — and its contents crossfade in. */
+  min-width:132px; min-height:40px; box-sizing:border-box; }
+.tb-chip span{ transition:opacity .3s ease; }
 .tb-chip:hover{ border-color:var(--accent); background:var(--inset-2); }
 .tb-chip .avatar-img{ width:30px; height:30px; vertical-align:middle; }
 .tabbar{ display:none; }
@@ -334,3 +355,24 @@ body.in-round .roundbar{ display:flex; }
   .tabbar a.active{ color:var(--accent); background:var(--inset-2); }
   body{ padding-bottom:86px; }
 }
+
+/* ── Smooth loading (v2.0.4 — Paul's standing no-snapping rule) ──
+   Pages paint from the locally cached profile in their final layout and
+   refresh silently; anything that genuinely has to wait crossfades. */
+.avatar-img{ aspect-ratio:1 / 1; }
+#homeMain{ transition:opacity .35s ease; }
+#homeMain.boot-fade{ opacity:0; }
+#homeMain.boot-fade.shown{ opacity:1; }
+html.rrg-booted #homeLoading{ display:none; }
+html.rrg-booted #homeMain.hidden{ display:block !important; }
+/* Skeleton friend rows: exactly the final row height (56px), so the real
+   rows replace them with no height change — only an opacity crossfade. */
+.skel-row{ height:56px; border-bottom:1px solid #E7EEF5; display:flex; align-items:center; gap:11px; padding:9px 4px; box-sizing:border-box; }
+.skel-dot{ flex:none; width:42px; height:42px; border-radius:50%; background:var(--inset); animation:skelPulse 1.15s ease-in-out infinite; }
+.skel-line{ height:12px; border-radius:6px; background:var(--inset); animation:skelPulse 1.15s ease-in-out infinite; }
+@keyframes skelPulse{ 0%,100%{ opacity:.5; } 50%{ opacity:1; } }
+.fade-swap{ transition:opacity .3s ease; }
+/* Username availability note (Edit profile, v2.0.4). */
+.avail-note{ font-size:.9rem; min-height:1.15em; margin-top:4px; }
+.avail-note.ok{ color:var(--green, #1E9E6A); }
+.avail-note.taken{ color:var(--red); }

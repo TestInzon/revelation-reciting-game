@@ -5,6 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>13 Pages — Home</title>
 <link rel="stylesheet" href="app.css">
+<script>
+// ── Pre-paint boot data (v2.0.4, Paul's no-snapping rule) ──
+// Reads the locally cached account / guest profile before first paint
+// so the page can render in its final layout immediately and refresh
+// silently from Firebase — no loading swap, no layout shift.
+(function(){
+  window.__rrgBoot = { account: null, guest: false };
+  try {
+    var raw = window.localStorage.getItem("rrgAccountCache");
+    if (raw){
+      var c = JSON.parse(raw);
+      if (c && c.profile && (c.profile.username || c.profile.displayName)) window.__rrgBoot.account = c;
+    }
+    var gRaw = window.localStorage.getItem("rrgGuestProfile");
+    if (gRaw){
+      var g = JSON.parse(gRaw);
+      var avatars = { eagle: 1, tiger: 1, lion: 1, chick: 1, sheep: 1 };
+      if (g && g.name && avatars[g.avatarId]) window.__rrgBoot.guest = true;
+    }
+    if (window.__rrgBoot.account || window.__rrgBoot.guest){
+      document.documentElement.classList.add("rrg-booted");
+    }
+  } catch(e){}
+})();
+</script>
 </head>
 <body>
 <div id="topbar"></div>
@@ -43,6 +68,7 @@
         <div class="field"><label for="edNameInput">Username</label>
           <input type="text" id="edNameInput" maxlength="20" placeholder="e.g. PaulInzon"></div>
       </div>
+      <p class="avail-note" id="edNameAvail"></p>
       <p class="field-error" id="edNameError"></p>
       <div class="field"><label>Your character</label>
         <div id="edCarousel"></div>
@@ -129,14 +155,22 @@
 // view + Edit profile), counters, stats, the friends list built to the
 // research patterns, and the project's parts as big cards. Anyone with no
 // identity yet is sent back to the sign-in page to make one.
-const home = { routed: false, editing: false, carousel: null, menuUid: "", confirmUid: "", viewingUid: "" };
+const home = { routed: false, editing: false, carousel: null, menuUid: "", confirmUid: "", viewingUid: "", bootMode: false };
 function setProfileStatus(msg){ $("profileStatus").textContent = msg || ""; }
 function setFriendsStatus(msg){ $("friendsStatus").textContent = msg || ""; }
 function guardRoute(){
   if (!RRG.ready || home.routed) return true;
-  if (RRG.user && !RRG.profileComplete()){ home.routed = true; rrgGo("index.html"); return false; }
-  if (!RRG.user && !guestComplete()){ home.routed = true; rrgGo("index.html"); return false; }
+  if (RRG.user && !RRG.profileComplete()){ home.routed = true; markBounce(); rrgGo("index.html"); return false; }
+  if (!RRG.user && !guestComplete()){ home.routed = true; markBounce(); rrgGo("index.html"); return false; }
+  // We have a real identity — the sign-in page may auto-forward again.
+  try { window.sessionStorage.removeItem("rrgNoAutoHome"); } catch(e){}
   return true;
+}
+// When home.html bounces a visitor to the sign-in page, it leaves this
+// flag so the sign-in page's pre-paint bootstrap doesn't bounce them
+// straight back on a stale cache (loop-breaker, v2.0.4).
+function markBounce(){
+  try { window.sessionStorage.setItem("rrgNoAutoHome", "1"); } catch(e){}
 }
 function renderProfile(){
   const idn = RRG.identity();
@@ -165,7 +199,7 @@ function renderProfile(){
   }
 }
 function renderStats(){
-  const signedIn = !!RRG.user;
+  const signedIn = !!RRG.user || home.bootMode;
   $("statsMain").classList.toggle("hidden", !signedIn);
   $("statsGuestNote").classList.toggle("hidden", signedIn);
   if (!signedIn) return;
@@ -215,7 +249,7 @@ function friendRowHTML(fuid){
   return html + "</div>";
 }
 function renderFriends(){
-  const signedIn = !!RRG.user;
+  const signedIn = !!RRG.user || home.bootMode;
   $("friendsMain").classList.toggle("hidden", !signedIn);
   $("friendsGuestNote").classList.toggle("hidden", signedIn);
   if (!signedIn) return;
@@ -263,14 +297,80 @@ function renderFriendProfileCard(){
     renderFriendProfileCard();
   });
 }
+function revealHome(){
+  // Returning players (booted from cache) are already visible — nothing
+  // to reveal. A genuinely cold first visit fades in, never snaps.
+  $("homeLoading").classList.add("hidden");
+  const main = $("homeMain");
+  if (!main.classList.contains("hidden")) return;
+  if (document.documentElement.classList.contains("rrg-booted")){
+    main.classList.remove("hidden");
+    return;
+  }
+  main.classList.add("boot-fade");
+  main.classList.remove("hidden");
+  void main.offsetWidth;
+  main.classList.add("shown");
+}
 function renderAll(){
   if (!guardRoute()) return;
-  $("homeLoading").classList.add("hidden");
-  $("homeMain").classList.remove("hidden");
+  home.bootMode = false;
+  revealHome();
   renderProfile();
   renderStats();
   renderFriends();
   if (home.editing) renderEditorPreview();
+}
+// ── Instant first paint from the local cache (v2.0.4) ──
+// Runs before Firebase answers: the profile card, stats and friends are
+// painted from the cache in their final layout; the live render that
+// follows only updates values in place. On a cold cache the friends
+// list shows skeleton rows of exactly the final height instead.
+function paintCachedProfile(acct){
+  const p = acct.profile || {};
+  const idn = {
+    name: p.username || p.displayName || "", avatarId: p.avatarId || "",
+    description: p.description || "", showCounters: p.showCounters,
+    friendCode: p.friendCode || "", guest: false
+  };
+  $("profileAvatar").innerHTML = avatarPresenceHTML(idn, true);
+  const img = $("profileAvatar").querySelector(".avatar-img");
+  if (img){ img.style.width = "74px"; img.style.height = "74px"; }
+  $("profileName").textContent = idn.name || "Player";
+  $("profileDesc").textContent = idn.description || "No description yet — tap Edit profile to add one.";
+  $("profileCounters").innerHTML = countersText(acct.stats);
+  $("profileCounters").classList.remove("hidden");
+  $("profileCode").textContent = idn.friendCode || "------";
+  $("profileCodeWrap").classList.remove("hidden");
+  $("profileGuestNote").classList.add("hidden");
+  $("signOutBtn").classList.remove("hidden");
+  $("guestLeaveBtn").classList.add("hidden");
+}
+function showFriendsSkeleton(){
+  const row = '<div class="skel-row"><span class="skel-dot"></span><span class="skel-line" style="width:45%"></span></div>';
+  $("friendsOnlineList").innerHTML = row + row + row;
+  $("friendsOfflineList").innerHTML = "";
+}
+function paintFromCache(){
+  const boot = window.__rrgBoot || {};
+  if (boot.account){
+    home.bootMode = true;
+    RRG.stats = boot.account.stats || null;
+    RRG.friends = boot.account.friends || {};
+    RRG.friendInfo = boot.account.friendInfo || {};
+    paintCachedProfile(boot.account);
+    renderStats();
+    renderFriends();
+    return;
+  }
+  if (boot.guest){
+    // Guest data is all on-device already — paint it straight away.
+    renderProfile();
+    renderStats();
+    renderFriends();
+    return;
+  }
+  showFriendsSkeleton();
 }
 function renderEditorPreview(){
   const idn = {
@@ -293,6 +393,8 @@ function openEditor(){
   $("edNameInput").value = idn.name || "";
   $("edDescInput").value = idn.description || "";
   $("edNameError").textContent = "";
+  $("edNameAvail").textContent = "";
+  $("edNameAvail").className = "avail-note";
   $("edDescError").textContent = "";
   if (!home.carousel){
     home.carousel = createCarousel($("edCarousel"), {
@@ -314,7 +416,28 @@ function closeEditor(){
 }
 $("editProfileBtn").addEventListener("click", openEditor);
 $("edCancelBtn").addEventListener("click", closeEditor);
-$("edNameInput").addEventListener("input", renderEditorPreview);
+// Live username-availability check (v2.0.4): advisory while typing — the
+// save-time claim in RRG.saveProfile is the enforcement.
+const edNameChecker = createUsernameAvailabilityChecker(function(result){
+  const el = $("edNameAvail");
+  if (result.state === "taken"){
+    el.textContent = "✗ That username is taken — please choose another.";
+    el.className = "avail-note taken";
+  } else if (result.state === "available"){
+    el.textContent = "✓ That name is available.";
+    el.className = "avail-note ok";
+  } else if (result.state === "own"){
+    el.textContent = "✓ That's your current name.";
+    el.className = "avail-note ok";
+  } else {
+    el.textContent = "";
+    el.className = "avail-note";
+  }
+});
+$("edNameInput").addEventListener("input", function(){
+  renderEditorPreview();
+  edNameChecker.check($("edNameInput").value, RRG.user ? RRG.username() : "");
+});
 $("edDescInput").addEventListener("input", function(){ updateEdDescCount(); renderEditorPreview(); });
 $("edSaveBtn").addEventListener("click", async function(){
   const nameCheck = validateUsername($("edNameInput").value);
@@ -332,6 +455,10 @@ $("edSaveBtn").addEventListener("click", async function(){
     setProfileStatus("✅ Profile saved.");
     closeEditor();
     renderProfile();
+  } else if (RRG.saveError){
+    $("edNameError").textContent = RRG.saveError;
+    setProfileStatus(RRG.saveError);
+    $("edNameInput").focus();
   } else {
     setProfileStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
   }
@@ -397,6 +524,7 @@ $("friendsPanel").addEventListener("click", function(ev){
   if (home.menuUid && !target.closest(".row-menu")){ home.menuUid = ""; renderFriends(); }
 });
 renderShell();
+paintFromCache();
 initAnalytics();
 RRG.init();
 RRG.onChange(function(){ renderShell(); renderAll(); });

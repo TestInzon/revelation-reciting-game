@@ -87,28 +87,40 @@
 // the game page). The counters privacy toggle lives in the player's
 // profile (signed-in) or guest profile (this device). Account controls
 // need a signed-in account; guests see music + privacy only.
-const setState = { previewId: "", previewAudio: null, accountRendered: false };
+const setState = { previewId: "", previewAudio: null, accountRendered: false, tracksExpanded: null };
 function setMusicStatus(msg){ $("musicSettingsStatus").textContent = msg || ""; }
+function settingsTrackRow(track, own){
+  const isOwn = own === track.id;
+  const previewing = setState.previewId === track.id;
+  return '<div class="track-row' + (isOwn ? " current" : "") + '">' +
+    '<span class="track-art-wrap"><img class="track-art" src="' + track.art + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
+    '<div class="track-main"><div class="track-title">' + escapeHTML(track.title) + "</div>" +
+    '<div class="track-sub">' + escapeHTML(track.by) + " · " + escapeHTML(track.mood) + "</div></div>" +
+    '<button type="button" class="small" data-preview-track="' + track.id + '">' + (previewing ? "⏸ Stop" : "▶ Preview") + "</button>" +
+    (isOwn ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="' + track.id + '">Use</button>') +
+    "</div>";
+}
 function renderTrackList(){
   const own = musicPrefTrack();
+  // Collapsible picker (v2.0.4): first three tracks, then "Show all
+  // music" — starting expanded when the player's own pick is further
+  // down, so their pick is never hidden. The Automatic row stays
+  // pinned above the collapsible list.
+  if (setState.tracksExpanded === null) setState.tracksExpanded = musicPickerInitialExpanded(own);
+  const expanded = setState.tracksExpanded;
   let html = '<div class="track-row' + (own === "" ? " current" : "") + '">' +
     '<span class="track-art-wrap">🎲</span>' +
     '<div class="track-main"><div class="track-title">🎲 Automatic</div>' +
     '<div class="track-sub">The host\'s pick in matches · Pixelland when solo</div></div>' +
     (own === "" ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="">Use</button>') +
     "</div>";
-  html += MUSIC_TRACKS.map(function(track){
-    const isOwn = own === track.id;
-    const previewing = setState.previewId === track.id;
-    return '<div class="track-row' + (isOwn ? " current" : "") + '">' +
-      '<span class="track-art-wrap"><img class="track-art" src="' + track.art + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
-      '<div class="track-main"><div class="track-title">' + escapeHTML(track.title) + "</div>" +
-      '<div class="track-sub">' + escapeHTML(track.by) + " · " + escapeHTML(track.mood) + "</div></div>" +
-      '<button type="button" class="small" data-preview-track="' + track.id + '">' + (previewing ? "⏸ Stop" : "▶ Preview") + "</button>" +
-      (isOwn ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="' + track.id + '">Use</button>') +
-      "</div>";
-  }).join("");
+  html += MUSIC_TRACKS.slice(0, MUSIC_PICKER_FIRST).map(function(track){ return settingsTrackRow(track, own); }).join("");
+  html += '<div class="track-more" id="setTrackMore">' +
+    MUSIC_TRACKS.slice(MUSIC_PICKER_FIRST).map(function(track){ return settingsTrackRow(track, own); }).join("") + "</div>";
+  html += '<button type="button" class="track-more-btn" data-more-toggle="1">' + (expanded ? "Show less ▴" : "Show all music ▾") + "</button>";
   $("setTrackList").innerHTML = html;
+  const more = $("setTrackMore");
+  if (more) more.style.maxHeight = expanded ? more.scrollHeight + "px" : "0px";
 }
 function stopPreview(){
   if (setState.previewAudio){ try { setState.previewAudio.pause(); } catch(e){} }
@@ -159,6 +171,15 @@ function renderAccount(){
 $("setTrackList").addEventListener("click", function(ev){
   const target = ev.target;
   if (!target || !target.closest) return;
+  const moreBtn = target.closest("[data-more-toggle]");
+  if (moreBtn){
+    // Animate the live element (no re-render) so the expansion glides.
+    setState.tracksExpanded = !setState.tracksExpanded;
+    const more = $("setTrackMore");
+    if (more) more.style.maxHeight = setState.tracksExpanded ? more.scrollHeight + "px" : "0px";
+    moreBtn.textContent = setState.tracksExpanded ? "Show less ▴" : "Show all music ▾";
+    return;
+  }
   const previewBtn = target.closest("[data-preview-track]");
   if (previewBtn){ togglePreview(previewBtn.getAttribute("data-preview-track")); return; }
   const useBtn = target.closest("[data-set-track]");

@@ -5,9 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>13 Pages Project — Sign in</title>
 <link rel="stylesheet" href="app.css">
+<script>
+// ── Pre-paint routing (v2.0.4, Paul's no-snapping rule) ──
+// A returning player with a complete profile — read from the local
+// cache before anything renders — goes straight to the homepage, so
+// they never see this page's loading step flash and swap. An email
+// sign-in link landing here is NEVER redirected: it must be completed
+// on this page first. home.html sets rrgNoAutoHome when it bounces a
+// visitor back here, which breaks any redirect loop.
+(function(){
+  try {
+    if (/[?&](oobCode|mode=signIn)/.test(window.location.search)) return;
+    if (window.sessionStorage && window.sessionStorage.getItem("rrgNoAutoHome")) return;
+    var go = false;
+    var raw = window.localStorage.getItem("rrgAccountCache");
+    if (raw){
+      var c = JSON.parse(raw);
+      if (c && c.profile && (c.profile.username || c.profile.displayName)) go = true;
+    }
+    if (!go){
+      var gRaw = window.localStorage.getItem("rrgGuestProfile");
+      if (gRaw){
+        var g = JSON.parse(gRaw);
+        var avatars = { eagle: 1, tiger: 1, lion: 1, chick: 1, sheep: 1 };
+        if (g && g.name && avatars[g.avatarId]) go = true;
+      }
+    }
+    if (go) window.location.replace("home.html");
+  } catch(e){}
+})();
+</script>
 </head>
 <body class="narrow">
 <div id="topbar"></div>
+<div class="logo-band"><img src="https://13pages.github.io/logo.png" alt="13 Pages — Alpha and Omega over an open book" width="1400" height="1100"></div>
 <header>
   <h1>📖 13 <span class="gold">Pages</span></h1>
   <p class="tagline">Read it. Hide it. Recite it. Welcome to the 13 Pages project.</p>
@@ -71,6 +102,7 @@
         <li id="pfCheckLen">2–20 characters</li>
         <li id="pfCheckChars">Letters, numbers, spaces, _ and - only</li>
         <li id="pfCheckClean">Friendly — nothing rude</li>
+        <li id="pfCheckUnique">Not taken by another player</li>
       </ul>
       <p class="field-error" id="pfNameError"></p>
       <div class="preview-wrap">
@@ -183,6 +215,21 @@ function updatePreviews(){
   const html = profilePreviewHTML(identity, {});
   Array.prototype.forEach.call(document.querySelectorAll(".pf-preview"), function(el){ el.innerHTML = html; });
 }
+// Live username-availability state (v2.0.4): "taken" blocks the name
+// step, and the save-time claim in RRG.saveProfile enforces it for real.
+flow.nameTaken = false;
+const pfNameChecker = createUsernameAvailabilityChecker(function(result){
+  const set = function(state){
+    const li = $("pfCheckUnique");
+    if (!li) return;
+    li.classList.toggle("ok", state === "ok");
+    li.classList.toggle("bad", state === "bad");
+  };
+  flow.nameTaken = result.state === "taken";
+  if (result.state === "taken") set("bad");
+  else if (result.state === "available" || result.state === "own") set("ok");
+  else set("");
+});
 function updateNameChecks(){
   const name = $("pfNameInput").value.trim().replace(/\s+/g, " ");
   const set = function(id, state){
@@ -190,10 +237,14 @@ function updateNameChecks(){
     li.classList.toggle("ok", state === "ok");
     li.classList.toggle("bad", state === "bad");
   };
-  if (!name){ set("pfCheckLen", ""); set("pfCheckChars", ""); set("pfCheckClean", ""); return; }
+  if (!name){ set("pfCheckLen", ""); set("pfCheckChars", ""); set("pfCheckClean", ""); set("pfCheckUnique", ""); pfNameChecker.cancel(); flow.nameTaken = false; return; }
   set("pfCheckLen", name.length >= 2 && name.length <= 20 ? "ok" : "bad");
   set("pfCheckChars", /^[A-Za-z0-9 _-]+$/.test(name) ? "ok" : "bad");
   set("pfCheckClean", containsProfanity(name) ? "bad" : "ok");
+  // Availability is checked against the username index (debounced).
+  // Signed-in players editing an existing name keep their own; guests
+  // and new accounts check every name against the index.
+  pfNameChecker.check(name, flow.mode === "account" ? RRG.username() : "");
 }
 function updateDescCount(){
   const len = $("pfDescInput").value.trim().replace(/\s+/g, " ").length;
@@ -281,6 +332,16 @@ async function finishProfile(){
   const data = { username: nameCheck.name, avatarId: flow.draftAvatar(), description: descCheck.description };
   flow.suppressRoute = true;
   if (flow.mode === "guest"){
+    // Guests never claim a name, but an account-owned name is refused
+    // (checked live too — this is the save-time enforcement).
+    const guestTaken = await RRG.usernameTakenByOther(data.username);
+    if (guestTaken === true){
+      flow.suppressRoute = false;
+      showStep("name");
+      $("pfNameError").textContent = "That username is taken — please choose another.";
+      shake();
+      return;
+    }
     guestSet({ name: data.username, avatarId: data.avatarId, description: data.description });
     $("doneAvatar").innerHTML = avatarHTML(data);
     $("doneTitle").textContent = "You're all set, " + data.username + "!";
@@ -294,7 +355,12 @@ async function finishProfile(){
   const saved = await RRG.saveProfile(data);
   if (!saved){
     flow.suppressRoute = false;
-    setStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
+    if (RRG.saveError){
+      showStep("name");
+      $("pfNameError").textContent = RRG.saveError;
+    } else {
+      setStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
+    }
     shake();
     return;
   }
@@ -319,6 +385,12 @@ $("pfNameNextBtn").addEventListener("click", function(){
   if (!check.ok){
     $("pfNameError").textContent = check.error;
     updateNameChecks();
+    shake();
+    $("pfNameInput").focus();
+    return;
+  }
+  if (flow.nameTaken){
+    $("pfNameError").textContent = "That username is taken — please choose another.";
     shake();
     $("pfNameInput").focus();
     return;

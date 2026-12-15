@@ -287,23 +287,41 @@ function profilePreviewHTML(identity, opts){
 }
 
 // ── Background music: tracks & per-player preferences ──
-// Five licence-clean instrumental tracks (see research-v2.md §3 and the
+// Six licence-clean instrumental tracks (see research-v2.md §3 and the
 // credits line in game.html). Preferences are per player, in localStorage,
 // and are shared by the game page and the Settings page.
 // v2.0.3 (16 Dec 2026): the set is now all 8-bit / chiptune — Paul found
 // the original five too serious and asked for whimsical, cute, retro-game
-// music. All five are Kevin MacLeod (incompetech), CC BY 4.0, and each has
-// a pixel-art thumbnail (art) shown beside its name in both pickers. A
+// music. All are Kevin MacLeod (incompetech), CC BY 4.0, and each has a
+// pixel-art thumbnail (art) shown beside its name in both pickers. A
 // stored preference or room pick naming a track that no longer exists
 // falls back gracefully: musicPrefTrack validates against the catalogue,
 // and the game page validates room picks the same way.
+// v2.0.4: "Fluffing a Duck" joins as the sixth track (Paul asked for it
+// by name; it is only ~1:07, and the game page's crossfade loop keeps it
+// seamless). Display order below is the catalogue order both pickers use.
 const MUSIC_TRACKS = [
   { id: "pixelland", title: "Pixelland", by: "Kevin MacLeod", mood: "Whimsical · retro-game chiptune", src: "music/pixelland.mp3", art: "music/art/pixelland.png" },
   { id: "bitquest", title: "Bit Quest", by: "Kevin MacLeod", mood: "Bouncy · 8-bit adventure", src: "music/bit-quest.mp3", art: "music/art/bit-quest.png" },
+  { id: "fluffingduck", title: "Fluffing a Duck", by: "Kevin MacLeod", mood: "Silly · the famous duck strut", src: "music/fluffing-a-duck.mp3", art: "music/art/fluffing-a-duck.png" },
   { id: "bitshift", title: "Bit Shift", by: "Kevin MacLeod", mood: "Happy · swingin' 8-bit bleeps", src: "music/bit-shift.mp3", art: "music/art/bit-shift.png" },
   { id: "kawaikitsune", title: "Kawai Kitsune", by: "Kevin MacLeod", mood: "Cute · gentle bleeps and bloops", src: "music/kawai-kitsune.mp3", art: "music/art/kawai-kitsune.png" },
   { id: "blipstream", title: "Blip Stream", by: "Kevin MacLeod", mood: "Playful · a stream of 8-bit blips", src: "music/blip-stream.mp3", art: "music/art/blip-stream.png" }
 ];
+// Both music pickers (Settings + game lobby) show only the first
+// MUSIC_PICKER_FIRST tracks until the player expands the list (Paul,
+// v2.0.4) — unless their own pick sits further down, so it stays visible.
+const MUSIC_PICKER_FIRST = 3;
+function musicPickerInitialExpanded(pickId){
+  if (!pickId) return false;
+  for (let i = 0; i < MUSIC_TRACKS.length; i++){
+    if (MUSIC_TRACKS[i].id === pickId) return i >= MUSIC_PICKER_FIRST;
+  }
+  return false;
+}
+function musicPickerVisibleCount(expanded){
+  return expanded ? MUSIC_TRACKS.length : Math.min(MUSIC_PICKER_FIRST, MUSIC_TRACKS.length);
+}
 const MUSIC_DEFAULT_TRACK = "pixelland";
 function musicTrackById(id){
   for (let i = 0; i < MUSIC_TRACKS.length; i++) if (MUSIC_TRACKS[i].id === id) return MUSIC_TRACKS[i];
@@ -425,12 +443,52 @@ function createCarousel(container, options){
 // to load, RRG.available stays false and every page degrades gracefully.
 const RRG = {
   available: false, ready: false, user: null, profile: null, stats: null,
+  saveError: "",
   friends: {}, friendInfo: {},
   _auth: null, _db: null, _started: false,
   _cbs: [], _listeners: [], _friendRefs: {}, _presenceRef: null
 };
 function rrgEmit(){
+  rrgCacheAccount();
   RRG._cbs.slice().forEach(function(cb){ try { cb(RRG); } catch(e){} });
+}
+// ── Local account cache (smooth loading, Paul's standing rule, v2.0.4) ──
+// The signed-in profile, stats and friends are mirrored into localStorage
+// on every state change, so the next page can paint them instantly in
+// their final layout and then refresh silently from Firebase — no
+// "loading" swap, no layout shift. The cache is cleared on sign-out.
+// The <head> bootstraps on index.html / home.html read the same keys
+// directly (they run before this file loads).
+const ACCOUNT_CACHE_KEY = "rrgAccountCache";
+function rrgCacheAccount(){
+  try {
+    if (RRG.user && RRG.profile && RRG.username()){
+      lsSet(ACCOUNT_CACHE_KEY, JSON.stringify({
+        profile: RRG.profile, stats: RRG.stats,
+        friends: RRG.friends, friendInfo: RRG.friendInfo,
+        savedAt: Date.now()
+      }));
+    } else if (!RRG.user && RRG.ready){
+      lsSet(ACCOUNT_CACHE_KEY, "");
+    }
+  } catch(e){}
+}
+function rrgCachedAccount(){
+  try {
+    const raw = lsGet(ACCOUNT_CACHE_KEY);
+    const c = raw ? JSON.parse(raw) : null;
+    return c && c.profile ? c : null;
+  } catch(e){ return null; }
+}
+function rrgCachedIdentity(){
+  const c = rrgCachedAccount();
+  if (!c) return null;
+  const p = c.profile;
+  return {
+    name: p.username || p.displayName || "", avatarId: p.avatarId || "",
+    description: p.description || "", showCounters: p.showCounters,
+    friendCode: p.friendCode || "", guest: false
+  };
 }
 RRG.onChange = function(cb){
   RRG._cbs.push(cb);
@@ -555,6 +613,11 @@ async function rrgLoadAccount(user){
       if (profile.friendCode) await profileRef.child("friendCode").set(profile.friendCode);
     }
     RRG.profile = profile;
+    // Username index backfill: a profile created before the index
+    // existed claims its current name on load (fire and forget — if
+    // another account somehow holds it, nothing changes here; the
+    // player is only asked to pick a new name when they next save).
+    if (profile.username) RRG.claimUsername(profile.username);
   } catch(e){
     if (!RRG.profile) RRG.profile = {};
   }
@@ -634,7 +697,92 @@ RRG.identity = function(){
   }
   return null;
 };
+// ── Unique usernames (v2.0.4 — Paul: "it goes without saying") ──
+// A signed-in player's username is claimed in a database index at
+// usernames/<key> (key = the name trimmed, spaces collapsed, lowercased;
+// value = the owner's uid), so no two accounts can hold the same name.
+// The claim is a transaction: it lands only when the slot is empty or
+// already mine. Guests never claim — but a guest name is still checked
+// against the index, and an account-owned name is refused. The live
+// "is it taken?" check is advisory only (it stays silent when offline);
+// the save-time claim is what enforces the rule.
+function usernameKey(name){
+  return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+// The pure claim decision, shared by the live transactions below (and the
+// test harness): given the slot's current value and my uid, what should
+// the slot become? Returns the uid to claim, or undefined to abort.
+function usernameClaimDecision(current, uid){
+  return (current === null || current === undefined || current === uid) ? uid : undefined;
+}
+function usernameReleaseDecision(current, uid){
+  return current === uid ? null : undefined;
+}
+RRG.claimUsername = async function(name){
+  if (!RRG.user || !RRG._db) return { ok: true, taken: false };
+  const uid = RRG.user.uid;
+  try {
+    const result = await RRG._db.ref("usernames/" + usernameKey(name)).transaction(function(current){
+      return usernameClaimDecision(current, uid);
+    });
+    const ok = !!(result && result.committed);
+    return { ok: ok, taken: !ok };
+  } catch(e){
+    // A failed claim (e.g. offline) must not lock the player out of
+    // saving; the rules still guard the index itself.
+    return { ok: true, taken: false };
+  }
+};
+RRG.releaseUsername = async function(name){
+  if (!RRG.user || !RRG._db || !name) return;
+  const uid = RRG.user.uid;
+  try {
+    await RRG._db.ref("usernames/" + usernameKey(name)).transaction(function(current){
+      return usernameReleaseDecision(current, uid);
+    });
+  } catch(e){}
+};
+// Advisory live check: true = another account owns the name, false =
+// free (or my own), null = couldn't check (offline / accounts off).
+RRG.usernameTakenByOther = async function(name){
+  if (!RRG._db) return null;
+  try {
+    const snapshot = await RRG._db.ref("usernames/" + usernameKey(name)).once("value");
+    const value = snapshot.val();
+    if (value === null || value === undefined) return false;
+    if (RRG.user && value === RRG.user.uid) return false;
+    return true;
+  } catch(e){ return null; }
+};
+// Debounced availability checker for the name fields (onboarding +
+// Edit profile). onResult receives { state: "invalid" | "own" |
+// "available" | "taken" | "unknown", name }. currentName is the name the
+// player already owns ("" for a brand-new or guest name) — their own
+// name always reads as fine.
+function createUsernameAvailabilityChecker(onResult){
+  let timer = null, seq = 0;
+  return {
+    check: function(rawName, currentName){
+      if (timer) clearTimeout(timer);
+      const mySeq = ++seq;
+      timer = setTimeout(async function(){
+        const check = validateUsername(rawName);
+        if (!check.ok){ onResult({ state: "invalid" }); return; }
+        if (currentName && usernameKey(check.name) === usernameKey(currentName)){
+          onResult({ state: "own", name: check.name });
+          return;
+        }
+        const taken = await RRG.usernameTakenByOther(check.name);
+        if (mySeq !== seq) return;
+        if (taken === null) onResult({ state: "unknown", name: check.name });
+        else onResult({ state: taken ? "taken" : "available", name: check.name });
+      }, 400);
+    },
+    cancel: function(){ if (timer) clearTimeout(timer); seq++; }
+  };
+}
 RRG.saveProfile = async function(data){
+  RRG.saveError = "";
   const updates = {};
   if (data.username !== undefined){
     const check = validateUsername(data.username);
@@ -650,12 +798,36 @@ RRG.saveProfile = async function(data){
   }
   if (data.showCounters !== undefined) updates.showCounters = !!data.showCounters;
   if (RRG.user){
+    // Username uniqueness: claim the name BEFORE writing the profile.
+    // Claiming my current name again is a no-op (and backfills the
+    // index for profiles created before the index existed); claiming a
+    // new name that another account holds blocks the whole save.
+    const oldName = RRG.username();
+    if (updates.username){
+      const claim = await RRG.claimUsername(updates.username);
+      if (!claim.ok){
+        RRG.saveError = "That username is taken — please choose another.";
+        return false;
+      }
+    }
     try {
       await RRG._db.ref("users/" + RRG.user.uid + "/profile").update(updates);
     } catch(e){ return false; }
     RRG.profile = Object.assign({}, RRG.profile || {}, updates);
+    // A successful rename frees the old name for someone else.
+    if (updates.username && oldName && usernameKey(oldName) !== usernameKey(updates.username)){
+      RRG.releaseUsername(oldName);
+    }
     rrgEmit();
     return true;
+  }
+  // Guests never claim a name, but an account-owned name is refused.
+  if (updates.username){
+    const taken = await RRG.usernameTakenByOther(updates.username);
+    if (taken === true){
+      RRG.saveError = "That username is taken — please choose another.";
+      return false;
+    }
   }
   const g = guestGet() || {};
   if (updates.username) g.name = updates.username;
@@ -801,6 +973,8 @@ RRG.deleteAccount = async function(typed){
       try { await db.ref("users/" + friendUids[i] + "/friends/" + uid).remove(); } catch(e){}
     }
     if (myCode){ try { await db.ref("friendCodes/" + myCode).remove(); } catch(e){} }
+    // Free the username so someone else can take it later.
+    await RRG.releaseUsername(RRG.username());
     try { await db.ref("presence/" + uid).remove(); } catch(e){}
     try { await db.ref("users/" + uid).remove(); } catch(e){}
     await user.delete();
@@ -841,7 +1015,10 @@ function rrgPageName(){
 }
 function renderShell(){
   const page = rrgPageName();
-  const idn = RRG.identity();
+  // Before Firebase answers, paint the chip from the local cache so it
+  // appears at its final size with the player's real name and character
+  // — no "Visitor" placeholder swelling into place (smooth-loading rule).
+  const idn = RRG.identity() || rrgCachedIdentity();
   const chipName = idn ? (idn.name || (idn.guest ? "Guest" : "Player")) : "Visitor";
   const chipAv = idn ? idn.avatarId : "";
   const bar = $("topbar");

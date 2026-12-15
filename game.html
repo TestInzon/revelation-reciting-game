@@ -152,7 +152,7 @@
 </div>
 
 <footer class="credits">
-  <p>🎵 Music: "Pixelland", "Bit Quest", "Bit Shift", "Kawai Kitsune" and "Blip Stream" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — <a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a></p>
+  <p>🎵 Music: "Pixelland", "Bit Quest", "Fluffing a Duck", "Bit Shift", "Kawai Kitsune" and "Blip Stream" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — <a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a></p>
 </footer>
 <div id="tabbar"></div>
 
@@ -746,10 +746,12 @@ function acctMaybeRecordWin(room){
 }
 function gameOnAccountChange(){
   renderShell();
-  const idn = RRG.identity();
+  // Fall back to the cached identity so the "Playing as" line is right
+  // from the first paint, before Firebase answers (no-snapping rule).
+  const idn = RRG.identity() || rrgCachedIdentity();
   const line = $("identityLine");
   if (line){
-    if (RRG.user && idn && idn.name){
+    if (idn && idn.name && !idn.guest){
       line.innerHTML = "Playing as " + avatarHTML(idn) + " <b>" + escapeHTML(idn.name) + "</b> — your stats and personal trackers are being saved.";
     } else if (idn && idn.guest && idn.name){
       line.innerHTML = "Playing as guest " + avatarHTML(idn) + " <b>" + escapeHTML(idn.name) + "</b> — progress on this device only.";
@@ -897,9 +899,22 @@ function chatOnRoomUpdate(room){
 // off. Solo play uses the player's own track, or the default. Browsers
 // block audio before a first interaction, so playback unlocks on the
 // first tap/keypress and the hint says so until then.
+//
+// Seamless looping (v2.0.4 — Paul: "put a fade in between and overlap
+// them so the music continues"): two audio elements alternate. As the
+// playing element nears the end of the track, the SAME track restarts
+// on the other element and the two crossfade over MUSIC_LOOP_FADE
+// seconds — the music never hard-restarts. Track switches crossfade
+// too (MUSIC_SWITCH_FADE). Each element's volume is always
+// level × share, where level is the player's volume (× 0.2 while
+// ducked, 0 while muted) — so volume, mute and ducking apply to the
+// combined output, including mid-crossfade.
+const MUSIC_LOOP_FADE = 2.5;
+const MUSIC_SWITCH_FADE = 1.0;
 const music = {
-  audio: null, previewAudio: null, unlocked: false,
-  ducked: false, soloDuck: false, currentId: "", previewId: "", fadeTimer: null
+  els: [null, null], shares: [1, 0], currentIdx: 0, cross: null, crossTimer: null,
+  level: 0, levelTimer: null, previewAudio: null, unlocked: false,
+  ducked: false, soloDuck: false, currentId: "", previewId: "", listExpanded: null
 };
 function musicRoomDefault(){ return musicPrefTrack() || MUSIC_DEFAULT_TRACK; }
 function musicEffectiveTrack(){
@@ -918,45 +933,158 @@ function musicTargetVolume(){
   const duck = (music.ducked || music.soloDuck) && musicPrefDucking();
   return musicPrefVolume() * (duck ? 0.2 : 1);
 }
-function musicFadeTo(target){
-  if (!music.audio) return;
-  if (music.fadeTimer){ clearInterval(music.fadeTimer); music.fadeTimer = null; }
-  const start = music.audio.volume;
-  const steps = 8;
-  let i = 0;
-  music.fadeTimer = setInterval(function(){
-    i++;
-    if (!music.audio){ clearInterval(music.fadeTimer); music.fadeTimer = null; return; }
-    music.audio.volume = Math.min(1, Math.max(0, start + (target - start) * (i / steps)));
-    if (i >= steps){ clearInterval(music.fadeTimer); music.fadeTimer = null; }
+// musicMix is the ONLY writer of element volumes: combined output is
+// level (volume × ducking, 0 when muted) distributed by crossfade share.
+function musicMix(){
+  for (let i = 0; i < 2; i++){
+    const el = music.els[i];
+    if (el) el.volume = Math.min(1, Math.max(0, music.level * music.shares[i]));
+  }
+}
+function musicLevelTo(target){
+  if (music.levelTimer) clearInterval(music.levelTimer);
+  const start = music.level, t0 = Date.now(), dur = 240;
+  music.level = start;
+  musicMix();
+  music.levelTimer = setInterval(function(){
+    const k = Math.min(1, (Date.now() - t0) / dur);
+    music.level = start + (target - start) * k;
+    musicMix();
+    if (k >= 1){ clearInterval(music.levelTimer); music.levelTimer = null; }
   }, 30);
+}
+function musicEnsureEls(){
+  for (let i = 0; i < 2; i++){
+    if (music.els[i]) continue;
+    const el = new Audio();
+    el.loop = false; // looping is done by crossfade, never a hard restart
+    el.preload = "auto";
+    if (el.addEventListener){
+      (function(idx){
+        el.addEventListener("timeupdate", function(){ musicOnTimeUpdate(idx); });
+        el.addEventListener("ended", function(){ musicOnEnded(idx); });
+      })(i);
+    }
+    music.els[i] = el;
+  }
+}
+function musicStartCrossfade(src, fadeSec){
+  musicEnsureEls();
+  const fromIdx = music.currentIdx, toIdx = 1 - music.currentIdx;
+  const to = music.els[toIdx];
+  try { to.pause(); } catch(e){}
+  to.src = src;
+  try { to.currentTime = 0; } catch(e){}
+  if (music.unlocked){
+    const p = to.play();
+    if (p && p.catch) p.catch(function(){});
+  }
+  if (music.crossTimer) clearInterval(music.crossTimer);
+  music.cross = { from: fromIdx, to: toIdx, t0: Date.now(), dur: Math.max(200, fadeSec * 1000) };
+  music.currentIdx = toIdx;
+  music.crossTimer = setInterval(musicCrossTick, 50);
+  musicCrossTick();
+}
+function musicCrossTick(){
+  const cross = music.cross;
+  if (!cross){
+    if (music.crossTimer){ clearInterval(music.crossTimer); music.crossTimer = null; }
+    return;
+  }
+  const k = Math.min(1, (Date.now() - cross.t0) / cross.dur);
+  music.shares[cross.from] = 1 - k;
+  music.shares[cross.to] = k;
+  musicMix();
+  if (k >= 1){
+    const from = music.els[cross.from];
+    if (from){ try { from.pause(); } catch(e){} }
+    music.shares[cross.from] = 0;
+    music.shares[cross.to] = 1;
+    music.cross = null;
+    clearInterval(music.crossTimer);
+    music.crossTimer = null;
+    musicMix();
+  }
+}
+function musicOnTimeUpdate(idx){
+  // The loop point: crossfade into the same track restarting on the
+  // other element, so the music continues without a jarring restart.
+  if (music.cross || idx !== music.currentIdx) return;
+  const el = music.els[idx];
+  if (!el) return;
+  const d = el.duration;
+  if (!d || !isFinite(d)) return;
+  const remaining = d - el.currentTime;
+  const fade = Math.min(MUSIC_LOOP_FADE, d / 3);
+  if (remaining <= fade && remaining > 0){
+    const track = musicTrackById(music.currentId);
+    if (track) musicStartCrossfade(track.src, fade);
+  }
+}
+function musicOnEnded(idx){
+  // Backstop: if an element ran out without a crossfade (timers can be
+  // throttled in a background tab), restart it rather than going silent.
+  if (music.cross || idx !== music.currentIdx || !music.currentId) return;
+  const el = music.els[idx];
+  if (!el) return;
+  try { el.currentTime = 0; } catch(e){}
+  if (music.unlocked){
+    const p = el.play();
+    if (p && p.catch) p.catch(function(){});
+  }
+}
+function musicStopAll(){
+  for (let i = 0; i < 2; i++){
+    const el = music.els[i];
+    if (el){ try { el.pause(); } catch(e){} }
+  }
+  music.cross = null;
+  if (music.crossTimer){ clearInterval(music.crossTimer); music.crossTimer = null; }
+  music.shares = [1, 0];
+  music.currentIdx = 0;
 }
 function musicApply(){
   const id = musicEffectiveTrack();
   const track = musicTrackById(id);
   if (!track){
-    if (music.audio){ try { music.audio.pause(); } catch(e){} }
+    musicStopAll();
     music.currentId = "";
     musicRenderList();
     return;
   }
-  if (!music.audio) music.audio = new Audio();
+  musicEnsureEls();
   if (music.currentId !== id){
+    const current = music.els[music.currentIdx];
+    const wasPlaying = !!music.currentId && !!current && !current.paused;
     music.currentId = id;
-    music.audio.src = track.src;
-    music.audio.loop = true;
+    if (wasPlaying || (music.cross && music.unlocked)){
+      // A track switch crossfades too — no hard cut.
+      musicStartCrossfade(track.src, MUSIC_SWITCH_FADE);
+    } else {
+      const el = music.els[music.currentIdx];
+      music.shares = [0, 0];
+      music.shares[music.currentIdx] = 1;
+      el.src = track.src;
+      try { el.currentTime = 0; } catch(e){}
+      if (music.unlocked){
+        const p = el.play();
+        if (p && p.catch) p.catch(function(){});
+      }
+      musicMix();
+    }
+  } else if (music.unlocked && !music.cross){
+    const el = music.els[music.currentIdx];
+    if (el && el.paused){
+      const p = el.play();
+      if (p && p.catch) p.catch(function(){});
+    }
   }
-  music.audio.volume = musicTargetVolume();
-  if (music.unlocked && music.audio.paused){
-    const p = music.audio.play();
-    if (p && p.catch) p.catch(function(){});
-  }
-  musicFadeTo(musicTargetVolume());
+  musicLevelTo(musicTargetVolume());
   musicRenderList();
 }
 function musicSetSoloDuck(on){
   music.soloDuck = !!on;
-  if (music.audio) musicFadeTo(musicTargetVolume());
+  musicLevelTo(musicTargetVolume());
 }
 function musicOnRoomUpdate(room){
   music.ducked = !!(room && room.status === "playing");
@@ -967,6 +1095,30 @@ function musicOnLeaveRoom(){
   music.soloDuck = false;
   musicApply();
 }
+function musicRowHTML(track, inRoom, roomTrack, own, effective){
+  let action = "";
+  if (inRoom && mpState.isHost){
+    action = roomTrack === track.id
+      ? '<span class="badge">♪ Room pick</span>'
+      : '<button type="button" class="small" data-music-use="' + track.id + '">Play for room</button>';
+  } else if (inRoom){
+    action = (roomTrack === track.id ? '<span class="badge">♪ Room pick</span>' : "") +
+      (own === track.id
+        ? '<span class="badge">♪ Your pick</span>'
+        : '<button type="button" class="small" data-music-use="' + track.id + '">Play for me</button>');
+  } else {
+    action = effective === track.id && musicPrefEnabled()
+      ? '<span class="badge">♪ Playing</span>'
+      : '<button type="button" class="small" data-music-use="' + track.id + '">Play</button>';
+  }
+  const previewing = music.previewId === track.id;
+  return '<div class="track-row' + (effective === track.id && musicPrefEnabled() ? " current" : "") + '">' +
+    '<span class="track-art-wrap"><img class="track-art" src="' + track.art + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
+    '<div class="track-main"><div class="track-title">' + escapeHTML(track.title) + "</div>" +
+    '<div class="track-sub">' + escapeHTML(track.by) + " · " + escapeHTML(track.mood) + "</div></div>" +
+    '<button type="button" class="small" data-music-preview="' + track.id + '">' + (previewing ? "⏸ Stop" : "▶ Preview") + "</button>" +
+    action + "</div>";
+}
 function musicRenderList(){
   const box = $("musicTrackList");
   if (!box) return;
@@ -974,30 +1126,17 @@ function musicRenderList(){
   const roomTrack = inRoom && mpState.room.music ? mpState.room.music.trackId : "";
   const own = musicPrefTrack();
   const effective = musicEffectiveTrack();
-  box.innerHTML = MUSIC_TRACKS.map(function(track){
-    let action = "";
-    if (inRoom && mpState.isHost){
-      action = roomTrack === track.id
-        ? '<span class="badge">♪ Room pick</span>'
-        : '<button type="button" class="small" data-music-use="' + track.id + '">Play for room</button>';
-    } else if (inRoom){
-      action = (roomTrack === track.id ? '<span class="badge">♪ Room pick</span>' : "") +
-        (own === track.id
-          ? '<span class="badge">♪ Your pick</span>'
-          : '<button type="button" class="small" data-music-use="' + track.id + '">Play for me</button>');
-    } else {
-      action = effective === track.id && musicPrefEnabled()
-        ? '<span class="badge">♪ Playing</span>'
-        : '<button type="button" class="small" data-music-use="' + track.id + '">Play</button>';
-    }
-    const previewing = music.previewId === track.id;
-    return '<div class="track-row' + (effective === track.id && musicPrefEnabled() ? " current" : "") + '">' +
-      '<span class="track-art-wrap"><img class="track-art" src="' + track.art + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
-      '<div class="track-main"><div class="track-title">' + escapeHTML(track.title) + "</div>" +
-      '<div class="track-sub">' + escapeHTML(track.by) + " · " + escapeHTML(track.mood) + "</div></div>" +
-      '<button type="button" class="small" data-music-preview="' + track.id + '">' + (previewing ? "⏸ Stop" : "▶ Preview") + "</button>" +
-      action + "</div>";
-  }).join("");
+  // Collapsible picker (v2.0.4): first three tracks, then "Show all
+  // music" — starting expanded when the effective pick is further
+  // down, so the playing track is never hidden.
+  if (music.listExpanded === null) music.listExpanded = musicPickerInitialExpanded(effective || own);
+  const rowFor = function(track){ return musicRowHTML(track, inRoom, roomTrack, own, effective); };
+  box.innerHTML =
+    MUSIC_TRACKS.slice(0, MUSIC_PICKER_FIRST).map(rowFor).join("") +
+    '<div class="track-more" id="gameTrackMore">' + MUSIC_TRACKS.slice(MUSIC_PICKER_FIRST).map(rowFor).join("") + "</div>" +
+    '<button type="button" class="track-more-btn" data-music-more="1">' + (music.listExpanded ? "Show less ▴" : "Show all music ▾") + "</button>";
+  const more = $("gameTrackMore");
+  if (more) more.style.maxHeight = music.listExpanded ? more.scrollHeight + "px" : "0px";
   const hint = $("musicHint");
   if (hint){
     if (!musicPrefEnabled()) hint.textContent = "Music is switched off in your Settings — turn it on there if you'd like background music.";
@@ -1031,6 +1170,15 @@ function musicPreview(id){
 function musicListClick(ev){
   const target = ev.target;
   if (!target || !target.closest) return;
+  const moreBtn = target.closest("[data-music-more]");
+  if (moreBtn){
+    // Animate the live element (no re-render) so the expansion glides.
+    music.listExpanded = !music.listExpanded;
+    const more = $("gameTrackMore");
+    if (more) more.style.maxHeight = music.listExpanded ? more.scrollHeight + "px" : "0px";
+    moreBtn.textContent = music.listExpanded ? "Show less ▴" : "Show all music ▾";
+    return;
+  }
   const prev = target.closest("[data-music-preview]");
   if (prev){ musicPreview(prev.getAttribute("data-music-preview")); return; }
   const use = target.closest("[data-music-use]");
