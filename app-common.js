@@ -800,7 +800,7 @@ function renderShell(){
     bar.innerHTML =
       '<a class="tb-mark' + (page === "home" ? " active" : "") + '" href="home.html">📖 <b>13 Pages</b></a>' +
       '<nav class="tb-links">' +
-        '<a class="tb-link" href="https://13pages.github.io/">📖 Read</a>' +
+        '<a class="tb-link" href="https://testinzon.github.io/13pages-test/">📖 Read</a>' +
         '<a class="tb-link' + (page === "game" ? " active" : "") + '" href="game.html">🎮 Reciting Game</a>' +
       "</nav>" +
       '<a class="tb-chip" href="settings.html">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></a>";
@@ -810,7 +810,7 @@ function renderShell(){
     tabs.className = "tabbar";
     tabs.innerHTML =
       '<a href="home.html" class="' + (page === "home" ? "active" : "") + '">🏠<span>Home</span></a>' +
-      '<a href="https://13pages.github.io/">📖<span>Read</span></a>' +
+      '<a href="https://testinzon.github.io/13pages-test/">📖<span>Read</span></a>' +
       '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
   }
 }

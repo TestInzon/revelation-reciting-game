@@ -14,6 +14,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 🔧 [2.0.1] — 2026-12-16 AEDT — Test hub's Read links point at the 13 Pages TEST copy
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Paul's decision on the voice call of 16 Dec 2026 (~04:06 AEDT): while the project is in test, every link to the 13 Pages reading goes to the **test copy** (https://testinzon.github.io/13pages-test/); when the project goes live, those links switch to the live 13 Pages site instead. Changed (3 links): the project bar's 📖 Read link and the bottom tab bar's Read link in `app-common.js`, and the homepage's 13 Pages tile in `home.html`. No other behaviour changes; `node --check` passes.
+
+---
+
 ## 🚀 [2.0.0] — 2026-12-16 AEDT — The 13 Pages project: sign-in-first multi-page site, homepage hub, lobby chat, background music, counters
 
 **Status: ✅ DEPLOYED & VERIFIED LIVE — 16 Dec 2026, 3:59 AM AEDT.** Commits `195f93a` (root files) and `0ff9d32` (music/) on `main`; Release **v2.0.0** published as Latest. Built from Paul's sign-off on the voice call of 16 Dec 2026 (~03:23 AEDT, "Yes, let's go ahead with this plan so far"), including all addenda Paul gave in the same call (3D carousel, Settings, verses-memorised counter, words-revealed counter + privacy toggle, "the 13 Pages project" framing, and the navigation research). **Live checks (16 Dec 2026 ~3:59 AM AEDT):** ✅ sign-in page serving with the project bar and bottom tab bar; ✅ full guest flow (name → carousel → home) landing on home.html with profile card, session verses counter and tiles; ✅ game lobby created (room P9B2E8) with a chat message sent and displayed; ✅ music picker lists all five tracks with previews — preview start/stop states and a "♪ PLAYING" state verified from the UI (the checking browser could not capture audio, so playback is UI-verified, not heard); ✅ settings page (music controls, ducking on, counters toggle on, guest account note correct); ✅ the 13 Pages test copy's project-bar Home/Reciting Game links now load the hub pages (no more 404s); ✅ mobile — the checking viewport was phone-width (540px) and the 3-item bottom tab bar showed on hub pages. Note: for guests the homepage counters line shows the session verses-memorised count only (words revealed is an account stat; signed-in profiles show both). **`database.rules.json` did NOT change** — see 📌 below. `firebase-config.js` and the three translation files are unchanged from v1.2.0.
