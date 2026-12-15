@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>13 Pages — Home</title>
+<title>13 Pages Project — Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <script>
 // ── Pre-paint boot data (v2.0.4, Paul's no-snapping rule) ──
@@ -30,17 +37,50 @@
   } catch(e){}
 })();
 </script>
+<script>
+// ── Pre-paint sidebar state (v2.1.0, Paul's no-snapping rule) ──
+// The remembered sidebar state (expanded / icons-only / hidden) is put
+// on <html> before first paint, so the layout — content margin
+// included — is final from the first frame and never snaps.
+(function(){
+  try {
+    var v = window.localStorage.getItem("rrgSidebar");
+    if (v !== "mini" && v !== "hidden") v = "expanded";
+    document.documentElement.classList.add("sb-" + v);
+  } catch(e){ document.documentElement.classList.add("sb-expanded"); }
+})();
+</script>
 </head>
 <body>
+<canvas id="projBg" aria-hidden="true"></canvas>
 <div id="topbar"></div>
+<div id="sidebar"></div>
 <header>
   <h1>📖 13 <span class="gold">Pages</span></h1>
-  <p class="tagline">The homepage of the 13 Pages project — your profile, your friends, and every part of the project in one place.</p>
+  <p class="tagline">The homepage of the 13 Pages Project — your profile, your friends, and every part of the Project in one place.</p>
 </header>
 
 <p class="note" id="homeLoading" style="text-align:center;">Loading your homepage…</p>
 
 <div id="homeMain" class="hidden">
+  <div class="panel" id="gamesPanel">
+    <h2>🧭 The 13 Pages Project</h2>
+    <div class="game-tiles">
+      <a class="game-tile" href="https://testinzon.github.io/13pages-test/">
+        <div class="tile-visual"><img src="assets/logo-icon.png" alt=""></div>
+        <div class="tile-title">13 Pages</div>
+        <div class="tile-sub">The main part of the Project: read Revelation and hide the words as you learn them.</div>
+        <div class="tile-cta"><span>📖 Open 13 Pages</span></div>
+      </a>
+      <a class="game-tile" href="game.html">
+        <div class="tile-visual"><img class="tile-avatar" src="avatars/lion.png" alt=""></div>
+        <div class="tile-title">Revelation Reciting Game</div>
+        <div class="tile-sub">Recite verses from memory — solo or in multiplayer matches with friends, up to 10 players.</div>
+        <div class="tile-cta"><span>🎮 Play</span></div>
+      </a>
+    </div>
+  </div>
+
   <div class="panel" id="profilePanel">
     <h2>👤 Your profile</h2>
     <div id="profileView">
@@ -125,21 +165,6 @@
     <p class="note hidden" id="friendsGuestNote">🔒 Sign in to keep a friends list — guests can't save friends yet. Your name and character still show up properly in every match.</p>
   </div>
 
-  <div class="panel" id="gamesPanel">
-    <h2>🧭 The 13 Pages project</h2>
-    <div class="game-tiles">
-      <a class="game-tile" href="https://testinzon.github.io/13pages-test/">
-        <div class="tile-emoji">📖</div>
-        <div class="tile-title">13 Pages — Read</div>
-        <div class="tile-sub">The main part of the project: read Revelation and hide the words as you learn them. (Opens the 13 Pages website.)</div>
-      </a>
-      <a class="game-tile" href="game.html">
-        <div class="tile-emoji">🎯</div>
-        <div class="tile-title">Revelation Reciting Game</div>
-        <div class="tile-sub">Recite verses from memory — solo or in multiplayer matches with friends, up to 10 players.</div>
-      </a>
-    </div>
-  </div>
 </div>
 <div id="tabbar"></div>
 

@@ -391,11 +391,29 @@ function createCarousel(container, options){
     while (off < -n / 2) off += n;
     return off;
   }
+  // Fan geometry per |offset| (v2.0.7). The old linear fan (58% / −42° /
+  // −110px / −0.16 per step) threw the ±2 cards clean off the stage: the
+  // translateZ sits inside the rotateY, so at |offset| 2 the −220px depth
+  // orbited the card a further ~219px sideways on top of its ±116% slide,
+  // landing it entirely outside the stage (clipped by overflow:hidden) —
+  // Paul: "the other two characters are way far off to the side". The fan
+  // is now tuned per offset and verified by projection: front card
+  // unchanged, ±1 much as before (a touch closer, 40° instead of 42°),
+  // ±2 tucked in behind the ±1 cards at a gentler 44° total, projecting
+  // ~58% of the front card's width with a ~30px tappable sliver showing,
+  // inside the stage at both desktop (460px) and mobile (340px) widths.
+  const FAN = [
+    { tx: 0,  rot: 0,  tz: 0,  sc: 1    },
+    { tx: 48, rot: 40, tz: 78, sc: 0.85 },
+    { tx: 73, rot: 44, tz: 81, sc: 0.74 }
+  ];
   function render(){
     cards.forEach(function(card, i){
       const off = offsetFor(i);
       const a = Math.abs(off);
-      card.style.transform = "translateX(" + (off * 58) + "%) rotateY(" + (off * -42) + "deg) translateZ(" + (-a * 110) + "px) scale(" + (1 - a * 0.16) + ")";
+      const f = FAN[a];
+      const sgn = off === 0 ? 0 : (off < 0 ? -1 : 1);
+      card.style.transform = "translateX(" + (sgn * f.tx) + "%) rotateY(" + (-sgn * f.rot) + "deg) translateZ(" + (-f.tz) + "px) scale(" + f.sc + ")";
       card.style.zIndex = String(10 - a);
       card.style.opacity = String(1 - a * 0.18);
       card.classList.toggle("front", off === 0);
@@ -997,15 +1015,23 @@ function rrgAddButtonHTML(record){
   return ' <button type="button" class="small" data-addfriend="' + escapeHTML(record.friendCode) + '">➕ Add friend</button>';
 }
 
-// ── Shared shell: slim top bar + mobile bottom tab bar ──
-// Hub-and-spoke with a thin shared shell (see research-nav.md): one Muse-
-// themed top bar on every page — project mark at left (click = Home), the
-// two part links with the current part as an active pill, and the player's
-// identity chip at far right (opens Settings). On mobile the part links
-// condense into a 3-item bottom tab bar (Home / Read / Play) on hub-level
-// pages. The Read link points at the live 13 Pages site and opens in the
-// SAME tab: it is a different origin, so sign-in cannot carry across —
-// continuity there is visual only, and nothing here fakes it.
+// ── Shared shell (v2.1.0): minimal top bar + collapsible left sidebar ──
+// Paul's bible.com-inspired rework (voice call, 16 Dec 2026): the top bar
+// is "abandoned almost completely" — just the logo at top left and the
+// account at top right — and navigation moves into a left sidebar that
+// "can be hidden and shown or like expanded and shown". The sidebar has
+// three remembered states (expanded / icons-only / hidden); the state is
+// applied to <html> by each page's pre-paint bootstrap, so the layout is
+// final from the first frame (no-snapping rule) and the content margin
+// glides when the state changes. On narrow screens the sidebar becomes
+// an overlay drawer opened from the top bar's menu button. The mobile
+// bottom tab bar (Home / Read / Play) is kept from the v2.0.0 shell.
+// The Read link points at the 13 Pages TEST copy while the Project is in
+// test (Paul's v2.0.1 ruling) and opens in the SAME tab: it is a different
+// origin, so sign-in cannot carry across — continuity there is visual
+// only, and nothing here fakes it.
+const READ_URL = "https://testinzon.github.io/13pages-test/";
+const SIDEBAR_KEY = "rrgSidebar";
 function rrgPageName(){
   const p = window.location.pathname || "";
   if (/game\.html$/.test(p)) return "game";
@@ -1013,31 +1039,227 @@ function rrgPageName(){
   if (/home\.html$/.test(p)) return "home";
   return "signin";
 }
+function rrgSidebarState(){
+  try {
+    const v = window.localStorage.getItem(SIDEBAR_KEY);
+    if (v === "mini" || v === "hidden" || v === "expanded") return v;
+  } catch(e){}
+  return "expanded";
+}
+function rrgSetSidebar(state){
+  const el = document.documentElement;
+  el.classList.remove("sb-expanded", "sb-mini", "sb-hidden");
+  el.classList.add("sb-" + state);
+  try { window.localStorage.setItem(SIDEBAR_KEY, state); } catch(e){}
+}
+function rrgToggleSidebar(){
+  // Narrow screens: the sidebar is a drawer — the top-bar button just
+  // opens/closes it; the remembered desktop state is left untouched.
+  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
+    document.body.classList.toggle("sb-drawer-open");
+    return;
+  }
+  rrgSetSidebar(rrgSidebarState() === "hidden" ? "expanded" : "hidden");
+}
 function renderShell(){
   const page = rrgPageName();
   // Before Firebase answers, paint the chip from the local cache so it
   // appears at its final size with the player's real name and character
-  // — no "Visitor" placeholder swelling into place (smooth-loading rule).
+  // — no placeholder swelling into place (smooth-loading rule).
   const idn = RRG.identity() || rrgCachedIdentity();
-  const chipName = idn ? (idn.name || (idn.guest ? "Guest" : "Player")) : "Visitor";
+  const hasId = !!(idn && (idn.name || idn.avatarId));
+  const chipName = idn ? (idn.name || (idn.guest ? "Guest" : "Player")) : "";
   const chipAv = idn ? idn.avatarId : "";
   const bar = $("topbar");
   if (bar){
     bar.className = "topbar";
     bar.innerHTML =
-      '<a class="tb-mark' + (page === "home" ? " active" : "") + '" href="home.html">📖 <b>13 Pages</b></a>' +
-      '<nav class="tb-links">' +
-        '<a class="tb-link" href="https://testinzon.github.io/13pages-test/">📖 Read</a>' +
-        '<a class="tb-link' + (page === "game" ? " active" : "") + '" href="game.html">🎮 Reciting Game</a>' +
-      "</nav>" +
-      '<a class="tb-chip" href="settings.html">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></a>";
+      '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar">☰</button>' +
+      '<a class="tb-mark" href="home.html"><img class="tb-logo" src="assets/logo-icon.png" alt="">' +
+      '<span class="tb-word">13 Pages <b>Project</b></span></a>' +
+      (hasId
+        ? '<a class="tb-chip" href="settings.html">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></a>"
+        : (page === "signin" ? "" : '<a class="tb-signin" href="index.html">Sign in</a>'));
+    const toggle = $("sbToggleBtn");
+    if (toggle) toggle.addEventListener("click", rrgToggleSidebar);
+  }
+  const sb = $("sidebar");
+  if (sb){
+    const item = function(href, icon, label, key){
+      return '<a class="sb-item' + (page === key ? " active" : "") + '" href="' + href + '">' +
+        '<span class="sb-icon">' + icon + '</span><span class="sb-label">' + label + "</span></a>";
+    };
+    sb.innerHTML =
+      '<div class="sb-backdrop" id="sbBackdrop"></div>' +
+      '<aside class="sidebar" aria-label="13 Pages Project">' +
+        '<div class="sb-head"><img class="sb-logo" src="assets/logo-icon.png" alt="">' +
+          '<span class="sb-name sb-label">13 Pages <b>Project</b></span>' +
+          '<button type="button" class="sb-mini-btn" id="sbMiniBtn" aria-label="Collapse or expand the sidebar">«</button></div>' +
+        '<nav class="sb-nav">' +
+          item("home.html", "🏠", "Home", "home") +
+          item(READ_URL, "📖", "13 Pages", "read") +
+          item("game.html", "🎮", "Revelation Reciting Game", "game") +
+          item("settings.html", "⚙️", "Settings", "settings") +
+        "</nav>" +
+        '<div class="sb-foot"><button type="button" class="sb-hide-btn" id="sbHideBtn">✕ <span class="sb-label">Hide sidebar</span></button></div>' +
+      "</aside>";
+    const mini = $("sbMiniBtn");
+    if (mini) mini.addEventListener("click", function(){
+      rrgSetSidebar(rrgSidebarState() === "mini" ? "expanded" : "mini");
+    });
+    const hide = $("sbHideBtn");
+    if (hide) hide.addEventListener("click", function(){
+      if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
+        document.body.classList.remove("sb-drawer-open");
+      } else {
+        rrgSetSidebar("hidden");
+      }
+    });
+    const bd = $("sbBackdrop");
+    if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); });
+    const navLinks = sb.querySelectorAll(".sb-item");
+    for (let i = 0; i < navLinks.length; i++){
+      navLinks[i].addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); });
+    }
   }
   const tabs = $("tabbar");
   if (tabs){
     tabs.className = "tabbar";
     tabs.innerHTML =
       '<a href="home.html" class="' + (page === "home" ? "active" : "") + '">🏠<span>Home</span></a>' +
-      '<a href="https://testinzon.github.io/13pages-test/">📖<span>Read</span></a>' +
+      '<a href="' + READ_URL + '">📖<span>Read</span></a>' +
       '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
+  }
+  initProjectBackground();
+}
+
+// ── 13 Pages Project background: animated halftone dot wave ──
+// The shared Project background pattern, first built for the reading
+// page (13pages-test v2.7.6) and adopted here for the hub pages in
+// v2.1.0: a fixed canvas behind everything paints a grid of pale
+// Muse-blue dots whose size and opacity undulate in a slow travelling
+// wave — the web equivalent of the After Effects CC Ball Action /
+// Trapcode Form look Paul likes — a whisper behind the page, never a
+// screensaver. Manners: density is capped, the loop pauses when the
+// tab is hidden, prefers-reduced-motion gets one still frame, and the
+// canvas is fixed with pointer-events:none, so it can never move or
+// block content. Runs once per page, however often renderShell fires.
+let rrgBgStarted = false;
+function initProjectBackground(){
+  if (rrgBgStarted) return;
+  const canvas = document.getElementById("projBg");
+  if (!canvas || typeof canvas.getContext !== "function") return;
+  let ctx;
+  try { ctx = canvas.getContext("2d"); } catch (e) { return; }
+  if (!ctx) return;
+  rrgBgStarted = true;
+
+  const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  let W = 0, H = 0, dots = [];
+  let raf = null, running = false, startT = 0, lastDraw = -100;
+
+  function reduced(){ return !!(mq && mq.matches); }
+  function isDark(){ return document.documentElement.getAttribute("data-theme") === "dark"; }
+
+  function build(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth || 0;
+    H = window.innerHeight || 0;
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* Spacing grows with viewport area so the dot count stays under ~4,200. */
+    const spacing = Math.max(24, Math.ceil(Math.sqrt((W * H) / 4200)));
+    dots = [];
+    const cx = W / 2;
+    for (let y = spacing / 2; y < H + spacing; y += spacing) {
+      for (let x = spacing / 2; x < W + spacing; x += spacing) {
+        /* Faintest behind the central content column, stronger to the edges. */
+        const edge = Math.min(1, Math.abs(x - cx) / (W * 0.40));
+        const s = 0.35 + 0.65 * Math.pow(edge, 1.5);
+        dots.push({ x: x, y: y, s: s });
+      }
+    }
+  }
+
+  function draw(t){
+    ctx.clearRect(0, 0, W, H);
+    const rgb = isDark() ? "76,154,255" : "0,100,209"; /* #4C9AFF dark / #0064D1 light */
+    ctx.fillStyle = "#000";
+    for (let i = 0; i < dots.length; i++) {
+      const d = dots[i];
+      /* Three slow sine fields combined — a travelling, breathing wave. */
+      const w = Math.sin(d.x * 0.011 + t * 0.00042)
+              + Math.sin(d.y * 0.013 - t * 0.00031)
+              + Math.sin((d.x + d.y) * 0.005 + t * 0.00021);
+      const n = (w + 3) / 6;                    /* 0..1 */
+      const a = (0.04 + n * 0.09) * d.s;        /* alpha ~0.04–0.13 before the column fade */
+      if (a <= 0.004) continue;
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")";
+      ctx.arc(d.x, d.y, 0.7 + n * 1.5, 0, 6.2831853);
+      ctx.fill();
+    }
+  }
+
+  function frame(now){
+    if (!running) return;
+    if (!startT) startT = now;
+    if (now - lastDraw >= 33) { draw(now - startT); lastDraw = now; } /* ~30 fps is plenty */
+    raf = window.requestAnimationFrame(frame);
+  }
+  function start(){
+    if (running || reduced()) return;
+    running = true;
+    raf = window.requestAnimationFrame(frame);
+  }
+  function stop(){
+    running = false;
+    if (raf !== null && window.cancelAnimationFrame) window.cancelAnimationFrame(raf);
+    raf = null;
+  }
+  function fadeIn(){
+    window.requestAnimationFrame(function(){ canvas.classList.add("proj-bg-on"); });
+  }
+  function still(){
+    stop();
+    draw(1400); /* one settled frame of the wave */
+    fadeIn();
+  }
+
+  let resizeTimer = null;
+  window.addEventListener("resize", function(){
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      build();
+      if (reduced()) draw(1400);
+    }, 150);
+  }, { passive: true });
+
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden) stop();
+    else if (!reduced()) start();
+  });
+
+  if (mq) {
+    const onMqChange = function(){ if (reduced()) still(); else start(); };
+    if (typeof mq.addEventListener === "function") mq.addEventListener("change", onMqChange);
+    else if (typeof mq.addListener === "function") mq.addListener(onMqChange);
+  }
+
+  /* Follow light/dark theme switches (a still frame must be repainted). */
+  if (window.MutationObserver) {
+    new MutationObserver(function(){
+      if (reduced()) draw(1400);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
+  build();
+  if (reduced()) {
+    still();
+  } else {
+    draw(0);
+    fadeIn();
+    start();
   }
 }

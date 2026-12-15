@@ -4,10 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Revelation Reciting Game — 13 Pages Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<script>
+// ── Pre-paint sidebar state (v2.1.0, Paul's no-snapping rule) ──
+// The remembered sidebar state (expanded / icons-only / hidden) is put
+// on <html> before first paint, so the layout — content margin
+// included — is final from the first frame and never snaps.
+(function(){
+  try {
+    var v = window.localStorage.getItem("rrgSidebar");
+    if (v !== "mini" && v !== "hidden") v = "expanded";
+    document.documentElement.classList.add("sb-" + v);
+  } catch(e){ document.documentElement.classList.add("sb-expanded"); }
+})();
+</script>
 </head>
 <body>
+<canvas id="projBg" aria-hidden="true"></canvas>
 <div id="topbar"></div>
+<div id="sidebar"></div>
 <div class="roundbar" id="roundbar"><span class="round-label" id="roundLabel">🎯 Round in progress</span><button type="button" class="round-exit" id="roundExitBtn" aria-label="Exit round">✕</button></div>
 <header>
   <h1>🎯 Revelation <span class="gold">Reciting Game</span></h1>
@@ -1133,7 +1155,7 @@ function musicRenderList(){
   const rowFor = function(track){ return musicRowHTML(track, inRoom, roomTrack, own, effective); };
   box.innerHTML =
     MUSIC_TRACKS.slice(0, MUSIC_PICKER_FIRST).map(rowFor).join("") +
-    '<div class="track-more" id="gameTrackMore">' + MUSIC_TRACKS.slice(MUSIC_PICKER_FIRST).map(rowFor).join("") + "</div>" +
+    '<div class="track-more' + (music.listExpanded ? "" : " is-collapsed") + '" id="gameTrackMore">' + MUSIC_TRACKS.slice(MUSIC_PICKER_FIRST).map(rowFor).join("") + "</div>" +
     '<button type="button" class="track-more-btn" data-music-more="1">' + (music.listExpanded ? "Show less ▴" : "Show all music ▾") + "</button>";
   const more = $("gameTrackMore");
   if (more) more.style.maxHeight = music.listExpanded ? more.scrollHeight + "px" : "0px";
@@ -1175,7 +1197,10 @@ function musicListClick(ev){
     // Animate the live element (no re-render) so the expansion glides.
     music.listExpanded = !music.listExpanded;
     const more = $("gameTrackMore");
-    if (more) more.style.maxHeight = music.listExpanded ? more.scrollHeight + "px" : "0px";
+    if (more){
+      more.style.maxHeight = music.listExpanded ? more.scrollHeight + "px" : "0px";
+      more.classList.toggle("is-collapsed", !music.listExpanded);
+    }
     moreBtn.textContent = music.listExpanded ? "Show less ▴" : "Show all music ▾";
     return;
   }

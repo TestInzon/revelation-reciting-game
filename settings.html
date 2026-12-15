@@ -4,13 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>13 Pages Project — Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<script>
+// ── Pre-paint sidebar state (v2.1.0, Paul's no-snapping rule) ──
+// The remembered sidebar state (expanded / icons-only / hidden) is put
+// on <html> before first paint, so the layout — content margin
+// included — is final from the first frame and never snaps.
+(function(){
+  try {
+    var v = window.localStorage.getItem("rrgSidebar");
+    if (v !== "mini" && v !== "hidden") v = "expanded";
+    document.documentElement.classList.add("sb-" + v);
+  } catch(e){ document.documentElement.classList.add("sb-expanded"); }
+})();
+</script>
 </head>
 <body class="narrow">
+<canvas id="projBg" aria-hidden="true"></canvas>
 <div id="topbar"></div>
+<div id="sidebar"></div>
 <header>
   <h1>⚙️ <span class="gold">Settings</span></h1>
-  <p class="tagline">Your music, your privacy, your account — for the whole 13 Pages project.</p>
+  <p class="tagline">Your music, your privacy, your account — for the whole 13 Pages Project.</p>
 </header>
 
 <div class="panel" id="musicSettingsPanel">
@@ -115,7 +137,7 @@ function renderTrackList(){
     (own === "" ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="">Use</button>') +
     "</div>";
   html += MUSIC_TRACKS.slice(0, MUSIC_PICKER_FIRST).map(function(track){ return settingsTrackRow(track, own); }).join("");
-  html += '<div class="track-more" id="setTrackMore">' +
+  html += '<div class="track-more' + (expanded ? "" : " is-collapsed") + '" id="setTrackMore">' +
     MUSIC_TRACKS.slice(MUSIC_PICKER_FIRST).map(function(track){ return settingsTrackRow(track, own); }).join("") + "</div>";
   html += '<button type="button" class="track-more-btn" data-more-toggle="1">' + (expanded ? "Show less ▴" : "Show all music ▾") + "</button>";
   $("setTrackList").innerHTML = html;
@@ -176,7 +198,10 @@ $("setTrackList").addEventListener("click", function(ev){
     // Animate the live element (no re-render) so the expansion glides.
     setState.tracksExpanded = !setState.tracksExpanded;
     const more = $("setTrackMore");
-    if (more) more.style.maxHeight = setState.tracksExpanded ? more.scrollHeight + "px" : "0px";
+    if (more){
+      more.style.maxHeight = setState.tracksExpanded ? more.scrollHeight + "px" : "0px";
+      more.classList.toggle("is-collapsed", !setState.tracksExpanded);
+    }
     moreBtn.textContent = setState.tracksExpanded ? "Show less ▴" : "Show all music ▾";
     return;
   }
