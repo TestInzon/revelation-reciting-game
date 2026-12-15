@@ -14,7 +14,82 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
-## [1.0.0] — 2026-12-12 01:27–01:28 AEDT — First live test deployment
+## 🚀 [1.1.0] — 2026-12-15 AEDT — Multiplayer matches, sign-in, saved stats, friends & profiles + GoatCounter (deployment pending)
+
+**Status: ⏳ BUILT LOCALLY — deployment pending.** The free Firebase project **revelation-reciting-game** (Spark plan, no billing) was created under Paul's test Google account (paulinzon2@gmail.com) on 15 Dec 2026, its Realtime Database was created, the real configuration was added to `firebase-config.js`, and the game also got its own GoatCounter site (code `revelation-reciting-game`). The upload to the test site and the live end-to-end checks happen after this build is finished; see the Deployment section at the end of this entry.
+
+### ✨ Added — multiplayer
+- **Two-to-ten player matches over the internet**, requested by **Paul on 15 Dec 2026 (voice call, AEDT)** so people on different computers, networks and in different countries can play together.
+- A player enters a display name, and the **host creates a match from the currently selected passage** — translation (NIV 2011, NIV 1984 or Korean), chapter and verse range — and receives a **six-character room code** using only unambiguous characters.
+- Up to **10 players total** can join with the code. An 11th player is rejected with a clear “room is full” message.
+- The lobby shows every player, the host, and each player's ready/finished state. The host can start once at least two players are present.
+- On start, every connected client loads the room's passage, hides the text and opens the existing recitation test panel. Players keep their own choice of the existing typing or speaking mode.
+- Grading reuses the existing `gradeRecitation` logic unchanged. After grading, each client submits its player's name, transcript, percentage, correct/misspelt/wrong/missed/total counts, duration and submission time to the room.
+- The match view updates live as players finish. When all active players in the room have submitted, a leaderboard is shown, sorted by **percentage descending, then correct words descending, then duration ascending**. A winner banner handles an exact tie.
+- The host receives a **Rematch** button for another round on the same passage; every player receives a **Leave room** button.
+- Firebase `onDisconnect` handling removes a player who closes the tab while in the lobby (and closes the unstarted room if the host's tab closes); during a round it marks that player offline instead of deleting a possible result.
+
+### ✨ Added — Firebase setup files
+- New **`firebase-config.js`**, kept separate from the game code, exports `window.FIREBASE_CONFIG`. It shipped with clearly marked placeholder values and was filled with the real project values on deployment (15 Dec 2026).
+- The page checks for those placeholders. While multiplayer is unconfigured, it displays a friendly “multiplayer isn't switched on yet” message, disables Create/Join, and **solo play continues to work exactly as before**.
+- New **`database.rules.json`** for the free Firebase Realtime Database (Spark plan) test deployment, covering rooms, user records, the friend-code index and presence.
+- ⚠️ **Test-only security:** room data is open to anyone who knows the room code (read and write), so guest play needs no account. Profiles and stats are readable by anyone in this test build but **writable only by their owner**; the one deliberate exception is the friends list, where a signed-in player may write only the entry keyed by their own uid in someone else's list — that is what makes one-tap mutual friending work without letting anyone forge or edit another entry. Friend codes can be claimed by any signed-in player, and presence records are writable only by their owner. **Emails are never stored in the database.** This posture is acceptable only for this friendly test deployment; it is **not** production security and must be reviewed before any wider or public competitive use.
+
+### ✨ Added — visitor analytics hook
+- **GoatCounter hook added** at Paul's request for visitor analysis. GoatCounter was chosen as the free, privacy-friendly option — no cookies and no personal-data tracking.
+- `firebase-config.js` also carries `window.GOATCOUNTER_CODE`. With no code set, the page loads **no analytics at all** and behaves exactly as before.
+- ✅ Site created and code set: Paul added this game as a **second, separate site** in his existing GoatCounter account on 15 Dec 2026 — code **`revelation-reciting-game`**, dashboard https://revelation-reciting-game.goatcounter.com/ — and the code is in `firebase-config.js`, so counting starts when v1.1.0 goes live. The live 13 Pages GoatCounter code is deliberately **not** reused, so this game's statistics cannot pollute the 13 Pages dashboard.
+
+### ✨ Added — email-link sign-in
+- **Passwordless email-link sign-in** (Firebase Authentication), asked for by **Paul on 15 Dec 2026** and folded into v1.1.0 before the first multiplayer deployment, at his decision — the version stays **1.1.0**.
+- A player enters their email and receives a sign-in link (`sendSignInLinkToEmail`, returning to the current page, `handleCodeInApp: true`). The email is remembered in the browser so the returning tap completes sign-in without re-typing; opening the link on a different device prompts for the email to confirm. Clear status messages cover sent / completed / failed.
+- Signed-in players see their email, set up a **username and emoji avatar** (see the profiles section below — the username is their default multiplayer name), and can sign out.
+- **Guests lose nothing:** solo play and guest multiplayer work exactly as before without an account. If Firebase Auth fails to load or the player is offline, the account panel simply shows "Accounts are unavailable right now" and the rest of the game is unaffected.
+
+### ✨ Added — saved stats
+- Signed-in players have their results saved at `/users/{uid}/stats` after **every graded recitation** — solo tests and multiplayer submissions share one recording path.
+- Saved: games played, wins, best %, total % (for the average), total words correct/total, last played, and a history of the most recent **10 results** (score, correct/total, solo or multiplayer, passage, date).
+- A multiplayer **win** is counted when the final standings put the player first — **a tie for first counts as a win**, matching the leaderboard's tie banner — and is added when the match finishes, separately from the per-game record written at submission time.
+- A "📊 My stats" view in the account panel shows games, wins, best %, average % and the recent-results list. Stats writes never block or break results: a failed write is swallowed so the leaderboard still renders.
+
+### ✨ Added — friends
+- Every signed-in player gets a **six-character friend code** (same unambiguous character set as room codes), stored in their profile and indexed at `/friendCodes/{code}`; collisions are retried with a fresh code.
+- **Add friend by code:** entering someone's code adds **each player to the other's friend list** in one action. Signed-in players also get an **➕ Add friend** button next to other players in the match lobby and on the results leaderboard (room records publish the player's friend code — never their email).
+- The friends list shows each friend's display name, headline stats (best %, games played) and a 🟢/⚪ **online indicator** driven by `/presence/{uid}` (set on sign-in, updated automatically on disconnect).
+- A **📋 Copy invite** button appears for signed-in players in a room and copies the room code plus the game link to the clipboard.
+
+### ✨ Added — remove friends
+- Every entry in the friends list now has a **🗑️ Remove** button (asked for by **Paul on 15 Dec 2026**). Tapping it asks for a quick in-page confirmation ("Remove X? Confirm / Cancel") — no browser pop-up.
+- Removal is **mutual**: both players disappear from each other's friend lists in one update. The database rules already allowed exactly this write (each player may clear the entry keyed by their own uid in the other list), so **no rules change was needed**.
+- If the two players meet in a room again afterwards, the ➕ Add friend button is available again as normal.
+
+### ✨ Added — usernames, emoji avatars & profile setup
+- Asked for by **Paul on 15 Dec 2026** and folded into v1.1.0 before deployment, like the sign-in work: players get a proper profile — an editable **username**, an **emoji avatar**, and a short **sign-up setup step**.
+- **Username** (stored at `/users/{uid}/profile/username`): 2–20 characters; letters, numbers, spaces, underscore and hyphen only. It replaces the old display name everywhere — multiplayer name default, room player records, submissions, leaderboard, friends list and stats views. Profiles from the earlier build migrate automatically: an existing display name counts as the username until the player picks a new one. Usernames do not have to be unique — the friend code remains each player's unique ID.
+- **Profanity filter:** a username is rejected with a friendly "That name isn't allowed — please choose another" (never naming the matched word) if it contains a blocked term. Before checking, the name is normalised — lowercased, spaces/punctuation stripped, repeated letters collapsed, common leetspeak mapped back (0→o, 1→i, 3→e, 4→a, 5→s, 7→t, @→a, $→s) — so plain, leetspeak, spaced-out and repeated-letter spellings are all caught. The same filter guards the multiplayer guest name field. The blocklist is a clearly-commented array in the code that Paul can extend. ⚠️ **Honest limitation:** the filter runs in the browser only, so it is a basic guard, not bulletproof; and substring matching has known false positives (e.g. "Dickson" contains a blocked term, while very short ambiguous words like "ass" in "Cassandra" and "hell" in "Michelle" were deliberately left off the list so those innocent names pass).
+- **Emoji avatar** (stored at `/users/{uid}/profile/avatarEmoji`): a picker of 28 preset friendly emojis (animals, nature, faith-friendly symbols). The avatar is shown next to the username everywhere a player appears: account panel, match lobby, leaderboard, friends list and room submissions. **Default avatar: 🙂** (slightly smiling face — Paul's corrected choice, 15 Dec 2026); 🕊️ remains in the picker.
+- **Sign-up setup step:** the first time a signed-in player without a valid username opens their account, a clearly-marked **"✨ Finish setting up your profile"** panel asks for a username (with the rules and filter above) and an avatar, and saves both. Afterwards the normal profile view shows avatar, username and friend code, and both username and avatar can still be edited there. The setup panel is a prominent prompt, not a wall — solo play and guest multiplayer are never blocked by it.
+
+### 📌 Decisions and version control
+- 📌 **Standard rule adopted (Paul, 12 Dec 2026):** every change and commit gets version controlling in the same commit, with clear formatting and emojis to prioritise visibility (🚀 deployment · ✨ added · 🔧 changed · 🐛 fixed · ⚠️ known issues · 📌 decisions). That earlier “Unreleased” note has been folded into this v1.1.0 entry, as planned.
+- Multiplayer is a new feature on the game's own version line, so **v1.0.0 → v1.1.0**.
+- 📌 **Sign-in before deployment (Paul, 15 Dec 2026):** Paul chose to add email-link sign-in, saved stats and friends **before** the v1.1.0 upload rather than as a later v1.2.0, so all of it ships together in v1.1.0.
+- 📌 **Profiles before deployment (Paul, 15 Dec 2026):** Paul then also asked for editable usernames with a profanity filter, an emoji avatar as part of the sign-up process, and the option to delete friends — likewise folded into v1.1.0 before deployment. Default avatar 🙂 (his corrected choice after first suggesting a smiley).
+
+### 🚀 Deployment — prepared 15 Dec 2026 AEDT, upload pending (test site)
+- **Firebase:** project `revelation-reciting-game` (project number 637839792133), **Spark (free) plan**, Google Analytics off, no billing added. Realtime Database `revelation-reciting-game-default-rtdb` (us-central1). Web app "Revelation Reciting Game" registered; its values are in `firebase-config.js`.
+- ⚠️ **Rules must be re-published at deployment:** the rules currently live in the console are the earlier rooms-only version. The updated `database.rules.json` in this build (rooms + users + friendCodes + presence) must be published to the console as part of the deployment, or the sign-in, stats and friends features will be refused by the old rules. Email-link sign-in must also be enabled in Firebase Authentication and `testinzon.github.io` added to the authorised domains.
+- **GoatCounter:** second site `revelation-reciting-game` added to Paul's existing account and verified; its code is set in `firebase-config.js`. The `13pages` site was not changed.
+- **Files to be uploaded to `TestInzon/revelation-reciting-game` (`main`) by browser upload** (the GitHub connector cannot write to TestInzon repos — see v1.0.0 notes), planned commit message **"v1.1.0 — Multiplayer matches (Firebase) + GoatCounter"**:
+  - `index.html` — 83,708 bytes — SHA-256 `900e6f2352f269240b26cfcd4b8199736763ed8c39df7e4ad1ce23b9364b9a6e`
+  - `firebase-config.js` — 1,407 bytes — SHA-256 `0668168d39e179e0687376680b4e5db4e16c2275ec956dd481804bc5cbd1a55f`
+  - `database.rules.json` — 360 bytes — SHA-256 `d14052f506a98bbe0372f9da38d49bb29a6b67eb0411cdd930f7a313232e74fc`
+  - The three translation files are unchanged from v1.0.0 (checksums match the v1.0.0 entry below).
+- **Live checks after deployment (⏳ pending):** once uploaded, the test site must be checked live — multiplayer switched on, a real two-player match (create room → join with code → start → both submit → leaderboard), an email-link sign-in round trip, and stats/friends saving — before v1.1.0 is described as live.
+
+---
+
+## 🚀 [1.0.0] — 2026-12-12 01:27–01:28 AEDT — First live test deployment
 
 First version published on GitHub Pages, on the separate TestInzon test account, so nothing on the live sites was touched.
 

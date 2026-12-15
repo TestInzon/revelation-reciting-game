@@ -25,8 +25,20 @@
   .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
   .field{ display:flex; flex-direction:column; gap:4px; }
   .field label{ font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-light); }
-  select, textarea{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
+  select, textarea, input[type="text"], input[type="email"]{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
     border:1px solid var(--rule); border-radius:6px; padding:8px 10px; }
+  button.small{ padding:3px 12px; font-size:.8rem; margin-left:8px; }
+  .acct-stats{ font-size:1rem; color:var(--ink-mid); margin-top:6px; }
+  .acct-stats span{ display:inline-block; margin-right:14px; }
+  .friend-code{ font-family:'Cinzel', serif; font-weight:700; letter-spacing:.14em; color:var(--gold); }
+  .setup-box{ border:1.5px dashed var(--gold); border-radius:8px; padding:12px 14px; margin-top:12px; background:#fffdf4; }
+  .setup-box h2{ margin-bottom:6px; }
+  .field-error{ color:var(--red); font-size:.92rem; min-height:1.15em; margin-top:4px; }
+  .avatar-grid{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+  .avatar-pick{ font-size:1.3rem; line-height:1.15; padding:4px 8px; border-radius:10px; border:1.5px solid var(--rule); background:#fff; }
+  .avatar-pick:hover{ background:#fdf6e0; color:inherit; }
+  .avatar-pick.selected{ border-color:var(--gold); background:#fdf6e0; box-shadow:0 0 0 2px var(--gold-light); }
+  .profile-head{ font-size:1.35rem; margin-top:10px; }
   textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.55; }
   button{ font-family:'Cinzel', serif; font-size:.95rem; letter-spacing:.03em; cursor:pointer;
     background:transparent; color:var(--gold); border:1.5px solid var(--gold); border-radius:999px;
@@ -60,6 +72,15 @@
     padding:10px 14px; font-size:.95rem; line-height:1.6; margin-bottom:12px; color:var(--ink-mid); }
   .recording{ color:var(--red); font-weight:600; }
   .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .room-code{ font-family:'Cinzel', serif; font-size:2rem; font-weight:700; letter-spacing:.18em; color:var(--gold); }
+  .mp-list{ list-style:none; margin-top:8px; }
+  .mp-list li{ padding:7px 0; border-bottom:1px solid var(--parchment-dark); }
+  .mp-list li:last-child{ border-bottom:none; }
+  .winner-banner{ font-family:'Cinzel', serif; font-size:1.25rem; font-weight:700; color:var(--ink-mid); background:#fdf6e0; border:1px solid var(--gold); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .leaderboard{ width:100%; border-collapse:collapse; font-size:.98rem; }
+  .leaderboard th, .leaderboard td{ padding:7px 6px; border-bottom:1px solid var(--parchment-dark); text-align:left; vertical-align:top; }
+  .leaderboard th{ font-family:'Cinzel', serif; font-size:.82rem; letter-spacing:.04em; color:var(--ink-mid); }
+  #mpRoomCodeInput{ text-transform:uppercase; letter-spacing:.12em; }
 </style>
 </head>
 <body>
@@ -83,6 +104,110 @@
     <div class="field"><label for="toSel">To verse</label><select id="toSel"></select></div>
   </div>
   <p class="note" id="passageMeta"></p>
+</div>
+
+<div class="panel" id="multiplayerPanel">
+  <h2>👥 Multiplayer · 2–10 players</h2>
+  <div class="row">
+    <div class="field"><label for="mpNameInput">Your display name</label>
+      <input type="text" id="mpNameInput" maxlength="24" placeholder="e.g. Paul" autocomplete="name"></div>
+  </div>
+  <div class="btn-row">
+    <button id="mpCreateBtn" class="primary">🏠 Create a match</button>
+  </div>
+  <div class="row" style="margin-top:14px;">
+    <div class="field"><label for="mpRoomCodeInput">Room code</label>
+      <input type="text" id="mpRoomCodeInput" maxlength="6" placeholder="ABC234" autocomplete="off"></div>
+    <div class="field"><button id="mpJoinBtn">🔑 Join with code</button></div>
+  </div>
+  <p class="note" id="mpStatus">Checking multiplayer…</p>
+  <p class="note">The host creates a match from the verses selected above. Friends can join from another computer, network or country with the six-character code. Solo play always remains available.</p>
+</div>
+
+<div class="panel" id="accountPanel">
+  <h2>👤 Your account · saved stats &amp; friends</h2>
+  <p class="note hidden" id="acctUnavailable">Accounts are unavailable right now — solo play and guest multiplayer still work exactly as normal.</p>
+  <div id="acctMain">
+    <div id="acctSignedOut">
+      <p class="note" style="font-style:normal;">Sign in with your email to save your stats and keep a friends list. No password — we email you a sign-in link. Playing as a guest still works for everything else.</p>
+      <div class="row" style="margin-top:10px;">
+        <div class="field"><label for="acctEmailInput">Email</label>
+          <input type="email" id="acctEmailInput" placeholder="you@example.com" autocomplete="email"></div>
+        <div class="field"><button id="acctSendLinkBtn" class="primary">📧 Email me a sign-in link</button></div>
+      </div>
+    </div>
+    <div id="acctSignedIn" class="hidden">
+      <p>Signed in as <b id="acctEmailText"></b></p>
+      <div id="acctSetupPanel" class="setup-box hidden">
+        <h2>✨ Finish setting up your profile</h2>
+        <p class="note" style="font-style:normal;">Choose the username and picture other players will see. You can change them any time later.</p>
+        <div class="row" style="margin-top:10px;">
+          <div class="field"><label for="acctSetupNameInput">Username</label>
+            <input type="text" id="acctSetupNameInput" maxlength="20" placeholder="e.g. PaulInzon"></div>
+        </div>
+        <p class="field-error" id="acctSetupNameError"></p>
+        <div class="field"><label>Pick your picture</label>
+          <div class="avatar-grid" id="acctSetupAvatars"></div>
+        </div>
+        <div class="btn-row"><button id="acctSetupSaveBtn" class="primary">💾 Save my profile</button></div>
+      </div>
+      <div id="acctProfileView" class="hidden">
+        <p class="profile-head"><span id="acctAvatarBig">🙂</span> <b id="acctUsernameText"></b></p>
+        <div class="row" style="margin-top:10px;">
+          <div class="field"><label for="acctNameInput">Username</label>
+            <input type="text" id="acctNameInput" maxlength="20" placeholder="e.g. PaulInzon"></div>
+          <div class="field"><button id="acctSaveNameBtn">💾 Save username</button></div>
+        </div>
+        <p class="field-error" id="acctNameError"></p>
+        <div class="field"><label>Your picture</label>
+          <div class="avatar-grid" id="acctAvatars"></div>
+        </div>
+        <div class="btn-row"><button id="acctSaveAvatarBtn">💾 Save picture</button></div>
+        <p style="margin-top:10px;">Your friend code: <span class="friend-code" id="acctFriendCode">------</span>
+          <span class="note">— friends add you with this code. Your email is never shown to other players.</span></p>
+      </div>
+      <h2 style="margin-top:16px;">📊 My stats</h2>
+      <div class="acct-stats" id="acctStatsBox">No games recorded yet.</div>
+      <div id="acctHistoryBox"></div>
+      <h2 style="margin-top:16px;">👥 Friends</h2>
+      <div class="row">
+        <div class="field"><label for="acctFriendCodeInput">Friend code</label>
+          <input type="text" id="acctFriendCodeInput" maxlength="6" placeholder="ABC234" autocomplete="off" style="text-transform:uppercase; letter-spacing:.12em;"></div>
+        <div class="field"><button id="acctAddFriendBtn">➕ Add friend</button></div>
+      </div>
+      <ul class="mp-list" id="acctFriendsList"></ul>
+      <div class="btn-row"><button id="acctSignOutBtn">🚪 Sign out</button></div>
+    </div>
+    <p class="note" id="acctStatus"></p>
+  </div>
+</div>
+
+<div class="panel hidden" id="lobbyPanel">
+  <h2 id="mpLobbyTitle">👥 Match lobby</h2>
+  <p>Room code</p>
+  <div class="room-code" id="roomCodeBig">------</div>
+  <p class="note" id="roomPassage"></p>
+  <ul class="mp-list" id="mpPlayerList"></ul>
+  <p class="note" id="mpGameStatus"></p>
+  <div class="btn-row">
+    <button id="mpReadyBtn">Mark me ready</button>
+    <button id="mpStartBtn" class="primary hidden">▶️ Start match</button>
+    <button id="mpInviteBtn" class="hidden">📋 Copy invite</button>
+    <button id="mpLeaveBtn">🚪 Leave room</button>
+  </div>
+</div>
+
+<div class="panel hidden" id="leaderboardPanel">
+  <h2>🏁 Leaderboard</h2>
+  <div class="winner-banner" id="winnerBanner"></div>
+  <table class="leaderboard">
+    <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Correct</th><th>Details</th><th>Time</th></tr></thead>
+    <tbody id="leaderboardBody"></tbody>
+  </table>
+  <div class="btn-row">
+    <button id="mpRematchBtn" class="primary hidden">🔁 Rematch — same verses</button>
+    <button id="mpLeaveBtn2">🚪 Leave room</button>
+  </div>
 </div>
 
 <div class="panel" id="studyPanel">
@@ -140,6 +265,10 @@
 <script src="translations-niv2011.js"></script>
 <script src="translations-niv1984.js"></script>
 <script src="translations-korean.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script>
 "use strict";
 const TRANSLATIONS = window.__TRANS_PARTS;
@@ -217,6 +346,1053 @@ function gradeRecitation(targetTokens, saidTokens, mode){
   return { marks: marks, extras: extras, correct: correct, misspelt: misspelt, wrong: wrong, missed: missed, total: total, pct: pct };
 }
 //__PURE_END__
+
+// ── Multiplayer (Firebase Realtime Database, free Spark plan) ──
+// Solo play never depends on this section. If firebase-config.js still has
+// placeholder values, multiplayer stays off and shows a friendly notice.
+const MP_MAX_PLAYERS = 10;
+const MP_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+let mpState = {
+  enabled: false, db: null, roomRef: null, roomCode: "", playerId: "",
+  playerName: "", isHost: false, active: false, room: null, submitted: false,
+  playingRound: null, lobbyRound: null, appliedPassageKey: "",
+  roundStartedAt: 0, finishRequestedRound: null, leaving: false
+};
+function isFirebaseConfigured(cfg){
+  if (!cfg) return false;
+  const required = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"];
+  return required.every(function(key){
+    const value = cfg[key];
+    return typeof value === "string" && value.trim().length > 0 &&
+      value.indexOf("YOUR_") === -1 && value.indexOf("example") === -1;
+  }) && /^https:\/\//.test(cfg.databaseURL);
+}
+function initAnalytics(){
+  const code = typeof window.GOATCOUNTER_CODE === "string" ? window.GOATCOUNTER_CODE.trim() : "";
+  // Empty means no analytics script is requested at all. A code is only the
+  // subdomain label for this game's own, separate GoatCounter site.
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(code)) return;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://gc.zgo.at/count.js";
+  script.setAttribute("data-goatcounter", "https://" + code + ".goatcounter.com/count");
+  document.head.appendChild(script);
+}
+function mpMakeId(prefix){
+  return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+}
+function makeRoomCode(){
+  let code = "";
+  const values = new Uint32Array(6);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(values);
+  for (let i = 0; i < 6; i++){
+    const n = window.crypto && window.crypto.getRandomValues ? values[i] : Math.floor(Math.random() * 4294967296);
+    code += MP_CODE_CHARS[n % MP_CODE_CHARS.length];
+  }
+  return code;
+}
+function mpSortSubmissions(submissions){
+  return Object.keys(submissions || {}).map(function(playerId){
+    const entry = Object.assign({}, submissions[playerId]);
+    entry.playerId = playerId;
+    return entry;
+  }).sort(function(a, b){
+    if (b.pct !== a.pct) return b.pct - a.pct;
+    if (b.correct !== a.correct) return b.correct - a.correct;
+    return (a.durationMs || 0) - (b.durationMs || 0);
+  });
+}
+function mpFormatDuration(ms){
+  const totalSeconds = Math.max(0, Math.round((ms || 0) / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes + ":" + String(seconds).padStart(2, "0");
+}
+function mpSetStatus(message){ const el = $("mpStatus"); if (el) el.textContent = message || ""; }
+function mpSetGameStatus(message){ const el = $("mpGameStatus"); if (el) el.textContent = message || ""; }
+function mpCleanName(){
+  const name = $("mpNameInput").value.trim().replace(/\s+/g, " ").slice(0, 24);
+  if (!name) $("mpNameInput").focus();
+  return name;
+}
+function mpSetPassageLocked(locked){
+  ["versionSel", "chapterSel", "fromSel", "toSel"].forEach(function(id){ $(id).disabled = locked; });
+}
+function mpApplyPassage(passage){
+  if (!passage) return;
+  const key = [passage.ver, passage.chapter, passage.from, passage.to].join("|");
+  if (mpState.appliedPassageKey === key) return;
+  mpState.appliedPassageKey = key;
+  $("versionSel").value = passage.ver;
+  buildSelectors();
+  $("chapterSel").value = String(passage.chapter);
+  buildVerseSelectors();
+  $("fromSel").value = String(passage.from);
+  $("toSel").value = String(passage.to);
+  renderStudy();
+}
+function mpPlayerEntries(room){
+  const players = room && room.players ? room.players : {};
+  return Object.keys(players).map(function(id){
+    return Object.assign({ playerId: id }, players[id]);
+  }).sort(function(a, b){
+    if (!!b.isHost !== !!a.isHost) return b.isHost ? 1 : -1;
+    if ((a.joinedAt || 0) !== (b.joinedAt || 0)) return (a.joinedAt || 0) - (b.joinedAt || 0);
+    return String(a.name || "").localeCompare(String(b.name || ""));
+  });
+}
+function mpAllSubmitted(room){
+  const players = room && room.players ? room.players : {};
+  const submissions = room && room.submissions ? room.submissions : {};
+  const relevantIds = Object.keys(players).filter(function(id){
+    return players[id].online !== false || !!submissions[id];
+  });
+  return relevantIds.length > 0 && relevantIds.every(function(id){ return !!submissions[id]; });
+}
+function mpRenderLeaderboard(room){
+  const entries = mpSortSubmissions(room.submissions || {});
+  if (!entries.length) return;
+  const top = entries[0];
+  const tied = entries.filter(function(entry){
+    return entry.pct === top.pct && entry.correct === top.correct &&
+      (entry.durationMs || 0) === (top.durationMs || 0);
+  });
+  if (tied.length > 1){
+    $("winnerBanner").textContent = "🤝 It's a tie! " + tied.map(function(e){ return e.name || "Player"; }).join(" and ") + " — " + top.pct + "%";
+  } else {
+    $("winnerBanner").textContent = "🏆 Winner: " + (top.avatarEmoji || DEFAULT_AVATAR) + " " + (top.name || "Player") + " — " + top.pct + "%";
+  }
+  $("leaderboardBody").innerHTML = entries.map(function(entry, index){
+    const details = [];
+    if (entry.misspelt) details.push(entry.misspelt + " misspelt");
+    if (entry.wrong) details.push(entry.wrong + " wrong");
+    if (entry.missed) details.push(entry.missed + " missed");
+    if (!details.length) details.push("No mistakes");
+    return "<tr><td>" + (index + 1) + "</td><td>" + escapeHTML(entry.avatarEmoji || DEFAULT_AVATAR) + " <b>" + escapeHTML(entry.name || "Player") + "</b>" + acctAddButtonHTML(entry) + "</td>" +
+      "<td><b>" + entry.pct + "%</b></td><td>" + entry.correct + " / " + entry.total + "</td>" +
+      "<td>" + escapeHTML(details.join(" · ")) + "</td><td>" + mpFormatDuration(entry.durationMs) + "</td></tr>";
+  }).join("");
+  $("mpRematchBtn").classList.toggle("hidden", !mpState.isHost);
+  $("leaderboardPanel").classList.remove("hidden");
+}
+function mpRegisterDisconnect(){
+  if (!mpState.roomRef || !mpState.playerId) return;
+  const playerRef = mpState.roomRef.child("players/" + mpState.playerId);
+  try {
+    playerRef.onDisconnect().cancel();
+    if (mpState.room && mpState.room.status === "playing"){
+      playerRef.onDisconnect().update({ online: false });
+    } else if (mpState.isHost){
+      // A host tab closing in the lobby closes the unstarted room cleanly.
+      mpState.roomRef.onDisconnect().remove();
+    } else {
+      playerRef.onDisconnect().remove();
+    }
+  } catch(e){}
+}
+function mpRenderRoom(room){
+  mpState.room = room;
+  const players = mpPlayerEntries(room);
+  const own = (room.players || {})[mpState.playerId] || {};
+  mpState.isHost = room.hostId === mpState.playerId;
+  $("lobbyPanel").classList.remove("hidden");
+  $("roomCodeBig").textContent = mpState.roomCode;
+  $("roomPassage").textContent = "Passage: " + (room.passage && room.passage.label ? room.passage.label : "") +
+    " · Round " + (room.round || 1) + " · " + players.length + " / " + MP_MAX_PLAYERS + " players";
+  $("mpLobbyTitle").textContent = room.status === "playing" ? "🎮 Match in progress" :
+    room.status === "finished" ? "🏁 Match finished" : "👥 Match lobby";
+  $("mpPlayerList").innerHTML = players.map(function(player){
+    let state;
+    if (room.submissions && room.submissions[player.playerId]) state = "🏁 Finished";
+    else if (room.status === "playing") state = "🎮 Reciting";
+    else state = player.ready ? "✅ Ready" : "⏳ Not ready";
+    if (player.online === false) state += " · offline";
+    return "<li>" + escapeHTML(player.avatarEmoji || DEFAULT_AVATAR) + " <b>" + escapeHTML(player.name || "Player") + "</b>" +
+      (player.isHost ? " 👑 Host" : "") + " — " + state + acctAddButtonHTML(player) + "</li>";
+  }).join("");
+  $("mpReadyBtn").textContent = own.ready ? "✅ Ready — tap to undo" : "Mark me ready";
+  $("mpStartBtn").classList.toggle("hidden", !mpState.isHost || room.status !== "lobby");
+  $("mpStartBtn").disabled = !(mpState.isHost && players.length >= 2 && room.status === "lobby");
+
+  if (room.status === "lobby"){
+    if (mpState.lobbyRound !== (room.round || 1)){
+      mpState.lobbyRound = room.round || 1;
+      mpState.playingRound = null;
+      mpState.finishRequestedRound = null;
+      mpState.submitted = false;
+      mpApplyPassage(room.passage);
+      $("studyPanel").classList.remove("hidden");
+      $("testPanel").classList.add("hidden");
+      $("resultPanel").classList.add("hidden");
+      $("leaderboardPanel").classList.add("hidden");
+      mpSetGameStatus(players.length >= 2 ? "Share the code, mark yourselves ready, and the host can start." : "Waiting for at least one more player to join…");
+    }
+    mpRegisterDisconnect();
+    return;
+  }
+
+  if (room.status === "playing"){
+    if (mpState.playingRound !== (room.round || 1)){
+      mpState.playingRound = room.round || 1;
+      mpState.lobbyRound = null;
+      mpState.finishRequestedRound = null;
+      mpState.submitted = !!((room.submissions || {})[mpState.playerId]);
+      mpState.roundStartedAt = typeof room.startedAt === "number" ? room.startedAt : Date.now();
+      mpApplyPassage(room.passage);
+      if (!mpState.submitted){
+        $("typeInput").value = "";
+        finalTranscript = ""; interimTranscript = ""; wantListening = false;
+        if (recognising && recognition) recognition.stop();
+        $("liveTranscript").textContent = "Your words will appear here as you speak…";
+      }
+      $("studyPanel").classList.add("hidden");
+      $("resultPanel").classList.add("hidden");
+      $("leaderboardPanel").classList.add("hidden");
+      $("testPanel").classList.remove("hidden");
+      $("testPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      mpSetGameStatus("Recite the passage in typing or speaking mode, then tap Grade me to submit your result.");
+    }
+    mpRegisterDisconnect();
+    if (mpAllSubmitted(room)){
+      mpRenderLeaderboard(room);
+      acctMaybeRecordWin(room);
+      mpSetGameStatus("Everyone has finished — here are the results.");
+      if (mpState.isHost && mpState.finishRequestedRound !== (room.round || 1)){
+        mpState.finishRequestedRound = room.round || 1;
+        mpState.roomRef.update({ status: "finished" }).catch(function(){});
+      }
+    } else if (mpState.submitted){
+      mpSetGameStatus("✅ Your result is in. Waiting for the other players to finish…");
+    }
+    return;
+  }
+
+  if (room.status === "finished"){
+    $("testPanel").classList.add("hidden");
+    mpRenderLeaderboard(room);
+    acctMaybeRecordWin(room);
+    mpSetGameStatus("Match finished. The host can start a rematch with the same verses.");
+  }
+}
+function mpResetLocal(message){
+  if (mpState.roomRef){
+    try { mpState.roomRef.off("value", mpOnRoomValue); } catch(e){}
+  }
+  mpState.roomRef = null; mpState.roomCode = ""; mpState.playerId = "";
+  mpState.isHost = false; mpState.active = false; mpState.room = null;
+  mpState.submitted = false; mpState.playingRound = null; mpState.lobbyRound = null;
+  mpState.appliedPassageKey = ""; mpState.roundStartedAt = 0;
+  mpState.finishRequestedRound = null; mpState.leaving = false;
+  mpSetPassageLocked(false);
+  acctRefreshInvite();
+  $("lobbyPanel").classList.add("hidden");
+  $("leaderboardPanel").classList.add("hidden");
+  $("multiplayerPanel").classList.remove("hidden");
+  renderStudy();
+  if (message) mpSetStatus(message);
+}
+function mpOnRoomValue(snapshot){
+  if (!snapshot.exists()){
+    if (!mpState.leaving) mpResetLocal("The host closed this room, so the match has ended. Solo play is available as normal.");
+    return;
+  }
+  mpRenderRoom(snapshot.val());
+}
+function mpAttachRoom(ref, code, isHost, name){
+  mpState.roomRef = ref; mpState.roomCode = code; mpState.isHost = isHost;
+  mpState.playerName = name; mpState.active = true; mpState.leaving = false;
+  mpState.lobbyRound = null; mpState.playingRound = null;
+  mpSetPassageLocked(true);
+  acctRefreshInvite();
+  $("multiplayerPanel").classList.add("hidden");
+  $("lobbyPanel").classList.remove("hidden");
+  mpRegisterDisconnect();
+  ref.on("value", mpOnRoomValue, function(error){
+    mpSetGameStatus("Multiplayer connection problem: " + (error && error.message ? error.message : "please check your connection."));
+  });
+}
+async function mpCreateRoom(){
+  if (!mpState.enabled){ mpSetStatus("Multiplayer isn’t switched on yet — solo play works as normal."); return; }
+  const name = mpCleanName();
+  if (!name) { mpSetStatus("Please enter your display name first."); return; }
+  if (containsProfanity(name)){ mpSetStatus("That name isn’t allowed — please choose another."); $("mpNameInput").focus(); return; }
+  const passage = getPassage();
+  const passageData = { ver: passage.ver, chapter: passage.chapter, from: passage.from, to: passage.to, label: refLabel(passage) };
+  const playerId = mpMakeId("player");
+  mpState.playerId = playerId;
+  let attached = false;
+  $("mpCreateBtn").disabled = true;
+  for (let attempt = 0; attempt < 8 && !attached; attempt++){
+    const code = makeRoomCode();
+    const ref = mpState.db.ref("rooms/" + code);
+    const room = {
+      createdAt: Date.now(), hostId: playerId, status: "lobby", round: 1,
+      passage: passageData,
+      players: {}, submissions: {}
+    };
+    room.players[playerId] = Object.assign({ name: name, isHost: true, ready: false, online: true, joinedAt: Date.now() }, mpAccountFields());
+    try {
+      const result = await ref.transaction(function(current){ return current === null ? room : undefined; });
+      if (result && result.committed){
+        mpAttachRoom(ref, code, true, name);
+        attached = true;
+      }
+    } catch(e){}
+  }
+  $("mpCreateBtn").disabled = false;
+  if (!attached) mpSetStatus("A room could not be created just then. Please check your connection and try again.");
+}
+async function mpJoinRoom(){
+  if (!mpState.enabled){ mpSetStatus("Multiplayer isn’t switched on yet — solo play works as normal."); return; }
+  const name = mpCleanName();
+  if (!name) { mpSetStatus("Please enter your display name first."); return; }
+  if (containsProfanity(name)){ mpSetStatus("That name isn’t allowed — please choose another."); $("mpNameInput").focus(); return; }
+  const code = $("mpRoomCodeInput").value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(code) || code.split("").some(function(ch){ return MP_CODE_CHARS.indexOf(ch) === -1; })){
+    mpSetStatus("Please enter the six-character room code exactly as the host gave it to you.");
+    return;
+  }
+  const ref = mpState.db.ref("rooms/" + code);
+  $("mpJoinBtn").disabled = true;
+  try {
+    const snapshot = await ref.once("value");
+    if (!snapshot.exists()){ mpSetStatus("That room code was not found. Check the code and try again."); return; }
+    const room = snapshot.val();
+    if (room.status !== "lobby"){ mpSetStatus("That match has already started, so new players can’t join this round."); return; }
+    if (Object.keys(room.players || {}).length >= MP_MAX_PLAYERS){
+      mpSetStatus("That room is full — it already has 10 players. Ask the host to create a new match.");
+      return;
+    }
+    const playerId = mpMakeId("player");
+    const result = await ref.child("players").transaction(function(players){
+      players = players || {};
+      if (players[playerId]) return players;
+      if (Object.keys(players).length >= MP_MAX_PLAYERS) return;
+      players[playerId] = Object.assign({ name: name, isHost: false, ready: false, online: true, joinedAt: Date.now() }, mpAccountFields());
+      return players;
+    });
+    if (!result || !result.committed){
+      mpSetStatus("That room is full — it already has 10 players. Ask the host to create a new match.");
+      return;
+    }
+    mpState.playerId = playerId;
+    mpAttachRoom(ref, code, false, name);
+  } catch(e){
+    mpSetStatus("That room could not be joined just then. Please check the code and your connection, then try again.");
+  } finally {
+    $("mpJoinBtn").disabled = false;
+  }
+}
+async function mpToggleReady(){
+  if (!mpState.roomRef || !mpState.playerId || !mpState.room) return;
+  const own = (mpState.room.players || {})[mpState.playerId] || {};
+  try { await mpState.roomRef.child("players/" + mpState.playerId + "/ready").set(!own.ready); }
+  catch(e){ mpSetGameStatus("Your ready state could not be saved. Please check your connection."); }
+}
+async function mpStartMatch(){
+  if (!mpState.roomRef || !mpState.room || !mpState.isHost) return;
+  if (Object.keys(mpState.room.players || {}).length < 2){
+    mpSetGameStatus("At least two players are needed before the match can start.");
+    return;
+  }
+  try {
+    await mpState.roomRef.update({ status: "playing", startedAt: Date.now(), submissions: null });
+  } catch(e){ mpSetGameStatus("The match could not be started. Please check your connection and try again."); }
+}
+async function mpRematch(){
+  if (!mpState.roomRef || !mpState.room || !mpState.isHost) return;
+  const nextRound = (mpState.room.round || 1) + 1;
+  const updates = { status: "lobby", round: nextRound, startedAt: null, submissions: null };
+  Object.keys(mpState.room.players || {}).forEach(function(id){
+    updates["players/" + id + "/ready"] = false;
+    updates["players/" + id + "/submitted"] = false;
+    updates["players/" + id + "/online"] = true;
+  });
+  try { await mpState.roomRef.update(updates); }
+  catch(e){ mpSetGameStatus("The rematch could not be set up. Please check your connection and try again."); }
+}
+async function mpLeaveRoom(){
+  if (!mpState.active || !mpState.roomRef) { mpResetLocal("You left the match. Solo play is available as normal."); return; }
+  const ref = mpState.roomRef;
+  const playerRef = ref.child("players/" + mpState.playerId);
+  const wasHost = mpState.isHost;
+  mpState.leaving = true;
+  try { ref.off("value", mpOnRoomValue); } catch(e){}
+  try { if (wasHost) await ref.remove(); else await playerRef.remove(); } catch(e){}
+  mpResetLocal("You left the match. Solo play is available as normal.");
+}
+function mpSubmitResult(grade, text){
+  if (!mpState.active || !mpState.roomRef || mpState.submitted) return;
+  if (!mpState.room || mpState.room.status !== "playing") return;
+  mpState.submitted = true;
+  const submission = Object.assign({
+    name: mpState.playerName,
+    transcript: text,
+    pct: grade.pct,
+    correct: grade.correct,
+    misspelt: grade.misspelt,
+    wrong: grade.wrong,
+    missed: grade.missed,
+    total: grade.total,
+    durationMs: mpState.roundStartedAt ? Math.max(0, Date.now() - mpState.roundStartedAt) : 0,
+    submittedAt: firebase.database.ServerValue.TIMESTAMP
+  }, mpAccountFields());
+  mpSetGameStatus("Sending your result…");
+  mpState.roomRef.child("submissions/" + mpState.playerId).set(submission)
+    .then(function(){ return mpState.roomRef.child("players/" + mpState.playerId + "/submitted").set(true); })
+    .then(function(){ mpSetGameStatus("✅ Your result is in. Waiting for the other players to finish…"); })
+    .catch(function(){
+      mpState.submitted = false;
+      mpSetGameStatus("Your result could not be sent. Check your connection, then tap Grade me again to retry.");
+    });
+}
+function mpInit(){
+  const cfg = window.FIREBASE_CONFIG;
+  if (!isFirebaseConfigured(cfg)){
+    mpState.enabled = false;
+    mpSetStatus("Multiplayer isn’t switched on yet — this test copy still needs its free Firebase settings. Solo play works exactly as normal.");
+    $("mpCreateBtn").disabled = true;
+    $("mpJoinBtn").disabled = true;
+    return;
+  }
+  if (typeof firebase === "undefined" || !firebase.database){
+    mpState.enabled = false;
+    mpSetStatus("Multiplayer couldn’t load its free Firebase service in this browser. Solo play works exactly as normal.");
+    $("mpCreateBtn").disabled = true;
+    $("mpJoinBtn").disabled = true;
+    return;
+  }
+  try {
+    firebase.initializeApp(cfg);
+    mpState.db = firebase.database();
+    mpState.enabled = true;
+    mpSetStatus("Multiplayer is ready: create a match, or join one with a room code.");
+  } catch(e){
+    mpState.enabled = false;
+    mpSetStatus("Multiplayer couldn’t start with the current Firebase settings. Solo play works exactly as normal.");
+    $("mpCreateBtn").disabled = true;
+    $("mpJoinBtn").disabled = true;
+  }
+}
+
+// ── Usernames & avatars ──
+// A player's username is checked before it is saved anywhere: length and
+// character rules, plus the profanity filter below. The same filter guards
+// the multiplayer guest name field, so no name in the game can carry
+// profanity (Paul's rule, 15 Dec 2026).
+//
+// HONEST LIMITATION: the filter runs in the browser only. It is a basic
+// guard against casual misuse, not bulletproof — a determined person can
+// bypass client-side checks, and substring matching can occasionally catch
+// an innocent name (see the note under the blocklist). Paul can extend the
+// list by adding words to PROFANITY_BLOCKLIST.
+const PROFANITY_BLOCKLIST = [
+  // Common profanity and vulgar terms. Paul: add words here to extend it.
+  "fuck", "shit", "bitch", "bastard", "whore", "slut", "dick", "cock",
+  "pussy", "cunt", "asshole", "arsehole", "wanker", "bollocks", "twat",
+  "prick", "tits", "boobs", "penis", "vagina", "jizz", "dildo", "boner",
+  "blowjob", "handjob", "masturbate", "porn",
+  // Slurs.
+  "nigger", "nigga", "faggot", "chink", "spic", "kike", "coon", "wetback",
+  "tranny", "retard",
+  // Other offensive terms.
+  "nazi", "hitler", "pedo", "paedo", "rapist"
+  // Deliberately NOT listed: very short or ambiguous words whose innocent
+  // uses are common in real names — "ass" (Cassandra), "hell" (Michelle),
+  // "cum" (Cummings), "sex" (Essex), "tit" (Titus), "fag" (Fagin), "abo"
+  // (a genuine Finnish/Nigerian given name, and the Arabic name element
+  // "Abou"). Substring matching still has known false positives — e.g.
+  // "Dickson" contains "dick" and "Scunthorpe" contains "cunt" — which is
+  // the accepted trade-off of a simple filter.
+];
+function normaliseNameForFilter(name){
+  // Lowercase, map common leetspeak back to letters, and drop everything
+  // that isn't a letter or digit (spaces, punctuation) so obfuscated
+  // spellings like "5h1t" or "f u c k" collapse to the plain word.
+  const leet = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
+  let out = "";
+  const lower = String(name || "").toLowerCase();
+  for (let i = 0; i < lower.length; i++){
+    const mapped = leet[lower[i]] || lower[i];
+    if (/[a-z0-9]/.test(mapped)) out += mapped;
+  }
+  return out;
+}
+function collapseRepeatedLetters(s){
+  return s.replace(/(.)\1+/g, "$1");
+}
+const PROFANITY_TERMS = PROFANITY_BLOCKLIST.map(function(term){
+  return { flat: term, collapsed: collapseRepeatedLetters(term) };
+});
+function containsProfanity(name){
+  const flat = normaliseNameForFilter(name);
+  if (!flat) return false;
+  const collapsed = collapseRepeatedLetters(flat);
+  return PROFANITY_TERMS.some(function(term){
+    return flat.indexOf(term.flat) !== -1 || collapsed.indexOf(term.collapsed) !== -1;
+  });
+}
+function validateUsername(raw){
+  const name = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Please choose a username." };
+  if (name.length < 2) return { ok: false, error: "Your username needs at least 2 characters." };
+  if (name.length > 20) return { ok: false, error: "Your username can be at most 20 characters." };
+  if (!/^[A-Za-z0-9 _-]+$/.test(name)) return { ok: false, error: "Usernames can use letters, numbers, spaces, _ and - only." };
+  if (containsProfanity(name)) return { ok: false, error: "That name isn’t allowed — please choose another." };
+  return { ok: true, name: name };
+}
+// Emoji avatars: a preset picker of friendly symbols. The default, used
+// whenever a player hasn't picked one yet, is 🙂 (Paul's choice, 15 Dec
+// 2026). 🕊️ stays in the picker for anyone who wants it.
+const DEFAULT_AVATAR = "🙂";
+const AVATAR_EMOJIS = [
+  "🙂", "😊", "😄", "😇", "🕊️", "✝️", "🐑", "🌟", "🙏", "📖",
+  "🎵", "🕯️", "👑", "⚓", "🦁", "🐬", "🦉", "🐝", "🦋", "🐢",
+  "🐶", "🐱", "🐠", "🌻", "🌴", "🌈", "🍇", "🫒"
+];
+
+// ── Accounts: email-link sign-in, saved stats & friends (Firebase Auth) ──
+// Guests can do everything without an account; sign-in only adds saved
+// stats and a friends list. Emails are NEVER written to the database or
+// shown to other players — only display names, friend codes and stats.
+// If Firebase Auth fails to load, this whole section quietly switches off.
+let acct = {
+  available: false, auth: null, user: null, profile: null, stats: null,
+  friends: {}, friendData: {}, friendPresence: {}, listeners: [],
+  presenceRef: null, winCheckedKey: "",
+  draftAvatar: "", avatarDirty: false, removeConfirmUid: ""
+};
+function acctUsername(){
+  // The earlier build stored the player's name as displayName; it counts as
+  // their username until they choose a new one.
+  if (!acct.profile) return "";
+  return acct.profile.username || acct.profile.displayName || "";
+}
+function acctAvatar(){
+  return (acct.profile && acct.profile.avatarEmoji) || DEFAULT_AVATAR;
+}
+function lsGet(key){ try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch(e){ return null; } }
+function lsSet(key, value){
+  try {
+    if (!window.localStorage) return;
+    if (value) window.localStorage.setItem(key, value); else window.localStorage.removeItem(key);
+  } catch(e){}
+}
+function acctSetStatus(message){ const el = $("acctStatus"); if (el) el.textContent = message || ""; }
+function acctUnavailable(){
+  acct.available = false;
+  const u = $("acctUnavailable"), m = $("acctMain");
+  if (u) u.classList.remove("hidden");
+  if (m) m.classList.add("hidden");
+}
+function mpAccountFields(){
+  // Published on room player/submission records so other players see this
+  // player's avatar and username, and signed-in players can add them as a
+  // friend. Never includes the player's email.
+  if (!acct.user) return {};
+  const fields = { uid: acct.user.uid, avatarEmoji: acctAvatar() };
+  const username = acctUsername();
+  if (username) fields.username = username;
+  if (acct.profile && acct.profile.friendCode) fields.friendCode = acct.profile.friendCode;
+  return fields;
+}
+function acctIsFriendCode(code){
+  return Object.keys(acct.friends || {}).some(function(uid){
+    return acct.friends[uid] && acct.friends[uid].code === code;
+  });
+}
+function acctAddButtonHTML(record){
+  if (!acct.user || !acct.profile || !record || !record.friendCode) return "";
+  if (record.friendCode === acct.profile.friendCode) return "";
+  if (acctIsFriendCode(record.friendCode)) return ' <span class="note">· friends ✓</span>';
+  return ' <button type="button" class="small" data-addfriend="' + escapeHTML(record.friendCode) + '">➕ Add friend</button>';
+}
+function acctRefreshInvite(){
+  const btn = $("mpInviteBtn");
+  if (btn) btn.classList.toggle("hidden", !(acct.user && mpState.active));
+}
+function mpCopyInvite(){
+  if (!mpState.roomCode) return;
+  const url = window.location.href.split(/[?#]/)[0];
+  const text = "🎯 Join my Revelation Reciting Game match!\nRoom code: " + mpState.roomCode +
+    "\nOpen the game: " + url + "\nEnter the code to join my match.";
+  function done(){ mpSetGameStatus("📋 Invite copied — paste it to your friend."); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){
+      if (typeof window.prompt === "function") window.prompt("Copy this invite:", text);
+    });
+  } else if (typeof window.prompt === "function"){
+    window.prompt("Copy this invite:", text);
+  }
+}
+async function acctClaimFriendCode(uid){
+  const db = firebase.database();
+  for (let i = 0; i < 10; i++){
+    const code = makeRoomCode(); // same 6-char unambiguous set as room codes
+    try {
+      const result = await db.ref("friendCodes/" + code).transaction(function(current){
+        return current === null ? uid : undefined;
+      });
+      if (result && result.committed) return code;
+    } catch(e){}
+  }
+  return "";
+}
+async function acctEnsureProfile(){
+  const db = firebase.database();
+  const uid = acct.user.uid;
+  const profileRef = db.ref("users/" + uid + "/profile");
+  const snapshot = await profileRef.once("value");
+  const profile = snapshot.val() || {};
+  // Migration: the earlier build stored the player's name as displayName.
+  // It becomes their username until they choose a new one. A brand-new
+  // player gets NO auto-filled username — the profile setup panel asks
+  // them to choose one (see acctRenderProfile).
+  if (!profile.username && profile.displayName){
+    profile.username = profile.displayName;
+    try { await profileRef.child("username").set(profile.username); } catch(e){}
+  }
+  if (!profile.friendCode){
+    profile.friendCode = await acctClaimFriendCode(uid);
+    if (profile.friendCode) await profileRef.child("friendCode").set(profile.friendCode);
+  }
+  acct.profile = profile;
+  acct.avatarDirty = false;
+  acct.draftAvatar = profile.avatarEmoji || DEFAULT_AVATAR;
+  acctRenderProfile();
+}
+function renderAvatarPickers(){
+  ["acctSetupAvatars", "acctAvatars"].forEach(function(id){
+    const box = $(id);
+    if (!box) return;
+    box.innerHTML = AVATAR_EMOJIS.map(function(emoji){
+      const cls = emoji === acct.draftAvatar ? "avatar-pick selected" : "avatar-pick";
+      return '<button type="button" class="' + cls + '" data-avatar="' + emoji + '">' + emoji + "</button>";
+    }).join("");
+  });
+}
+function acctAvatarGridClick(ev){
+  const target = ev.target;
+  const btn = target && target.closest ? target.closest("[data-avatar]") : null;
+  if (!btn) return;
+  acct.draftAvatar = btn.getAttribute("data-avatar") || DEFAULT_AVATAR;
+  acct.avatarDirty = true;
+  renderAvatarPickers();
+}
+function acctRenderProfile(){
+  const profile = acct.profile || {};
+  const username = acctUsername();
+  if (!acct.avatarDirty) acct.draftAvatar = profile.avatarEmoji || DEFAULT_AVATAR;
+  const check = username ? validateUsername(username) : { ok: false };
+  const complete = !!check.ok;
+  const setup = $("acctSetupPanel"), view = $("acctProfileView");
+  if (setup) setup.classList.toggle("hidden", complete);
+  if (view) view.classList.toggle("hidden", !complete);
+  if (complete){
+    $("acctAvatarBig").textContent = acctAvatar();
+    $("acctUsernameText").textContent = username;
+  }
+  if (document.activeElement !== $("acctNameInput")) $("acctNameInput").value = username || "";
+  if (document.activeElement !== $("acctSetupNameInput")) $("acctSetupNameInput").value = username || "";
+  $("acctFriendCode").textContent = profile.friendCode || "------";
+  renderAvatarPickers();
+  if (username && !$("mpNameInput").value.trim()) $("mpNameInput").value = username;
+}
+function acctSetPresence(){
+  if (!acct.user) return;
+  try {
+    const ref = firebase.database().ref("presence/" + acct.user.uid);
+    acct.presenceRef = ref;
+    ref.set({ online: true, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+    try { ref.onDisconnect().cancel(); } catch(e){}
+    ref.onDisconnect().update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+  } catch(e){}
+}
+function acctListen(ref, callback){
+  const wrapped = function(snapshot){ callback(snapshot); };
+  acct.listeners.push({ ref: ref, callback: wrapped });
+  ref.on("value", wrapped, function(){});
+}
+function acctDetachListeners(){
+  acct.listeners.forEach(function(entry){
+    try { entry.ref.off("value", entry.callback); } catch(e){}
+  });
+  acct.listeners = [];
+  Object.keys(acct.friendPresence).forEach(function(fuid){
+    try { acct.friendPresence[fuid].ref.off("value", acct.friendPresence[fuid].callback); } catch(e){}
+  });
+  acct.friendPresence = {};
+}
+function acctRenderStats(){
+  const box = $("acctStatsBox");
+  if (!box) return;
+  const s = acct.stats;
+  if (!s || !s.gamesPlayed){
+    box.textContent = "No games recorded yet.";
+    $("acctHistoryBox").innerHTML = "";
+    return;
+  }
+  const avg = Math.round((s.totalPctSum || 0) / s.gamesPlayed);
+  box.innerHTML = "<span>🎮 Games: <b>" + s.gamesPlayed + "</b></span>" +
+    "<span>🏆 Wins: <b>" + (s.wins || 0) + "</b></span>" +
+    "<span>⭐ Best: <b>" + (s.bestPct || 0) + "%</b></span>" +
+    "<span>📈 Average: <b>" + avg + "%</b></span>" +
+    "<span>🔤 Words correct: <b>" + (s.totalWordsCorrect || 0) + " / " + (s.totalWords || 0) + "</b></span>";
+  let history = [];
+  if (Array.isArray(s.history)) history = s.history;
+  else if (s.history && typeof s.history === "object") history = Object.keys(s.history).sort().map(function(k){ return s.history[k]; }).reverse();
+  if (history.length){
+    $("acctHistoryBox").innerHTML = '<ul class="mp-list">' + history.map(function(h){
+      const when = h.at ? new Date(h.at).toLocaleDateString() : "";
+      const label = h.passage && h.passage.label ? h.passage.label : "";
+      return "<li>" + (h.mode === "multiplayer" ? "👥" : "🎯") + " <b>" + h.pct + "%</b> — " +
+        escapeHTML(label) + " · " + h.correct + "/" + h.total + " words · " + escapeHTML(when) + "</li>";
+    }).join("") + "</ul>";
+  } else {
+    $("acctHistoryBox").innerHTML = "";
+  }
+}
+function acctRenderFriends(){
+  const list = $("acctFriendsList");
+  if (!list) return;
+  const ids = Object.keys(acct.friends || {});
+  if (!ids.length){
+    list.innerHTML = '<li class="note">No friends yet — add one with their friend code, or from a match lobby.</li>';
+    return;
+  }
+  list.innerHTML = ids.map(function(fuid){
+    const data = acct.friendData[fuid] || {};
+    const entry = acct.friends[fuid] || {};
+    const name = data.name || entry.name || "Player";
+    const avatar = data.avatar || DEFAULT_AVATAR;
+    const online = !!(data.presence && data.presence.online === true);
+    let statsText = "";
+    if (data.stats) statsText = " · ⭐ Best " + (data.stats.bestPct || 0) + "% · 🎮 " + (data.stats.gamesPlayed || 0) + " games";
+    let html = "<li>" + escapeHTML(avatar) + " " + (online ? "🟢" : "⚪") + " <b>" + escapeHTML(name) + "</b>" + escapeHTML(statsText);
+    if (acct.removeConfirmUid === fuid){
+      html += ' <span>Remove ' + escapeHTML(name) + '? <button type="button" class="small" data-removefriend-confirm="' + fuid + '">Confirm</button>' +
+        ' <button type="button" class="small" data-removefriend-cancel="1">Cancel</button></span>';
+    } else {
+      html += ' <button type="button" class="small" data-removefriend="' + fuid + '">🗑️ Remove</button>';
+    }
+    return html + "</li>";
+  }).join("");
+}
+async function acctRemoveFriend(friendUid){
+  if (!acct.user || !friendUid) return;
+  const entry = (acct.friends || {})[friendUid] || {};
+  const name = (acct.friendData[friendUid] && acct.friendData[friendUid].name) || entry.name || "Player";
+  acct.removeConfirmUid = "";
+  try {
+    const updates = {};
+    // Mutual removal: clear my entry in their list and their entry in mine.
+    // The database rules allow this — each player may write their own record,
+    // plus the single entry keyed by their own uid in someone else's list
+    // (setting it to null deletes it).
+    updates["users/" + acct.user.uid + "/friends/" + friendUid] = null;
+    updates["users/" + friendUid + "/friends/" + acct.user.uid] = null;
+    await firebase.database().ref().update(updates);
+    delete acct.friends[friendUid];
+    acctRenderFriends();
+    if (mpState.room){ try { mpRenderRoom(mpState.room); } catch(e){} }
+    acctSetStatus("🗑️ " + name + " removed from your friends.");
+  } catch(e){
+    acctSetStatus("That friend couldn't be removed just then. Please check your connection and try again.");
+    acctRenderFriends();
+  }
+}
+function acctFriendsListClick(ev){
+  const target = ev.target;
+  if (!target || !target.closest) return;
+  const confirmBtn = target.closest("[data-removefriend-confirm]");
+  if (confirmBtn){ acctRemoveFriend(confirmBtn.getAttribute("data-removefriend-confirm")); return; }
+  if (target.closest("[data-removefriend-cancel]")){ acct.removeConfirmUid = ""; acctRenderFriends(); return; }
+  const btn = target.closest("[data-removefriend]");
+  if (btn){ acct.removeConfirmUid = btn.getAttribute("data-removefriend"); acctRenderFriends(); }
+}
+function acctRefreshFriend(fuid){
+  const db = firebase.database();
+  acct.friendData[fuid] = acct.friendData[fuid] || {};
+  db.ref("users/" + fuid + "/profile").once("value").then(function(snapshot){
+    const value = snapshot.val() || {};
+    if (value.username || value.displayName) acct.friendData[fuid].name = value.username || value.displayName;
+    if (value.avatarEmoji) acct.friendData[fuid].avatar = value.avatarEmoji;
+    acctRenderFriends();
+  }).catch(function(){});
+  db.ref("users/" + fuid + "/stats").once("value").then(function(snapshot){
+    acct.friendData[fuid].stats = snapshot.val();
+    acctRenderFriends();
+  }).catch(function(){});
+  if (!acct.friendPresence[fuid]){
+    const presenceRef = db.ref("presence/" + fuid);
+    const callback = function(snapshot){
+      acct.friendData[fuid].presence = snapshot.val();
+      acctRenderFriends();
+    };
+    acct.friendPresence[fuid] = { ref: presenceRef, callback: callback };
+    presenceRef.on("value", callback);
+  }
+}
+function acctAttachUserListeners(){
+  const db = firebase.database();
+  const uid = acct.user.uid;
+  acctListen(db.ref("users/" + uid + "/profile"), function(snapshot){
+    const value = snapshot.val();
+    if (value){
+      acct.profile = value;
+      acctRenderProfile();
+    }
+  });
+  acctListen(db.ref("users/" + uid + "/stats"), function(snapshot){
+    acct.stats = snapshot.val();
+    acctRenderStats();
+  });
+  acctListen(db.ref("users/" + uid + "/friends"), function(snapshot){
+    acct.friends = snapshot.val() || {};
+    Object.keys(acct.friendPresence).forEach(function(fuid){
+      if (!acct.friends[fuid]){
+        try { acct.friendPresence[fuid].ref.off("value", acct.friendPresence[fuid].callback); } catch(e){}
+        delete acct.friendPresence[fuid];
+        delete acct.friendData[fuid];
+      }
+    });
+    Object.keys(acct.friends).forEach(acctRefreshFriend);
+    acctRenderFriends();
+    // Keep any ➕ Add friend buttons in the room in step with the list.
+    if (mpState.room){ try { mpRenderRoom(mpState.room); } catch(e){} }
+  });
+}
+async function acctOnSignedIn(user){
+  acct.user = user;
+  $("acctSignedOut").classList.add("hidden");
+  $("acctSignedIn").classList.remove("hidden");
+  $("acctEmailText").textContent = user.email || "";
+  try { await acctEnsureProfile(); } catch(e){}
+  acctSetPresence();
+  acctAttachUserListeners();
+  acctRefreshInvite();
+  if (mpState.room){
+    try { mpRenderRoom(mpState.room); } catch(e){}
+  }
+}
+function acctOnSignedOut(){
+  acctDetachListeners();
+  acct.user = null; acct.profile = null; acct.stats = null;
+  acct.friends = {}; acct.friendData = {}; acct.presenceRef = null;
+  acct.draftAvatar = ""; acct.avatarDirty = false; acct.removeConfirmUid = "";
+  $("acctSignedIn").classList.add("hidden");
+  $("acctSignedOut").classList.remove("hidden");
+  acctRefreshInvite();
+}
+async function acctSendLink(){
+  if (!acct.auth){ acctSetStatus("Accounts are unavailable right now."); return; }
+  const email = $("acctEmailInput").value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    acctSetStatus("Please enter your email address first.");
+    $("acctEmailInput").focus();
+    return;
+  }
+  const url = window.location.href.split(/[?#]/)[0];
+  $("acctSendLinkBtn").disabled = true;
+  try {
+    await acct.auth.sendSignInLinkToEmail(email, { url: url, handleCodeInApp: true });
+    lsSet("rrgSignInEmail", email);
+    acctSetStatus("📧 Sign-in link sent to " + email + ". Open the link in that email — on this device, if you can — to finish signing in.");
+  } catch(e){
+    acctSetStatus("The sign-in email couldn't be sent just then" + (e && e.message ? " (" + e.message + ")" : "") + ". Please try again.");
+  } finally {
+    $("acctSendLinkBtn").disabled = false;
+  }
+}
+async function acctSaveProfile(fromSetup){
+  if (!acct.user) return;
+  const input = $(fromSetup ? "acctSetupNameInput" : "acctNameInput");
+  const errorEl = $(fromSetup ? "acctSetupNameError" : "acctNameError");
+  const check = validateUsername(input.value);
+  if (!check.ok){
+    if (errorEl) errorEl.textContent = check.error;
+    input.focus();
+    return;
+  }
+  if (errorEl) errorEl.textContent = "";
+  try {
+    const avatar = acct.draftAvatar || DEFAULT_AVATAR;
+    // displayName is kept in step with username for older records/friends
+    // entries written by the previous build.
+    await firebase.database().ref("users/" + acct.user.uid + "/profile").update({
+      username: check.name, displayName: check.name, avatarEmoji: avatar
+    });
+    if (acct.profile){
+      acct.profile.username = check.name;
+      acct.profile.displayName = check.name;
+      acct.profile.avatarEmoji = avatar;
+    }
+    acct.avatarDirty = false;
+    $("mpNameInput").value = check.name;
+    acctRenderProfile();
+    acctSetStatus("✅ Profile saved. Your username is your default name in multiplayer.");
+  } catch(e){
+    acctSetStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
+  }
+}
+async function acctSaveAvatar(){
+  if (!acct.user) return;
+  const avatar = acct.draftAvatar || DEFAULT_AVATAR;
+  try {
+    await firebase.database().ref("users/" + acct.user.uid + "/profile/avatarEmoji").set(avatar);
+    if (acct.profile) acct.profile.avatarEmoji = avatar;
+    acct.avatarDirty = false;
+    acctRenderProfile();
+    acctSetStatus("✅ Picture saved.");
+  } catch(e){
+    acctSetStatus("Your picture couldn't be saved just then. Please check your connection and try again.");
+  }
+}
+async function acctSignOut(){
+  if (!acct.auth) return;
+  try {
+    if (acct.presenceRef) await acct.presenceRef.update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+  } catch(e){}
+  try { await acct.auth.signOut(); } catch(e){}
+  acctSetStatus("You've signed out. Your saved stats and friends will be here when you sign in again.");
+}
+async function acctAddFriendByCode(codeRaw){
+  if (!acct.user){ acctSetStatus("Sign in first, then you can add friends."); return; }
+  const code = String(codeRaw || "").trim().toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(code) || code.split("").some(function(ch){ return MP_CODE_CHARS.indexOf(ch) === -1; })){
+    acctSetStatus("Please enter a six-character friend code.");
+    return;
+  }
+  if (acct.profile && code === acct.profile.friendCode){
+    acctSetStatus("That's your own friend code — give it to a friend so they can add you.");
+    return;
+  }
+  try {
+    const db = firebase.database();
+    const snapshot = await db.ref("friendCodes/" + code).once("value");
+    const friendUid = snapshot.val();
+    if (!friendUid || typeof friendUid !== "string"){
+      acctSetStatus("That friend code wasn't found. Check the code and try again.");
+      return;
+    }
+    if (friendUid === acct.user.uid){
+      acctSetStatus("That's your own friend code — give it to a friend so they can add you.");
+      return;
+    }
+    if (acct.friends && acct.friends[friendUid]){
+      acctSetStatus("You're already friends with them. ✓");
+      return;
+    }
+    const profileSnapshot = await db.ref("users/" + friendUid + "/profile").once("value");
+    const theirProfile = profileSnapshot.val() || {};
+    const theirName = theirProfile.username || theirProfile.displayName || "Player";
+    const myName = acctUsername() || "Player";
+    const now = Date.now();
+    const updates = {};
+    // Mutual add: one code entry befriends both ways. The database rules let
+    // a signed-in player write only their own entry in someone else's friend
+    // list (the entry keyed by their own uid), so this stays safe.
+    updates["users/" + acct.user.uid + "/friends/" + friendUid] = { name: theirName, code: code, addedAt: now };
+    updates["users/" + friendUid + "/friends/" + acct.user.uid] = { name: myName, code: (acct.profile && acct.profile.friendCode) || "", addedAt: now };
+    await db.ref().update(updates);
+    acctSetStatus("🎉 You and " + theirName + " are now friends.");
+  } catch(e){
+    acctSetStatus("That friend couldn't be added just then. Please check your connection and try again.");
+  }
+}
+function recordStats(grade, modePlayed, won){
+  // Never rejects: a failed stats write must not disturb results or the
+  // multiplayer leaderboard, so callers can simply fire and forget.
+  if (!acct.user || !acct.available) return Promise.resolve(false);
+  try {
+    const p = getPassage();
+    const entry = {
+      pct: grade.pct, correct: grade.correct, total: grade.total, mode: modePlayed,
+      passage: { translation: p.ver, chapter: p.chapter, verses: p.from + "-" + p.to, label: refLabel(p) },
+      at: Date.now()
+    };
+    const ref = firebase.database().ref("users/" + acct.user.uid + "/stats");
+    return ref.transaction(function(current){
+      const stats = current || { gamesPlayed: 0, wins: 0, bestPct: 0, totalPctSum: 0, totalWordsCorrect: 0, totalWords: 0, lastPlayed: 0, history: [] };
+      stats.gamesPlayed = (stats.gamesPlayed || 0) + 1;
+      if (won) stats.wins = (stats.wins || 0) + 1;
+      stats.bestPct = Math.max(stats.bestPct || 0, grade.pct);
+      stats.totalPctSum = (stats.totalPctSum || 0) + grade.pct;
+      stats.totalWordsCorrect = (stats.totalWordsCorrect || 0) + grade.correct;
+      stats.totalWords = (stats.totalWords || 0) + grade.total;
+      stats.lastPlayed = Date.now();
+      let history = [];
+      if (Array.isArray(stats.history)) history = stats.history.slice();
+      else if (stats.history && typeof stats.history === "object") history = Object.keys(stats.history).sort().map(function(k){ return stats.history[k]; });
+      history.unshift(entry);
+      stats.history = history.slice(0, 10);
+      return stats;
+    }).then(function(){ return true; }).catch(function(){ return false; });
+  } catch(e){
+    return Promise.resolve(false);
+  }
+}
+function acctMaybeRecordWin(room){
+  if (!acct.user || !acct.available || !room) return;
+  if (!mpAllSubmitted(room)) return;
+  const key = (mpState.roomCode || "") + "|" + (room.round || 1);
+  if (acct.winCheckedKey === key) return;
+  acct.winCheckedKey = key;
+  const entries = mpSortSubmissions(room.submissions || {});
+  if (!entries.length) return;
+  const top = entries[0];
+  let ownEntry = null;
+  entries.forEach(function(entry){ if (entry.playerId === mpState.playerId) ownEntry = entry; });
+  if (!ownEntry) return;
+  // A tie for first place counts as a win (same tie the leaderboard banner
+  // recognises). Wins are recorded separately from the per-game stats, which
+  // are written at submission time in recordStats.
+  const won = ownEntry.pct === top.pct && ownEntry.correct === top.correct &&
+    (ownEntry.durationMs || 0) === (top.durationMs || 0);
+  if (!won) return;
+  try {
+    firebase.database().ref("users/" + acct.user.uid + "/stats/wins").transaction(function(current){
+      return (current || 0) + 1;
+    }).catch(function(){});
+  } catch(e){}
+}
+function acctInit(){
+  const cfg = window.FIREBASE_CONFIG;
+  if (!isFirebaseConfigured(cfg) || typeof firebase === "undefined" || !firebase.auth || !firebase.database){
+    acctUnavailable();
+    return;
+  }
+  try {
+    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(cfg);
+    acct.auth = firebase.auth();
+    acct.available = true;
+    let linkPending = false;
+    try { linkPending = acct.auth.isSignInWithEmailLink(window.location.href); } catch(e){}
+    if (linkPending){
+      let email = lsGet("rrgSignInEmail");
+      if (!email && typeof window.prompt === "function"){
+        email = window.prompt("Please confirm the email address you used to request the sign-in link:");
+      }
+      if (email){
+        acctSetStatus("Completing your sign-in…");
+        acct.auth.signInWithEmailLink(email, window.location.href)
+          .then(function(){
+            lsSet("rrgSignInEmail", "");
+            acctSetStatus("✅ You're signed in — your stats and friends will now be saved.");
+          })
+          .catch(function(){
+            acctSetStatus("That sign-in link didn't work — it may have expired or already been used. Request a fresh link below.");
+          });
+      }
+    }
+    acct.auth.onAuthStateChanged(function(user){
+      if (user) acctOnSignedIn(user);
+      else acctOnSignedOut();
+    });
+  } catch(e){
+    acctUnavailable();
+  }
+}
 
 // ── UI ──
 const $ = function(id){ return document.getElementById(id); };
@@ -325,8 +1501,16 @@ function showResult(grade, saidText){
 function gradeFromText(text){
   const p = getPassage();
   const said = tokeniseWords(text || "");
-  if (!said.length){ alert("Nothing to grade yet — recite the passage first."); return; }
-  showResult(gradeRecitation(p.tokens, said, mode), text);
+  if (!said.length){ alert("Nothing to grade yet — recite the passage first."); return null; }
+  const grade = gradeRecitation(p.tokens, said, mode);
+  showResult(grade, text);
+  mpSubmitResult(grade, text);
+  // Saved stats (signed-in players only): one shared recording path for solo
+  // tests and multiplayer submissions. A multiplayer win is added separately
+  // once the final standings are known (see acctMaybeRecordWin).
+  const inMpRound = !!(mpState.active && mpState.room && mpState.room.status === "playing");
+  recordStats(grade, inMpRound ? "multiplayer" : "solo", false);
+  return grade;
 }
 // Microphone access: ask through getUserMedia so the browser itself pops up
 // its permission prompt on phone, tablet and desktop alike. If access was
@@ -457,15 +1641,50 @@ $("gradeSpeakBtn").addEventListener("click", function(){
 $("recBtn").addEventListener("click", toggleRec);
 $("micBtn").addEventListener("click", function(){ requestMicAccess(); });
 $("retryBtn").addEventListener("click", function(){
+  if (mpState.active && mpState.submitted){
+    $("resultPanel").classList.add("hidden");
+    $("lobbyPanel").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
   $("resultPanel").classList.add("hidden");
   $("typeInput").value = ""; finalTranscript = "";
   $("liveTranscript").textContent = "Your words will appear here as you speak…";
   interimTranscript = ""; wantListening = false;
   $("testPanel").scrollIntoView({ behavior: "smooth" });
 });
-$("changeBtn").addEventListener("click", function(){ renderStudy(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+$("changeBtn").addEventListener("click", function(){
+  if (mpState.active){ $("lobbyPanel").scrollIntoView({ behavior: "smooth" }); return; }
+  renderStudy(); window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("mpCreateBtn").addEventListener("click", mpCreateRoom);
+$("mpJoinBtn").addEventListener("click", mpJoinRoom);
+$("mpReadyBtn").addEventListener("click", mpToggleReady);
+$("mpStartBtn").addEventListener("click", mpStartMatch);
+$("mpRematchBtn").addEventListener("click", mpRematch);
+$("mpLeaveBtn").addEventListener("click", mpLeaveRoom);
+$("mpLeaveBtn2").addEventListener("click", mpLeaveRoom);
+$("mpInviteBtn").addEventListener("click", mpCopyInvite);
+$("acctSendLinkBtn").addEventListener("click", acctSendLink);
+$("acctSaveNameBtn").addEventListener("click", function(){ acctSaveProfile(false); });
+$("acctSetupSaveBtn").addEventListener("click", function(){ acctSaveProfile(true); });
+$("acctSaveAvatarBtn").addEventListener("click", acctSaveAvatar);
+$("acctSetupAvatars").addEventListener("click", acctAvatarGridClick);
+$("acctAvatars").addEventListener("click", acctAvatarGridClick);
+$("acctSignOutBtn").addEventListener("click", acctSignOut);
+$("acctAddFriendBtn").addEventListener("click", function(){ acctAddFriendByCode($("acctFriendCodeInput").value); });
+$("acctFriendsList").addEventListener("click", acctFriendsListClick);
+function acctAddFriendClick(ev){
+  const target = ev.target;
+  const btn = target && target.closest ? target.closest("[data-addfriend]") : null;
+  if (btn) acctAddFriendByCode(btn.getAttribute("data-addfriend"));
+}
+$("mpPlayerList").addEventListener("click", acctAddFriendClick);
+$("leaderboardBody").addEventListener("click", acctAddFriendClick);
 buildSelectors();
 setupSpeech();
+initAnalytics();
+mpInit();
+acctInit();
 
 </script>
 </body>

@@ -1,0 +1,1 @@
+{"rules":{"friendCodes":{"$code":{".write":"auth != null"},".read":true},"presence":{"$uid":{".read":true,".write":"auth != null && auth.uid === $uid"}},"rooms":{"$roomCode":{".read":true,".write":true}},"users":{"$uid":{".read":true,".write":"auth != null && auth.uid === $uid","friends":{"$friendUid":{".write":"auth != null && auth.uid === $friendUid"}}}}}}
