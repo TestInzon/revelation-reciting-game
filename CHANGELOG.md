@@ -14,6 +14,86 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 🚀 [2.0.0] — 2026-12-16 AEDT — The 13 Pages project: sign-in-first multi-page site, homepage hub, lobby chat, background music, counters
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Built 16 Dec 2026 (AEDT) from Paul's sign-off on the voice call of 16 Dec 2026 (~03:23 AEDT, "Yes, let's go ahead with this plan so far"), including all addenda Paul gave in the same call (3D carousel, Settings, verses-memorised counter, words-revealed counter + privacy toggle, "the 13 Pages project" framing, and the navigation research). Not yet uploaded: deployment (browser upload to TestInzon/revelation-reciting-game, Release v2.0.0, live verification) is the next step. **`database.rules.json` did NOT change** — see 📌 below. `firebase-config.js` and the three translation files are unchanged from v1.2.0.
+
+### 🚀 Major — the single page becomes a small multi-page website
+- The v1.2.0 single `index.html` is now four pages sharing one stylesheet and one account core:
+  - **`index.html` — sign-in / entry page.** The Arc-style flow as a full page (not an overlay): welcome/choice → email link with the animated check-email state → profile creation for new accounts. Signed-in players with a complete profile go straight to `home.html`; returning signed-in players are never asked for email again (Firebase persistence). An email link that lands on any other page is handed to this page to complete.
+  - **`home.html` — the homepage hub** (see ✨ below).
+  - **`game.html` — the game itself**: the v1.2.0 game page evolved (solo, rooms to 10, grading, leaderboard, stats, add-from-match all unchanged in behaviour), minus the account panel and onboarding overlay, plus lobby chat, background music and the round chrome.
+  - **`settings.html` — Settings** (see ✨ below).
+- **Shared code extracted**: `app.css` (the v1.2.0 Muse theme, extended) and `app-common.js` (the RRG account core: auth/profile/friends/stats/counters, profanity filter, avatars, the 3D carousel, music preferences, the shared shell) are used by all four pages, so the theme and behaviour are identical everywhere. Fully responsive/mobile-friendly on every page.
+
+### ✨ Added
+- **🏠 Homepage hub** — the landing page after sign-in/guest, every visit: a clean profile card (character with presence dot, username, description, counters line, friend code with Copy) with an **Edit profile** button opening an editor (username, character carousel, description, live friend-view preview) instead of always-open fields; a compact My Stats summary + history; the friends section (below); and the project's parts as big tiles — **13 Pages — Read first** (the main part, → https://13pages.github.io/, same tab), then the Reciting Game tile (→ game.html). Guests get a session-only verses counter and friendly "sign in to keep friends/stats" notes instead of dead ends.
+- **👥 Friends, built to the research patterns** (research-v2.md §1): uniform rows (avatar with presence dot, name, description as one muted line), **Online group first, then Offline**, alphabetical within groups; add-by-code with a Copy button for your own code; add-from-match (unchanged, in the game); per-row ⋯ menu → Remove friend with **ONE confirmation that states removal is mutual** ("You'll both disappear from each other's lists"); teaching empty state showing your own code. Friends require sign-in.
+- **💬 Lobby chat** — one continuous chat surface in the game lobby (skribbl.io pattern): messages show character + name; join/leave events are announced in the chat; the profanity filter guards sending; **the input pauses during an active reciting round** with a short note and re-opens in the lobby/results. Chat lives under the room (`rooms/<code>/chat`). **Lobby chat only — no private DMs** (Paul's decision).
+- **🎵 Background music — game page only** (never on sign-in/home/settings pages): five licence-clean tracks in `music/` (below). Kahoot pattern: the **host picks the room's track in the lobby**, the pick is stored in room state so everyone hears the same default, and every track has a ▶ preview button (a preview never changes any selection). Per-player volume + mute, remembered in localStorage; playback starts only after a first tap (autoplay rules); music **ducks to ~20% while any player is reciting** and returns afterwards. The CC-BY attribution line is in the game page footer.
+- **🎠 3D carousel character picker** (Paul addendum, same call — he emphasised this screen twice): "Choose your character" is a 3D-effect carousel — the chosen character front and centre, larger; the others fan out smaller and angled (CSS 3D transforms, ~380 ms transitions). Tapping a side card brings it to the front; swipe on mobile and ‹ › arrow buttons work too. The front character is the selected one and the live preview card (shown exactly as friends will see it) updates with it. Used in profile creation AND Edit profile, replacing the flat tile grid.
+- **⚙️ Settings page** (Paul addendum, same call), reachable from the homepage, the top-bar identity chip, and the game: **Music** — track picker with previews, volume slider, music on/off toggle, ducking on/off toggle, all per-player in localStorage; **Privacy** — the counters toggle (below); **Account** — sign out, add/switch account (email-link for another email), and **Delete account** in a danger zone gated on typing DELETE (deletes the Firebase user plus profile/stats/friend code and removes the player from friends' lists, then returns to the entry page; if Firebase demands a fresh sign-in, a friendly message says so). Guests see music + privacy only, with a note that account controls need sign-in.
+- **📖 Verses memorised counter** (Paul addendum, same call): per signed-in player, the set of individual verses completed at **≥90% accuracy** (solo or multiplayer), stored in their stats as `versesMemorised` keys like `"1:3"` (chapter:verse), so re-reciting a verse never double-counts. Shown prominently on the homepage profile card and in the friend-facing profile preview. Guests: session-only count (sessionStorage), labelled "this session only".
+- **🔎 Words revealed counter + privacy toggle** (Paul addendum, same call): the homepage also displays `wordsRevealed` from the same stats node — the total words a player has revealed on the 13 Pages site in blackout mode, written there by the parallel 13 Pages build; this side only reads it (absent = 0). Both counters display together: "📖 X verses memorised · 🔎 Y words revealed". Settings toggle **"Show my counters on my profile"** (default ON, stored as `showCounters` on the profile; guests: local only): OFF hides the counters from the profile as friends see it — the owner always sees their own numbers.
+- **📝 Description field**: a ≤100-character line under the username (live counter, profanity-filtered, saved through the profile save path as `description`), shown on the home profile card, friends rows, the lobby player list and the leaderboard. "Status" stays reserved for the online/offline presence dot.
+- **🧭 Shared shell + round chrome** (navigation research, research-nav.md): one slim Muse-themed top bar (~54px) on every page — project mark at left (click = Home), 📖 Read and 🎮 Reciting Game links with the current part as an active Muse-blue pill, and the player's avatar + name chip at far right (opens Settings) — plus a 3-item bottom tab bar (Home / Read / Play) on hub-level pages at mobile widths. No hamburger, no sidebar. During an active reciting round the bars hide (Duolingo lesson mode): just a round bar with the passage label and a ✕ that exits back to the lobby (multiplayer) or study panel (solo), with a "↩ Back to the round" button in the lobby.
+
+### 🔧 Changed / removed
+- **The "← Back to 13 Pages" link is removed from the game page** (Paul's revision #1). The game now has a small "← Home" link plus the shared top bar; Home links always point at the hub's real URL, never `history.back()`.
+- The game's account panel and onboarding overlay are gone — accounts live on the sign-in page, profile/friends on the homepage, account controls in Settings. The game keeps a slim "Playing as …" identity line and bounces a visitor with no identity to the sign-in page (only when accounts are available; with placeholder config it degrades exactly as v1.2.0 did).
+- A multiplayer win is now recorded when the final standings are known (a tie for first counts, as the leaderboard banner already recognised); per-game stats are still written at submission time.
+- Guest progress: guests now pick a display name AND character (and may add a description) before playing, stored on-device only.
+
+### 📌 Decisions (Paul, voice call 16 Dec 2026, incl. addenda)
+- Sign-in-first hub: the site opens on the sign-in page; the homepage hub is the landing page after sign-in/guest, every visit. Profile view is clean (avatar, name, description) with an Edit profile button, not always-open fields.
+- The editable text is called a **"Description"**; "status" is reserved for online/offline presence.
+- **Lobby chat only — no private DMs.** Music in the Revelation game only, never on the homepage or 13 Pages. The 13 Pages website itself is **not changed** by this build — it is linked from the homepage.
+- Same-call addenda: the 3D carousel character picker; the Settings view (music/account/privacy); the verses-memorised counter (≥90%, no double-counting); the words-revealed counter with the "Show my counters" privacy toggle; and the framing of the whole integrated system as **"the 13 Pages project"** — homepage = its hub, 13 Pages = the main part, the game = one part.
+- **Navigation pattern (research-nav.md): hub-and-spoke with a thin shared shell.** Recorded pitfall, designed for honestly: on the TEST setup both parts share one origin, so sign-in carries; against the LIVE 13 Pages site (a different origin) continuity is visual only — so the homepage's Read link/card opens 13 Pages in the **same tab**, and no signed-in state is faked across origins.
+- **Music coherence rule**: the host's room pick is the room default, but a player's own settings always govern their own ears — a personal track choice overrides the room pick, music off means silence, ducking can be switched off. Solo play uses the player's own track, or Meditation Impromptu 01 by default.
+- **Guests' verses counter is session-only** (not saved), labelled as such wherever shown.
+- **`database.rules.json` did NOT change.** The published rules already allow everything v2.0.0 writes: rooms are open read/write at the room level (so lobby chat and the room music pick need no addition), and the profile node has no field validation (so `description` and `showCounters` need no addition). No rules publish is needed for deployment.
+- ⚠️ **Lofi track duration**: research-v2.md lists "Lofi Study" at 2:27, but the file at the research-verified Pixabay CDN URL is **1:51** (110.6 s). It is the exact verified file, not a substitution — flagged here and in the build report.
+
+### 🎵 Music files (all verified: valid MP3, 44.1 kHz)
+| File | Track | Licence | Duration | Bytes | SHA-256 |
+|---|---|---|---|---|---|
+| `music/meditation-impromptu-01.mp3` | "Meditation Impromptu 01" — Kevin MacLeod | CC BY 4.0 | 3:33 (212.8s) | 7,042,622 | `91545cd6ae31c5515b68e28b6239671b0bd1607fd36834f0620798b948b878dc` |
+| `music/inspired.mp3` | "Inspired" — Kevin MacLeod | CC BY 4.0 | 4:46 (286.1s) | 9,156,393 | `40b1af74145cedac77814d060155ad4658e04efa14d1b649decedc98fbb25f69` |
+| `music/carefree.mp3` | "Carefree" — Kevin MacLeod | CC BY 4.0 | 3:25 (205.1s) | 6,566,713 | `8433b770a630d9b1594fd484442c677907ece899a4d149954cd2e74fd733e311` |
+| `music/lofi-study.mp3` | "Lofi Study – Calm Peaceful Chill Hop" — FASSounds | Pixabay Content License (no attribution required; credited in the footer anyway) | 1:51 (110.6s) ⚠️ research said 2:27 | 3,539,278 | `b5962205e594d5c65e41a8a66d1c74794b76dac1c9b606ee2ec5ca61d8202d79` |
+| `music/gymnopedie-no-1.mp3` | "Gymnopedie No 1" — Erik Satie, perf. Kevin MacLeod | CC BY 4.0 | 3:07 (187.1s) | 7,487,656 | `205774774f70c12f431059408a63e0590d05a49aa39fd91661041f75b3b2555d` |
+
+Footer attribution (game page): "Meditation Impromptu 01", "Inspired", "Carefree" and "Gymnopedie No 1" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+### 🧪 Tests (local, jsdom harness with stubbed Firebase Auth + in-memory RTDB)
+28/28 passed: DOM-ID audits per page; description validation (101 chars blocked, profanity blocked, 100 ok); routing (signed-out → sign-in page; signed-in complete → home; signed-in incomplete → profile flow; home bounces identity-less visitors); guest profile creation incl. carousel rotation state (front/centre card, side-card tap, arrows) and live preview; email-link round trip issuing a friend code; home rendering (profile, counters, stats, Online/Offline friend groups with descriptions); friend profile card with counters; edit-profile save; remove-friend mutual confirmation cleaning both lists; counters (95% adds verses once, re-completion doesn't double-count, 80% doesn't count, wordsRevealed renders, toggle OFF hides counters in the friend-facing render, toggle persists across reload); settings persistence (volume, music off, ducking off, track choice), guest settings view, delete-account gating (button disabled until DELETE is typed) and full cleanup, requires-recent-login reporting; game regressions (solo 100% with guest session verses; two-window multiplayer create/join, add-from-match, leaderboard descriptions); lobby chat send/receive + profanity block + disabled during a round + join/leave announcements; music (host pick writes room state, other players hear it, preview changes nothing, ducking to ~20% during a round and restoring after, mute/volume persisting across pages); shared shell (top bar + active state + identity chip on all four pages, Read opens in the same tab, bottom tab bar present, bars hidden during an active round); placeholder-config degradation on all pages. `node --check` passes on every JS file and every extracted inline script. Three bugs found by the harness were fixed in this build: a syntax error in the sign-in page's step switcher, the game wiring listening for `data-add-friend` where the shared button emits `data-addfriend`, and a missing room-invite helper (`mpCopyInvite`) lost when the account code moved into `app-common.js`.
+
+### 📦 Files in this release (deployment set)
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `index.html` | 15,630 | `d70c6a32084661fe9c4667b85d6db27f778f9f8fb8284c1be8bd1795696cafe5` |
+| `home.html` | 18,421 | `3c1c16bb830b63c816628f3c53def1d9d1f4dafe46e6d7940c7e183bc7fe9e4c` |
+| `settings.html` | 11,332 | `765d11a57041f852da0ec6bc713b2532a808761ca929923d518d2f6f772300dd` |
+| `game.html` | 63,623 | `49307c796cae3e0e3852a95b68a5d0ab1bdaabe15a5d2f77cd8ad950af135529` |
+| `app.css` | 23,690 | `3ee6cec323d7031e904b967970ae1e7aebb32b71a37e1bfbe050b623fc704106` |
+| `app-common.js` | 36,817 | `d5a730c41fa7113c2c6faf8f05481c912e148f7602d4eccc5d9037bbf7cfbb51` |
+| `firebase-config.js` | 1,407 | `0668168d39e179e0687376680b4e5db4e16c2275ec956dd481804bc5cbd1a55f` (unchanged from v1.2.0) |
+| `database.rules.json` | 360 | `d14052f506a98bbe0372f9da38d49bb29a6b67eb0411cdd930f7a313232e74fc` (unchanged from v1.2.0) |
+| `translations-niv2011.js` | 64,384 | `f2b7a2dbe28db3c507cdffab86b0bb5bd674d9efe1d429a782df253ff172ecc5` (unchanged) |
+| `translations-niv1984.js` | 63,621 | `08352a67085acd9ba1944aa715686336a920aef5cfb32f98a411a1d1c2ea7d47` (unchanged) |
+| `translations-korean.js` | 68,254 | `cbc946c6e7d2bbbe82c494cac296015817a9a0ad38c0e9965b1ec434caafff35` (unchanged) |
+| `avatars/eagle.png` | 82,772 | `04e4e22fd8aa02f9daf6a98de007d5b9c14cf4db618fe3bcbd349d3f1b89412b` (unchanged) |
+| `avatars/tiger.png` | 89,061 | `c61342cdfd5c01d798983f57822ad5fa65115a6f2ec68bd54f55999eb1bbb87b` (unchanged) |
+| `avatars/lion.png` | 62,693 | `db100d47c79a06a3d06047a662990f111c0c54bc84055b4c9cdaa2c70ee9ba51` (unchanged) |
+| `avatars/chick.png` | 63,007 | `6ae3cda5a253cd11ec226c4c0ba14184b9154dcd7e7f56fe456bc6b639d6f4ff` (unchanged) |
+| `avatars/sheep.png` | 78,399 | `073b918e46bb986f94e32839575974bc6e4a7727ece24f03f9bbe74d59650565` (unchanged) |
+| `music/*.mp3` (5 files) | 33,792,662 total | see the music table above |
+
+Research kept with the project (not deployed): `research-v2.md` (14,186 bytes), `research-nav.md` (11,816 bytes).
+
+---
+
 ## ✨ [1.2.0] — 2026-12-15 AEDT — Animated onboarding + Meta Muse theme
 
 **Status: ✅ DEPLOYED & VERIFIED LIVE — 15 Dec 2026, 11:58 PM AEDT.** Commit `d7dbd6e3d3c29ca9514665483e97fe19dc5a74d4` on `main` ("v1.2.0 — Meta Muse retheme + animated sign-in / guest onboarding"); Release **v1.2.0** published as Latest: https://github.com/TestInzon/revelation-reciting-game/releases/tag/v1.2.0. No Firebase or database changes were needed: `firebase-config.js`, `database.rules.json` and the three translation files are unchanged from v1.1.0.

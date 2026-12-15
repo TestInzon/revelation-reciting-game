@@ -1,0 +1,816 @@
+"use strict";
+/* Revelation Reciting Game — shared code for the multi-page site (v2.0.0).
+   Loaded by index.html (sign-in), home.html (hub), game.html (the game) and
+   settings.html. Holds the helpers every page needs: the profanity filter
+   and name/description validation, the five character avatars, guest
+   profiles, music preferences, the 3D character carousel, and the RRG
+   account core (Firebase email-link auth, profiles, presence, friends,
+   stats) that used to live inside the single game page. */
+
+// ── Tiny helpers ──
+const $ = function(id){ return document.getElementById(id); };
+function escapeHTML(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function lsGet(key){ try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch(e){ return null; } }
+function lsSet(key, value){
+  try {
+    if (!window.localStorage) return;
+    if (value) window.localStorage.setItem(key, value); else window.localStorage.removeItem(key);
+  } catch(e){}
+}
+function ssGet(key){ try { return window.sessionStorage ? window.sessionStorage.getItem(key) : null; } catch(e){ return null; } }
+function ssSet(key, value){
+  try {
+    if (!window.sessionStorage) return;
+    if (value) window.sessionStorage.setItem(key, value); else window.sessionStorage.removeItem(key);
+  } catch(e){}
+}
+function rrgGo(url){
+  // Page navigation in one place (the test harness hooks window.__rrgTestGo).
+  if (typeof window.__rrgTestGo === "function"){ window.__rrgTestGo(url); return; }
+  window.location.replace(url);
+}
+function copyText(text){
+  function fallback(){
+    if (typeof window.prompt === "function"){ window.prompt("Copy this:", text); return true; }
+    return false;
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(fallback);
+  }
+  return Promise.resolve(fallback());
+}
+
+// ── Profanity filter & validation ──
+// A player's username is checked before it is saved anywhere: length and
+// character rules, plus the profanity filter below. The same filter guards
+// descriptions, guest names and lobby chat (Paul's rule, 15 Dec 2026).
+//
+// HONEST LIMITATION: the filter runs in the browser only. It is a basic
+// guard against casual misuse, not bulletproof — a determined person can
+// bypass client-side checks, and substring matching can occasionally catch
+// an innocent name (see the note under the blocklist). Paul can extend the
+// list by adding words to PROFANITY_BLOCKLIST.
+const PROFANITY_BLOCKLIST = [
+  "fuck", "shit", "bitch", "bastard", "whore", "slut", "dick", "cock",
+  "pussy", "cunt", "asshole", "arsehole", "wanker", "bollocks", "twat",
+  "prick", "tits", "boobs", "penis", "vagina", "jizz", "dildo", "boner",
+  "blowjob", "handjob", "masturbate", "porn",
+  "nigger", "nigga", "faggot", "chink", "spic", "kike", "coon", "wetback",
+  "tranny", "retard",
+  "nazi", "hitler", "pedo", "paedo", "rapist"
+  // Deliberately NOT listed: very short or ambiguous words whose innocent
+  // uses are common in real names — "ass" (Cassandra), "hell" (Michelle),
+  // "cum" (Cummings), "sex" (Essex), "tit" (Titus), "fag" (Fagin), "abo"
+  // (a genuine Finnish/Nigerian given name, and the Arabic name element
+  // "Abou"). Substring matching still has known false positives — e.g.
+  // "Dickson" contains "dick" — the accepted trade-off of a simple filter.
+];
+function normaliseNameForFilter(name){
+  const leet = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
+  let out = "";
+  const lower = String(name || "").toLowerCase();
+  for (let i = 0; i < lower.length; i++){
+    const mapped = leet[lower[i]] || lower[i];
+    if (/[a-z0-9]/.test(mapped)) out += mapped;
+  }
+  return out;
+}
+function collapseRepeatedLetters(s){ return s.replace(/(.)\1+/g, "$1"); }
+const PROFANITY_TERMS = PROFANITY_BLOCKLIST.map(function(term){
+  return { flat: term, collapsed: collapseRepeatedLetters(term) };
+});
+function containsProfanity(name){
+  const flat = normaliseNameForFilter(name);
+  if (!flat) return false;
+  const collapsed = collapseRepeatedLetters(flat);
+  return PROFANITY_TERMS.some(function(term){
+    return flat.indexOf(term.flat) !== -1 || collapsed.indexOf(term.collapsed) !== -1;
+  });
+}
+function validateUsername(raw){
+  const name = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Please choose a username." };
+  if (name.length < 2) return { ok: false, error: "Your username needs at least 2 characters." };
+  if (name.length > 20) return { ok: false, error: "Your username can be at most 20 characters." };
+  if (!/^[A-Za-z0-9 _-]+$/.test(name)) return { ok: false, error: "Usernames can use letters, numbers, spaces, _ and - only." };
+  if (containsProfanity(name)) return { ok: false, error: "That name isn’t allowed — please choose another." };
+  return { ok: true, name: name };
+}
+// Descriptions: the short line under a player's name (friends lists, lobby,
+// leaderboard). Capped at 100 characters per the friends-list research —
+// Discord's status line allows 128 but lists truncate around 40, so 100 is
+// generous while still forcing a one-liner. Empty is fine.
+const DESCRIPTION_MAX = 100;
+function validateDescription(raw){
+  const description = String(raw || "").trim().replace(/\s+/g, " ");
+  if (description.length > DESCRIPTION_MAX){
+    return { ok: false, error: "Your description can be at most " + DESCRIPTION_MAX + " characters.", description: description };
+  }
+  if (description && containsProfanity(description)){
+    return { ok: false, error: "That description isn’t allowed — please reword it.", description: description };
+  }
+  return { ok: true, description: description };
+}
+
+// ── Character avatars ──
+// Five characters from a picture Paul supplied (15 Dec 2026), kept as
+// avatars/*.png next to these pages. There are no emoji avatars: a player
+// who hasn't chosen one yet — and every new guest — starts on the default
+// character, the Blue Lion (DEFAULT_AVATAR_ID). Paths are relative so they
+// work under the GitHub Pages subpath.
+const DEFAULT_AVATAR_ID = "lion";
+const AVATARS = [
+  { id: "eagle", name: "Eagle", src: "avatars/eagle.png" },
+  { id: "tiger", name: "Pink Tiger", src: "avatars/tiger.png" },
+  { id: "lion", name: "Blue Lion", src: "avatars/lion.png" },
+  { id: "chick", name: "Chick", src: "avatars/chick.png" },
+  { id: "sheep", name: "Sheep", src: "avatars/sheep.png" }
+];
+function avatarById(id){
+  for (let i = 0; i < AVATARS.length; i++) if (AVATARS[i].id === id) return AVATARS[i];
+  return null;
+}
+function avatarHTML(record){
+  const av = avatarById(record && record.avatarId) || avatarById(DEFAULT_AVATAR_ID);
+  return '<img class="avatar-img" src="' + av.src + '" alt="' + av.name + '">';
+}
+function avatarPresenceHTML(record, online){
+  return '<span class="avatar-wrap">' + avatarHTML(record) +
+    '<span class="pdot' + (online ? " on" : "") + '"></span></span>';
+}
+
+// ── Firebase config check & analytics ──
+function isFirebaseConfigured(cfg){
+  if (!cfg) return false;
+  const required = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"];
+  return required.every(function(key){
+    const value = cfg[key];
+    return typeof value === "string" && value.trim().length > 0 &&
+      value.indexOf("YOUR_") === -1 && value.indexOf("example") === -1;
+  }) && /^https:\/\//.test(cfg.databaseURL);
+}
+function initAnalytics(){
+  const code = typeof window.GOATCOUNTER_CODE === "string" ? window.GOATCOUNTER_CODE.trim() : "";
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(code)) return;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://gc.zgo.at/count.js";
+  script.setAttribute("data-goatcounter", "https://" + code + ".goatcounter.com/count");
+  document.head.appendChild(script);
+}
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function makeCode(){
+  let code = "";
+  const values = new Uint32Array(6);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(values);
+  for (let i = 0; i < 6; i++){
+    const n = window.crypto && window.crypto.getRandomValues ? values[i] : Math.floor(Math.random() * 4294967296);
+    code += CODE_CHARS[n % CODE_CHARS.length];
+  }
+  return code;
+}
+function validCodeFormat(code){
+  return /^[A-Z2-9]{6}$/.test(code) && code.split("").every(function(ch){ return CODE_CHARS.indexOf(ch) !== -1; });
+}
+
+// ── Guest profiles ──
+// Guests never touch the database: their name, character, description and
+// counter-privacy choice live in localStorage on this device only.
+const GUEST_KEY = "rrgGuestProfile";
+function guestGet(){
+  try {
+    const raw = lsGet(GUEST_KEY);
+    const g = raw ? JSON.parse(raw) : null;
+    return g && typeof g === "object" ? g : null;
+  } catch(e){ return null; }
+}
+function guestSet(g){
+  try { lsSet(GUEST_KEY, JSON.stringify(g || {})); } catch(e){}
+}
+function guestClear(){ lsSet(GUEST_KEY, ""); }
+function guestComplete(){
+  const g = guestGet();
+  if (!g) return false;
+  if (!g.avatarId || !avatarById(g.avatarId)) return false;
+  return validateUsername(g.name || "").ok;
+}
+// Guest "verses memorised" is a session-only count (Paul addendum, 16 Dec
+// 2026): kept in sessionStorage, gone when the tab closes, and labelled as
+// session-only wherever it is shown. Same ≥90% rule as signed-in players.
+const GUEST_VERSES_KEY = "rrgGuestVerses";
+function guestVersesGet(){
+  try {
+    const raw = ssGet(GUEST_VERSES_KEY);
+    const o = raw ? JSON.parse(raw) : {};
+    return o && typeof o === "object" ? o : {};
+  } catch(e){ return {}; }
+}
+function guestVerseAdd(chapter, verses, pct){
+  if (pct < 90 || !verses || !verses.length) return;
+  const o = guestVersesGet();
+  verses.forEach(function(v){ o[chapter + ":" + v] = true; });
+  try { ssSet(GUEST_VERSES_KEY, JSON.stringify(o)); } catch(e){}
+}
+function guestVersesCount(){ return Object.keys(guestVersesGet()).length; }
+
+// ── Counters (verses memorised · words revealed) ──
+// versesMemorised lives in the signed-in user's stats as an object keyed
+// "chapter:verse" (written by RRG.recordGame at ≥90%). wordsRevealed is a
+// plain number in the same stats node, written by the 13 Pages site build
+// (blackout-mode words uncovered there) — this side only reads it.
+function versesMemorisedCount(stats){
+  if (!stats || !stats.versesMemorised || typeof stats.versesMemorised !== "object") return 0;
+  return Object.keys(stats.versesMemorised).length;
+}
+function wordsRevealedCount(stats){ return (stats && stats.wordsRevealed) || 0; }
+function countersText(stats){
+  return "📖 " + versesMemorisedCount(stats) + " verses memorised · 🔎 " + wordsRevealedCount(stats) + " words revealed";
+}
+function countersVisibleFor(profileLike){
+  // "Show my counters on my profile" — default ON; only an explicit false hides them.
+  return !profileLike || profileLike.showCounters !== false;
+}
+function profilePreviewHTML(identity, opts){
+  // The friend-facing profile card: avatar + presence, name, description,
+  // and the counters line ONLY when the owner lets others see it
+  // (opts.stats supplies their stats). Used for the live preview in profile
+  // creation and for viewing a friend's profile on the homepage.
+  opts = opts || {};
+  let html = '<div class="preview-card">' + avatarPresenceHTML(identity, opts.online !== false) +
+    '<div class="preview-main"><b>' + escapeHTML(identity.name || "Your name") + "</b>" +
+    '<span class="desc-line">' + escapeHTML(identity.description || "No description yet") + "</span>";
+  if (opts.stats && countersVisibleFor(identity)){
+    html += '<div class="counters-line">' + countersText(opts.stats) + "</div>";
+  }
+  html += "</div></div>";
+  return html;
+}
+
+// ── Background music: tracks & per-player preferences ──
+// Five licence-clean instrumental tracks (see research-v2.md §3 and the
+// credits line in game.html). Preferences are per player, in localStorage,
+// and are shared by the game page and the Settings page.
+const MUSIC_TRACKS = [
+  { id: "meditation", title: "Meditation Impromptu 01", by: "Kevin MacLeod", mood: "Calm · solo piano", src: "music/meditation-impromptu-01.mp3" },
+  { id: "inspired", title: "Inspired", by: "Kevin MacLeod", mood: "Gentle uplifting · bright guitar & synths", src: "music/inspired.mp3" },
+  { id: "carefree", title: "Carefree", by: "Kevin MacLeod", mood: "Playful · sunny ukulele", src: "music/carefree.mp3" },
+  { id: "lofi", title: "Lofi Study – Calm Peaceful Chill Hop", by: "FASSounds", mood: "Focused · lo-fi chill hop", src: "music/lofi-study.mp3" },
+  { id: "gymnopedie", title: "Gymnopedie No 1", by: "Erik Satie · perf. Kevin MacLeod", mood: "Peaceful · reverent solo piano", src: "music/gymnopedie-no-1.mp3" }
+];
+const MUSIC_DEFAULT_TRACK = "meditation";
+function musicTrackById(id){
+  for (let i = 0; i < MUSIC_TRACKS.length; i++) if (MUSIC_TRACKS[i].id === id) return MUSIC_TRACKS[i];
+  return null;
+}
+function musicPrefEnabled(){ return lsGet("rrgMusicEnabled") !== "0"; }
+function musicPrefTrack(){ return lsGet("rrgMusicTrack") || ""; }
+function musicPrefVolume(){
+  const v = parseFloat(lsGet("rrgMusicVol"));
+  return isNaN(v) ? 0.7 : Math.min(1, Math.max(0, v));
+}
+function musicPrefMuted(){ return lsGet("rrgMusicMuted") === "1"; }
+function musicPrefDucking(){ return lsGet("rrgDucking") !== "0"; }
+function musicPrefSet(patch){
+  if (patch.enabled !== undefined) lsSet("rrgMusicEnabled", patch.enabled ? "1" : "0");
+  if (patch.track !== undefined) lsSet("rrgMusicTrack", patch.track || "");
+  if (patch.volume !== undefined) lsSet("rrgMusicVol", String(Math.min(1, Math.max(0, patch.volume))));
+  if (patch.muted !== undefined) lsSet("rrgMusicMuted", patch.muted ? "1" : "");
+  if (patch.ducking !== undefined) lsSet("rrgDucking", patch.ducking ? "1" : "0");
+}
+
+// ── 3D character carousel ──
+// Paul's addendum (16 Dec 2026): the "Choose your character" screen is a 3D
+// carousel — the chosen character sits front and centre, larger; the others
+// fan out to the sides, smaller and angled (CSS 3D transforms). Tapping a
+// side card rotates the carousel to bring that character to the front;
+// arrows and swipe work too. Used in profile creation AND Edit profile.
+function createCarousel(container, options){
+  options = options || {};
+  function indexOf(id){
+    for (let i = 0; i < AVATARS.length; i++) if (AVATARS[i].id === id) return i;
+    return 2; // Blue Lion
+  }
+  let selIdx = indexOf(options.selectedId || DEFAULT_AVATAR_ID);
+  container.innerHTML = "";
+  container.classList.add("car-wrap");
+  const stage = document.createElement("div");
+  stage.className = "car-stage";
+  const cards = AVATARS.map(function(av){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "car-card";
+    b.setAttribute("data-avatar", av.id);
+    b.setAttribute("aria-label", "Choose " + av.name);
+    b.innerHTML = '<img src="' + av.src + '" alt="' + av.name + '"><span class="avatar-name">' + av.name + "</span>";
+    b.addEventListener("click", function(){ select(av.id, true); });
+    stage.appendChild(b);
+    return b;
+  });
+  container.appendChild(stage);
+  const nav = document.createElement("div");
+  nav.className = "car-nav";
+  nav.innerHTML = '<button type="button" class="car-arrow" data-car-prev aria-label="Previous character">‹</button>' +
+    '<span class="car-front-name"></span>' +
+    '<button type="button" class="car-arrow" data-car-next aria-label="Next character">›</button>';
+  container.appendChild(nav);
+  const nameEl = nav.querySelector(".car-front-name");
+  function offsetFor(i){
+    const n = AVATARS.length;
+    let off = i - selIdx;
+    while (off > n / 2) off -= n;
+    while (off < -n / 2) off += n;
+    return off;
+  }
+  function render(){
+    cards.forEach(function(card, i){
+      const off = offsetFor(i);
+      const a = Math.abs(off);
+      card.style.transform = "translateX(" + (off * 58) + "%) rotateY(" + (off * -42) + "deg) translateZ(" + (-a * 110) + "px) scale(" + (1 - a * 0.16) + ")";
+      card.style.zIndex = String(10 - a);
+      card.style.opacity = String(1 - a * 0.18);
+      card.classList.toggle("front", off === 0);
+    });
+    nameEl.textContent = AVATARS[selIdx].name;
+  }
+  function select(id, fire){
+    const idx = indexOf(id);
+    if (idx !== selIdx){
+      selIdx = idx;
+      render();
+      if (fire && typeof options.onSelect === "function") options.onSelect(id);
+    } else {
+      render();
+    }
+  }
+  nav.querySelector("[data-car-prev]").addEventListener("click", function(){
+    select(AVATARS[(selIdx + AVATARS.length - 1) % AVATARS.length].id, true);
+  });
+  nav.querySelector("[data-car-next]").addEventListener("click", function(){
+    select(AVATARS[(selIdx + 1) % AVATARS.length].id, true);
+  });
+  let startX = null;
+  stage.addEventListener("pointerdown", function(ev){ startX = ev.clientX; });
+  stage.addEventListener("pointerup", function(ev){
+    if (startX === null) return;
+    const dx = ev.clientX - startX;
+    startX = null;
+    if (dx <= -40) select(AVATARS[(selIdx + 1) % AVATARS.length].id, true);
+    else if (dx >= 40) select(AVATARS[(selIdx + AVATARS.length - 1) % AVATARS.length].id, true);
+  });
+  render();
+  return {
+    getSelected: function(){ return AVATARS[selIdx].id; },
+    setSelected: function(id){ select(id, false); },
+    refresh: render
+  };
+}
+
+// ── RRG account core ──
+// Email-link sign-in, saved stats and friends (Firebase Auth + RTDB).
+// Guests can do everything without an account; sign-in only adds saved
+// stats, a friends list and the counters. Emails are NEVER written to the
+// database or shown to other players. If Firebase is unconfigured or fails
+// to load, RRG.available stays false and every page degrades gracefully.
+const RRG = {
+  available: false, ready: false, user: null, profile: null, stats: null,
+  friends: {}, friendInfo: {},
+  _auth: null, _db: null, _started: false,
+  _cbs: [], _listeners: [], _friendRefs: {}, _presenceRef: null
+};
+function rrgEmit(){
+  RRG._cbs.slice().forEach(function(cb){ try { cb(RRG); } catch(e){} });
+}
+RRG.onChange = function(cb){
+  RRG._cbs.push(cb);
+  if (RRG.ready){ try { cb(RRG); } catch(e){} }
+};
+RRG.db = function(){ return RRG._db; };
+RRG.auth = function(){ return RRG._auth; };
+function rrgIsSigninPage(){
+  const p = window.location.pathname || "";
+  return /(^|\/)index\.html$/.test(p) || /(^|\/)$/.test(p);
+}
+async function rrgClaimFriendCode(uid){
+  const db = RRG._db;
+  for (let i = 0; i < 10; i++){
+    const code = makeCode();
+    try {
+      const result = await db.ref("friendCodes/" + code).transaction(function(current){
+        return current === null ? uid : undefined;
+      });
+      if (result && result.committed) return code;
+    } catch(e){}
+  }
+  return "";
+}
+function rrgSetPresence(){
+  if (!RRG.user || !RRG._db) return;
+  try {
+    const ref = RRG._db.ref("presence/" + RRG.user.uid);
+    RRG._presenceRef = ref;
+    ref.set({ online: true, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+    try { ref.onDisconnect().cancel(); } catch(e){}
+    ref.onDisconnect().update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+  } catch(e){}
+}
+function rrgListen(ref, callback){
+  const wrapped = function(snapshot){ callback(snapshot); };
+  RRG._listeners.push({ ref: ref, callback: wrapped });
+  ref.on("value", wrapped, function(){});
+}
+function rrgDetachUserListeners(){
+  RRG._listeners.forEach(function(entry){
+    try { entry.ref.off("value", entry.callback); } catch(e){}
+  });
+  RRG._listeners = [];
+  Object.keys(RRG._friendRefs).forEach(function(fuid){
+    const refs = RRG._friendRefs[fuid];
+    try { refs.profileRef.off("value", refs.profileCb); } catch(e){}
+    try { refs.presenceRef.off("value", refs.presenceCb); } catch(e){}
+  });
+  RRG._friendRefs = {};
+}
+function rrgSyncFriendListeners(){
+  const db = RRG._db;
+  Object.keys(RRG._friendRefs).forEach(function(fuid){
+    if (!RRG.friends[fuid]){
+      const refs = RRG._friendRefs[fuid];
+      try { refs.profileRef.off("value", refs.profileCb); } catch(e){}
+      try { refs.presenceRef.off("value", refs.presenceCb); } catch(e){}
+      delete RRG._friendRefs[fuid];
+      delete RRG.friendInfo[fuid];
+    }
+  });
+  Object.keys(RRG.friends).forEach(function(fuid){
+    if (RRG._friendRefs[fuid]) return;
+    RRG.friendInfo[fuid] = RRG.friendInfo[fuid] || {};
+    const profileRef = db.ref("users/" + fuid + "/profile");
+    const presenceRef = db.ref("presence/" + fuid);
+    const profileCb = function(snapshot){
+      const value = snapshot.val() || {};
+      const info = RRG.friendInfo[fuid] || (RRG.friendInfo[fuid] = {});
+      info.name = value.username || value.displayName || info.name || "Player";
+      if (value.avatarId) info.avatarId = value.avatarId;
+      info.description = value.description || "";
+      info.showCounters = value.showCounters;
+      rrgEmit();
+    };
+    const presenceCb = function(snapshot){
+      const info = RRG.friendInfo[fuid] || (RRG.friendInfo[fuid] = {});
+      info.presence = snapshot.val();
+      rrgEmit();
+    };
+    RRG._friendRefs[fuid] = { profileRef: profileRef, profileCb: profileCb, presenceRef: presenceRef, presenceCb: presenceCb };
+    profileRef.on("value", profileCb, function(){});
+    presenceRef.on("value", presenceCb, function(){});
+    db.ref("users/" + fuid + "/stats").once("value").then(function(snapshot){
+      const info = RRG.friendInfo[fuid] || (RRG.friendInfo[fuid] = {});
+      info.stats = snapshot.val();
+      rrgEmit();
+    }).catch(function(){});
+  });
+}
+function rrgAttachUserListeners(){
+  const db = RRG._db, uid = RRG.user.uid;
+  rrgListen(db.ref("users/" + uid + "/profile"), function(snapshot){
+    const value = snapshot.val();
+    if (value){ RRG.profile = value; rrgEmit(); }
+  });
+  rrgListen(db.ref("users/" + uid + "/stats"), function(snapshot){
+    RRG.stats = snapshot.val();
+    rrgEmit();
+  });
+  rrgListen(db.ref("users/" + uid + "/friends"), function(snapshot){
+    RRG.friends = snapshot.val() || {};
+    rrgSyncFriendListeners();
+    rrgEmit();
+  });
+}
+async function rrgLoadAccount(user){
+  RRG.user = user;
+  const db = RRG._db, uid = user.uid;
+  try {
+    const profileRef = db.ref("users/" + uid + "/profile");
+    const snapshot = await profileRef.once("value");
+    const profile = snapshot.val() || {};
+    // Migration: the earlier build stored the player's name as displayName.
+    if (!profile.username && profile.displayName){
+      profile.username = profile.displayName;
+      try { await profileRef.child("username").set(profile.username); } catch(e){}
+    }
+    if (!profile.friendCode){
+      profile.friendCode = await rrgClaimFriendCode(uid);
+      if (profile.friendCode) await profileRef.child("friendCode").set(profile.friendCode);
+    }
+    RRG.profile = profile;
+  } catch(e){
+    if (!RRG.profile) RRG.profile = {};
+  }
+  rrgSetPresence();
+  rrgAttachUserListeners();
+}
+RRG.init = function(){
+  if (RRG._started) return;
+  RRG._started = true;
+  const cfg = window.FIREBASE_CONFIG;
+  if (!isFirebaseConfigured(cfg) || typeof firebase === "undefined" || !firebase.auth || !firebase.database){
+    RRG.available = false;
+    RRG.ready = true;
+    rrgEmit();
+    return;
+  }
+  try {
+    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(cfg);
+    RRG._db = firebase.database();
+    RRG._auth = firebase.auth();
+    RRG.available = true;
+  } catch(e){
+    RRG.available = false;
+    RRG.ready = true;
+    rrgEmit();
+    return;
+  }
+  // An email sign-in link that lands on any page other than the sign-in
+  // page is handed to index.html to complete (same origin, so the query
+  // string carries everything Firebase needs).
+  try {
+    if (RRG._auth.isSignInWithEmailLink(window.location.href) && !rrgIsSigninPage()){
+      rrgGo("index.html" + window.location.search);
+      return;
+    }
+  } catch(e){}
+  RRG._auth.onAuthStateChanged(function(user){
+    if (user){
+      rrgLoadAccount(user).then(function(){
+        RRG.ready = true;
+        rrgEmit();
+      });
+    } else {
+      rrgDetachUserListeners();
+      RRG.user = null; RRG.profile = null; RRG.stats = null;
+      RRG.friends = {}; RRG.friendInfo = {}; RRG._presenceRef = null;
+      RRG.ready = true;
+      rrgEmit();
+    }
+  });
+};
+RRG.username = function(){
+  if (!RRG.profile) return "";
+  return RRG.profile.username || RRG.profile.displayName || "";
+};
+RRG.profileComplete = function(){
+  if (!RRG.user) return false;
+  const name = RRG.username();
+  return !!name && validateUsername(name).ok;
+};
+RRG.identity = function(){
+  if (RRG.user && RRG.profile){
+    return {
+      name: RRG.username(), avatarId: RRG.profile.avatarId || "",
+      description: RRG.profile.description || "",
+      showCounters: RRG.profile.showCounters,
+      friendCode: RRG.profile.friendCode || "", guest: false
+    };
+  }
+  const g = guestGet();
+  if (g){
+    return {
+      name: g.name || "", avatarId: g.avatarId || "",
+      description: g.description || "", showCounters: g.showCounters,
+      friendCode: "", guest: true
+    };
+  }
+  return null;
+};
+RRG.saveProfile = async function(data){
+  const updates = {};
+  if (data.username !== undefined){
+    const check = validateUsername(data.username);
+    if (!check.ok) return false;
+    updates.username = check.name;
+    updates.displayName = check.name;
+  }
+  if (data.avatarId !== undefined && data.avatarId) updates.avatarId = data.avatarId;
+  if (data.description !== undefined){
+    const d = validateDescription(data.description);
+    if (!d.ok) return false;
+    updates.description = d.description;
+  }
+  if (data.showCounters !== undefined) updates.showCounters = !!data.showCounters;
+  if (RRG.user){
+    try {
+      await RRG._db.ref("users/" + RRG.user.uid + "/profile").update(updates);
+    } catch(e){ return false; }
+    RRG.profile = Object.assign({}, RRG.profile || {}, updates);
+    rrgEmit();
+    return true;
+  }
+  const g = guestGet() || {};
+  if (updates.username) g.name = updates.username;
+  if (updates.avatarId) g.avatarId = updates.avatarId;
+  if (updates.description !== undefined) g.description = updates.description;
+  if (updates.showCounters !== undefined) g.showCounters = updates.showCounters;
+  guestSet(g);
+  rrgEmit();
+  return true;
+};
+RRG.sendLink = async function(email, returnUrl){
+  if (!RRG._auth) throw new Error("Accounts are unavailable right now.");
+  const url = returnUrl || window.location.href.split(/[?#]/)[0];
+  await RRG._auth.sendSignInLinkToEmail(email, { url: url, handleCodeInApp: true });
+  lsSet("rrgSignInEmail", email);
+  return true;
+};
+RRG.validEmail = function(email){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email); };
+RRG.isEmailLink = function(){
+  try { return !!(RRG._auth && RRG._auth.isSignInWithEmailLink(window.location.href)); }
+  catch(e){ return false; }
+};
+RRG.completeEmailLink = async function(){
+  if (!RRG.isEmailLink()) return false;
+  let email = lsGet("rrgSignInEmail");
+  if (!email && typeof window.prompt === "function"){
+    email = window.prompt("Please confirm the email address you used to request the sign-in link:");
+  }
+  if (!email) return false;
+  await RRG._auth.signInWithEmailLink(email, window.location.href);
+  lsSet("rrgSignInEmail", "");
+  return true;
+};
+RRG.signOut = async function(){
+  if (!RRG._auth) return;
+  try {
+    if (RRG._presenceRef) await RRG._presenceRef.update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+  } catch(e){}
+  try { await RRG._auth.signOut(); } catch(e){}
+};
+RRG.addFriendByCode = async function(codeRaw){
+  if (!RRG.user) return { ok: false, msg: "Sign in first, then you can add friends." };
+  const code = String(codeRaw || "").trim().toUpperCase();
+  if (!validCodeFormat(code)) return { ok: false, msg: "Please enter a six-character friend code." };
+  if (RRG.profile && code === RRG.profile.friendCode){
+    return { ok: false, msg: "That's your own friend code — give it to a friend so they can add you." };
+  }
+  try {
+    const db = RRG._db;
+    const snapshot = await db.ref("friendCodes/" + code).once("value");
+    const friendUid = snapshot.val();
+    if (!friendUid || typeof friendUid !== "string"){
+      return { ok: false, msg: "That friend code wasn't found. Check the code and try again." };
+    }
+    if (friendUid === RRG.user.uid){
+      return { ok: false, msg: "That's your own friend code — give it to a friend so they can add you." };
+    }
+    if (RRG.friends && RRG.friends[friendUid]){
+      return { ok: false, msg: "You're already friends with them. ✓" };
+    }
+    const profileSnapshot = await db.ref("users/" + friendUid + "/profile").once("value");
+    const theirProfile = profileSnapshot.val() || {};
+    const theirName = theirProfile.username || theirProfile.displayName || "Player";
+    const myName = RRG.username() || "Player";
+    const now = Date.now();
+    const updates = {};
+    // Mutual add: one code entry befriends both ways. The rules let a
+    // signed-in player write their own entry in someone else's list.
+    updates["users/" + RRG.user.uid + "/friends/" + friendUid] = { name: theirName, code: code, addedAt: now };
+    updates["users/" + friendUid + "/friends/" + RRG.user.uid] = { name: myName, code: (RRG.profile && RRG.profile.friendCode) || "", addedAt: now };
+    await db.ref().update(updates);
+    return { ok: true, msg: "🎉 You and " + theirName + " are now friends.", name: theirName };
+  } catch(e){
+    return { ok: false, msg: "That friend couldn't be added just then. Please check your connection and try again." };
+  }
+};
+RRG.removeFriend = async function(friendUid){
+  if (!RRG.user || !friendUid) return { ok: false, msg: "That friend couldn't be removed just then." };
+  const info = RRG.friendInfo[friendUid] || {};
+  const entry = (RRG.friends || {})[friendUid] || {};
+  const name = info.name || entry.name || "Player";
+  try {
+    const updates = {};
+    // Mutual removal: clear my entry in their list and their entry in mine.
+    updates["users/" + RRG.user.uid + "/friends/" + friendUid] = null;
+    updates["users/" + friendUid + "/friends/" + RRG.user.uid] = null;
+    await RRG._db.ref().update(updates);
+    return { ok: true, msg: "🗑️ " + name + " removed from your friends.", name: name };
+  } catch(e){
+    return { ok: false, msg: "That friend couldn't be removed just then. Please check your connection and try again.", name: name };
+  }
+};
+RRG.recordGame = function(grade, modePlayed, passageInfo){
+  // Never rejects: a failed stats write must not disturb results or the
+  // leaderboard, so callers can simply fire and forget. The transaction
+  // mutates the existing stats node, so fields written by other parts of
+  // the project (e.g. wordsRevealed from the 13 Pages site) are preserved.
+  if (!RRG.user || !RRG.available) return Promise.resolve(false);
+  try {
+    const entry = {
+      pct: grade.pct, correct: grade.correct, total: grade.total, mode: modePlayed,
+      passage: { translation: passageInfo.translation, chapter: passageInfo.chapter, verses: passageInfo.from + "-" + passageInfo.to, label: passageInfo.label },
+      at: Date.now()
+    };
+    const verses = passageInfo.verses || [];
+    const chapter = passageInfo.chapter;
+    const ref = RRG._db.ref("users/" + RRG.user.uid + "/stats");
+    return ref.transaction(function(current){
+      const stats = current || { gamesPlayed: 0, wins: 0, bestPct: 0, totalPctSum: 0, totalWordsCorrect: 0, totalWords: 0, lastPlayed: 0, history: [] };
+      stats.gamesPlayed = (stats.gamesPlayed || 0) + 1;
+      stats.bestPct = Math.max(stats.bestPct || 0, grade.pct);
+      stats.totalPctSum = (stats.totalPctSum || 0) + grade.pct;
+      stats.totalWordsCorrect = (stats.totalWordsCorrect || 0) + grade.correct;
+      stats.totalWords = (stats.totalWords || 0) + grade.total;
+      stats.lastPlayed = Date.now();
+      if (grade.pct >= 90 && verses.length){
+        stats.versesMemorised = stats.versesMemorised || {};
+        verses.forEach(function(v){ stats.versesMemorised[chapter + ":" + v] = true; });
+      }
+      let history = [];
+      if (Array.isArray(stats.history)) history = stats.history.slice();
+      else if (stats.history && typeof stats.history === "object") history = Object.keys(stats.history).sort().map(function(k){ return stats.history[k]; });
+      history.unshift(entry);
+      stats.history = history.slice(0, 10);
+      return stats;
+    }).then(function(){ return true; }).catch(function(){ return false; });
+  } catch(e){
+    return Promise.resolve(false);
+  }
+};
+RRG.deleteAccount = async function(typed){
+  // Danger zone (Settings). Gated twice: the Settings page only enables
+  // its button when "DELETE" has been typed, and this function re-checks.
+  if (!RRG.user) return { ok: false, msg: "You need to be signed in to delete an account." };
+  if (typed !== "DELETE") return { ok: false, msg: "Type DELETE to confirm first." };
+  const user = RRG.user, uid = user.uid, db = RRG._db;
+  const myCode = RRG.profile && RRG.profile.friendCode;
+  try {
+    // Remove me from every friend's list first — the rules allow writing
+    // the entry keyed by my own uid in someone else's friends list.
+    const friendUids = Object.keys(RRG.friends || {});
+    for (let i = 0; i < friendUids.length; i++){
+      try { await db.ref("users/" + friendUids[i] + "/friends/" + uid).remove(); } catch(e){}
+    }
+    if (myCode){ try { await db.ref("friendCodes/" + myCode).remove(); } catch(e){} }
+    try { await db.ref("presence/" + uid).remove(); } catch(e){}
+    try { await db.ref("users/" + uid).remove(); } catch(e){}
+    await user.delete();
+  } catch(e){
+    if (e && e.code === "auth/requires-recent-login"){
+      return { ok: false, msg: "For safety, Firebase needs a fresh sign-in before deleting. Sign out, sign in again, then delete straight away." };
+    }
+    return { ok: false, msg: "The account couldn't be fully deleted just then (" + (e && e.message ? e.message : "unknown error") + "). Some data may already have been removed." };
+  }
+  try { await RRG._auth.signOut(); } catch(e){}
+  return { ok: true, msg: "Account deleted." };
+};
+function rrgAddButtonHTML(record){
+  if (!RRG.user || !RRG.profile || !record || !record.friendCode) return "";
+  if (record.friendCode === RRG.profile.friendCode) return "";
+  const isFriend = Object.keys(RRG.friends || {}).some(function(uid){
+    return RRG.friends[uid] && RRG.friends[uid].code === record.friendCode;
+  });
+  if (isFriend) return ' <span class="note">· friends ✓</span>';
+  return ' <button type="button" class="small" data-addfriend="' + escapeHTML(record.friendCode) + '">➕ Add friend</button>';
+}
+
+// ── Shared shell: slim top bar + mobile bottom tab bar ──
+// Hub-and-spoke with a thin shared shell (see research-nav.md): one Muse-
+// themed top bar on every page — project mark at left (click = Home), the
+// two part links with the current part as an active pill, and the player's
+// identity chip at far right (opens Settings). On mobile the part links
+// condense into a 3-item bottom tab bar (Home / Read / Play) on hub-level
+// pages. The Read link points at the live 13 Pages site and opens in the
+// SAME tab: it is a different origin, so sign-in cannot carry across —
+// continuity there is visual only, and nothing here fakes it.
+function rrgPageName(){
+  const p = window.location.pathname || "";
+  if (/game\.html$/.test(p)) return "game";
+  if (/settings\.html$/.test(p)) return "settings";
+  if (/home\.html$/.test(p)) return "home";
+  return "signin";
+}
+function renderShell(){
+  const page = rrgPageName();
+  const idn = RRG.identity();
+  const chipName = idn ? (idn.name || (idn.guest ? "Guest" : "Player")) : "Visitor";
+  const chipAv = idn ? idn.avatarId : "";
+  const bar = $("topbar");
+  if (bar){
+    bar.className = "topbar";
+    bar.innerHTML =
+      '<a class="tb-mark' + (page === "home" ? " active" : "") + '" href="home.html">📖 <b>13 Pages</b></a>' +
+      '<nav class="tb-links">' +
+        '<a class="tb-link" href="https://13pages.github.io/">📖 Read</a>' +
+        '<a class="tb-link' + (page === "game" ? " active" : "") + '" href="game.html">🎮 Reciting Game</a>' +
+      "</nav>" +
+      '<a class="tb-chip" href="settings.html">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></a>";
+  }
+  const tabs = $("tabbar");
+  if (tabs){
+    tabs.className = "tabbar";
+    tabs.innerHTML =
+      '<a href="home.html" class="' + (page === "home" ? "active" : "") + '">🏠<span>Home</span></a>' +
+      '<a href="https://13pages.github.io/">📖<span>Read</span></a>' +
+      '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
+  }
+}

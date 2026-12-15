@@ -3,2097 +3,351 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Revelation Reciting Game — 13 Pages</title>
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root{
-    --paper:#F7FAFC; --paper-2:#EFF5FB; --ink:#101418; --ink-mid:#3D4C5C; --ink-light:#5B6B7B;
-    --border:#DCE5EE; --border-strong:#C9D6E4; --inset:#EAF1F8; --inset-2:#EFF5FB;
-    --accent:#0064D1; --accent-hover:#0053AE;
-    --accent-tint:#EFF5FB; --accent-border:#BFD9F2;
-    --red:#D92D20; --orange:#DC6803; --green:#12805C;
-    --green-tint:#E8F7EE; --green-border:#A9DFC0;
-    /* legacy aliases so older inline styles keep working on the new theme */
-    --gold:#0064D1; --gold-light:#4C9AFF; --parchment:#FFFFFF; --parchment-dark:#EAF1F8;
-    --panel:#FFFFFF; --rule:#DCE5EE;
-    --shadow:0 1px 3px rgba(16,42,80,.06), 0 8px 24px rgba(16,42,80,.06);
-  }
-  body{ font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        background:var(--paper); color:var(--ink);
-        max-width:860px; margin:0 auto; padding:24px 16px 64px; font-size:17px; line-height:1.55; }
-  header{ text-align:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
-  h1{ font-weight:700; font-size:2rem; letter-spacing:-.02em; color:var(--ink); }
-  h1 .gold{ color:var(--accent); }
-  .tagline{ color:var(--ink-light); margin-top:5px; }
-  .backlink{ display:inline-block; margin-top:8px; color:var(--accent); text-decoration:none; font-size:.95rem; font-weight:600; }
-  .backlink:hover{ text-decoration:underline; }
-  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:20px;
-          padding:22px 24px; margin-bottom:18px; box-shadow:var(--shadow); }
-  .panel h2{ font-size:1.02rem; font-weight:600; letter-spacing:-.01em; margin-bottom:12px; color:var(--ink); }
-  .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
-  .field{ display:flex; flex-direction:column; gap:4px; }
-  .field label{ font-size:.76rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-light); }
-  select, textarea, input[type="text"], input[type="email"]{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
-    border:1px solid var(--border-strong); border-radius:12px; padding:9px 12px; }
-  select:focus, textarea:focus, input[type="text"]:focus, input[type="email"]:focus{
-    outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,100,209,.18); }
-  button.small{ padding:3px 14px; font-size:.8rem; margin-left:8px; }
-  .acct-stats{ font-size:1rem; color:var(--ink-mid); margin-top:6px; }
-  .acct-stats span{ display:inline-block; margin-right:14px; }
-  .friend-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight:700; letter-spacing:.14em; color:var(--accent); }
-  .setup-box{ border:1px solid var(--accent-border); border-radius:16px; padding:16px 18px; margin-top:14px; background:var(--accent-tint); }
-  .setup-box h2{ margin-bottom:6px; }
-  .field-error{ color:var(--red); font-size:.92rem; min-height:1.15em; margin-top:4px; }
-  .avatar-grid{ display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 4px; }
-  .avatar-pick{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 10px 7px;
-    border-radius:16px; border:1.5px solid var(--border); background:#fff; cursor:pointer; font-family:inherit;
-    transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease; }
-  .avatar-pick:hover{ background:var(--inset-2); color:inherit; border-color:var(--border-strong);
-    transform:translateY(-3px); box-shadow:0 8px 18px rgba(16,42,80,.12); }
-  .avatar-pick.selected{ border-color:var(--accent); background:var(--accent-tint); box-shadow:0 0 0 2px rgba(0,100,209,.35); }
-  .avatar-pick .avatar-img{ width:52px; height:52px; }
-  .avatar-name{ font-size:.72rem; font-weight:600; color:var(--ink-light); }
-  .avatar-pick.selected .avatar-name{ color:var(--accent); }
-  .avatar-img{ width:32px; height:32px; border-radius:50%; object-fit:cover; vertical-align:-9px;
-    border:1px solid var(--border); background:var(--inset); }
-  .profile-head{ font-size:1.3rem; margin-top:10px; display:flex; align-items:center; gap:11px; }
-  .profile-head .avatar-img{ width:46px; height:46px; vertical-align:middle; }
-  textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.6; }
-  button{ font-family:inherit; font-size:.95rem; font-weight:600; letter-spacing:.01em; cursor:pointer;
-    background:#fff; color:var(--ink); border:1px solid var(--border-strong); border-radius:999px;
-    padding:9px 20px; transition:background .15s, border-color .15s, color .15s, box-shadow .15s; }
-  button:hover{ background:var(--inset-2); border-color:var(--accent); color:var(--ink); }
-  button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  button.primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); color:#fff; }
-  button:disabled{ opacity:.45; cursor:not-allowed; }
-  .modes{ display:flex; gap:10px; margin-bottom:12px; }
-  .modes button.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  #studyText{ font-size:1.12rem; line-height:1.8; background:var(--inset); border:1px solid var(--border);
-    border-radius:14px; padding:18px 20px; }
-  #studyText .vnum, #resultText .vnum{ font-size:.68em; color:var(--accent); vertical-align:super; font-weight:700; margin:0 1px; }
-  .hidden{ display:none !important; }
-  #resultText{ font-size:1.12rem; line-height:1.85; background:var(--inset); border:1px solid var(--border);
-    border-radius:14px; padding:18px 20px; }
-  .w-missed{ color:var(--red); font-weight:700; }
-  .w-misspelt{ color:var(--orange); font-weight:700; border-bottom:2px dotted var(--orange); }
-  .w-wrong{ color:var(--red); font-weight:700; text-decoration:underline wavy var(--red) 1.5px; text-underline-offset:3px; }
-  .score-wrap{ display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
-  .score-big{ font-size:3.1rem; font-weight:800; letter-spacing:-.03em; color:var(--accent); line-height:1; }
-  .counts{ font-size:1rem; }
-  .counts span{ display:inline-block; margin-right:14px; }
-  .dot{ display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:baseline; }
-  .extras{ margin-top:10px; font-size:.95rem; color:var(--ink-mid); }
-  .extras .chip{ display:inline-block; background:var(--inset); border:1px solid var(--border);
-    border-radius:999px; padding:1px 10px; margin:2px 3px 2px 0; text-decoration:line-through; }
-  .legend{ font-size:.9rem; color:var(--ink-light); margin-top:10px; }
-  .note{ font-size:.92rem; color:var(--ink-light); margin-top:8px; }
-  #liveTranscript{ min-height:56px; background:var(--inset); border:1px solid var(--border); border-radius:12px;
-    padding:10px 12px; font-size:1.02rem; color:var(--ink-mid); }
-  #micHelp{ background:var(--accent-tint); border:1px solid var(--accent-border); border-radius:12px;
-    padding:10px 14px; font-size:.95rem; line-height:1.6; margin-bottom:12px; color:var(--ink-mid); }
-  .recording{ color:var(--red); font-weight:700; }
-  .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-  .room-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:2rem; font-weight:700; letter-spacing:.18em; color:var(--accent); }
-  .mp-list{ list-style:none; margin-top:8px; }
-  .mp-list li{ padding:8px 0; border-bottom:1px solid #E7EEF5; }
-  .mp-list li:last-child{ border-bottom:none; }
-  .winner-banner{ font-size:1.18rem; font-weight:600; color:var(--ink); background:var(--green-tint); border:1px solid var(--green-border); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
-  .leaderboard{ width:100%; border-collapse:collapse; font-size:.98rem; }
-  .leaderboard th, .leaderboard td{ padding:8px 6px; border-bottom:1px solid #E7EEF5; text-align:left; vertical-align:top; }
-  .leaderboard th{ font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-light); background:var(--inset-2); }
-  #mpRoomCodeInput{ text-transform:uppercase; letter-spacing:.12em; }
-
-  /* ── Onboarding overlay (v1.2.0) ── */
-  .ob-overlay{ position:fixed; inset:0; z-index:60; background:rgba(13,27,46,.48);
-    display:flex; align-items:center; justify-content:center; padding:18px;
-    animation:obFade .25s ease both; }
-  @keyframes obFade{ from{ opacity:0; } to{ opacity:1; } }
-  .ob-card{ position:relative; background:#fff; border:1px solid var(--border); border-radius:22px;
-    box-shadow:0 24px 60px rgba(13,42,86,.28); width:100%; max-width:430px;
-    max-height:calc(100vh - 36px); overflow:auto; padding:30px 28px 26px; }
-  .ob-card.shake{ animation:obShake .4s ease; }
-  @keyframes obShake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-7px); }
-    40%{ transform:translateX(6px); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(3px); } }
-  .ob-step{ animation:obSlide .32s ease both; }
-  @keyframes obSlide{ from{ opacity:0; transform:translateX(14px); } to{ opacity:1; transform:translateX(0); } }
-  .ob-close{ position:absolute; top:12px; right:12px; width:34px; height:34px; padding:0;
-    border-radius:50%; line-height:1; font-size:.95rem; color:var(--ink-light); z-index:2; }
-  .ob-dots{ display:flex; gap:7px; justify-content:center; margin:2px 0 16px; }
-  .ob-dot{ width:8px; height:8px; border-radius:50%; background:#D5E1EE; transition:background .3s, transform .3s; }
-  .ob-dot.on{ background:var(--accent); transform:scale(1.2); }
-  .ob-card h2{ font-size:1.35rem; font-weight:700; letter-spacing:-.01em; text-align:center; margin-bottom:8px; color:var(--ink); }
-  .ob-sub{ text-align:center; color:var(--ink-light); font-size:.98rem; }
-  .ob-glow{ position:relative; padding:16px 4px 6px; margin-bottom:6px; }
-  .ob-glow::before{ content:""; position:absolute; left:6%; right:6%; top:0; height:118px; border-radius:50%;
-    background:radial-gradient(closest-side, rgba(0,100,209,.22), rgba(0,100,209,0)); }
-  .ob-hero{ position:relative; display:flex; justify-content:center; gap:7px; }
-  .ob-hero img{ width:54px; height:54px; border-radius:50%; object-fit:cover; background:var(--inset);
-    border:2px solid #fff; box-shadow:0 6px 16px rgba(16,42,80,.18); }
-  .ob-benefits{ list-style:none; margin:16px 0 4px; }
-  .ob-benefits li{ background:var(--inset-2); border:1px solid var(--border); border-radius:12px;
-    padding:9px 13px; margin-bottom:8px; font-size:.97rem; }
-  .ob-wide{ width:100%; margin-top:10px; padding:12px 18px; font-size:1rem; }
-  .ob-textbtn{ display:block; margin:12px auto 0; background:none; border:none; padding:4px 8px;
-    color:var(--accent); font-size:.95rem; font-weight:600; cursor:pointer; }
-  .ob-textbtn:hover{ background:none; border:none; text-decoration:underline; color:var(--accent-hover); }
-  .ob-note{ text-align:center; font-size:.88rem; color:var(--ink-light); margin-top:12px; }
-  .ob-field{ margin-top:14px; }
-  .ob-field label{ display:block; font-size:.76rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-light); margin-bottom:4px; }
-  .ob-field input{ width:100%; }
-  .ob-mail{ font-size:2.7rem; text-align:center; line-height:1.1; }
-  .ob-pulse{ display:flex; gap:6px; justify-content:center; margin:16px 0 4px; }
-  .ob-pulse span{ width:9px; height:9px; border-radius:50%; background:var(--accent); animation:obPulse 1.2s ease-in-out infinite; }
-  .ob-pulse span:nth-child(2){ animation-delay:.15s; }
-  .ob-pulse span:nth-child(3){ animation-delay:.3s; }
-  @keyframes obPulse{ 0%,100%{ transform:scale(.6); opacity:.4; } 50%{ transform:scale(1); opacity:1; } }
-  .ob-checks{ list-style:none; margin:10px 0 2px; font-size:.92rem; }
-  .ob-checks li{ position:relative; color:var(--ink-light); padding:2px 0 2px 24px; transition:color .2s; }
-  .ob-checks li::before{ content:"•"; position:absolute; left:7px; font-weight:700; }
-  .ob-checks li.ok{ color:var(--green); }
-  .ob-checks li.ok::before{ content:"✓"; }
-  .ob-checks li.bad{ color:var(--red); }
-  .ob-checks li.bad::before{ content:"✗"; }
-  .ob-avatars{ justify-content:center; }
-  .ob-done-avatar{ text-align:center; margin-bottom:6px; }
-  .ob-done-avatar .avatar-img{ width:84px; height:84px; border-width:2px; }
-  .ob-done-code{ text-align:center; font-size:1.05rem; margin-top:8px; }
-
-  @media (max-width:560px){
-    body{ padding:14px 10px 48px; font-size:16px; }
-    .panel{ padding:16px; border-radius:18px; }
-    h1{ font-size:1.55rem; }
-    .score-big{ font-size:2.4rem; }
-    .avatar-pick .avatar-img{ width:44px; height:44px; }
-    .room-code{ font-size:1.6rem; }
-    .ob-card{ padding:24px 18px 20px; }
-    .ob-hero img{ width:44px; height:44px; }
-  }
-</style>
+<title>13 Pages Project — Sign in</title>
+<link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="narrow">
+<div id="topbar"></div>
 <header>
-  <h1>🎯 Revelation <span class="gold">Reciting Game</span></h1>
-  <p class="tagline">Pick your verses, hide the text, and recite from memory — by typing or by speaking.</p>
-  <a class="backlink" href="index.html">← Back to 13 Pages</a>
+  <h1>📖 13 <span class="gold">Pages</span></h1>
+  <p class="tagline">Read it. Hide it. Recite it. Welcome to the 13 Pages project.</p>
 </header>
 
-<div class="panel" id="setupPanel">
-  <h2>1 · Choose your verses</h2>
-  <div class="row">
-    <div class="field"><label for="versionSel">Version</label>
-      <select id="versionSel">
-        <option value="niv2011">NIV 2011</option>
-        <option value="niv1984">NIV 1984</option>
-        <option value="korean">개역한글 (Korean)</option>
-      </select></div>
-    <div class="field"><label for="chapterSel">Chapter</label><select id="chapterSel"></select></div>
-    <div class="field"><label for="fromSel">From verse</label><select id="fromSel"></select></div>
-    <div class="field"><label for="toSel">To verse</label><select id="toSel"></select></div>
+<div class="ob-card" id="flowCard">
+  <div class="ob-step" id="stepLoading">
+    <p class="ob-sub">Loading…</p>
   </div>
-  <p class="note" id="passageMeta"></p>
-</div>
 
-<div class="panel" id="multiplayerPanel">
-  <h2>👥 Multiplayer · 2–10 players</h2>
-  <div class="row">
-    <div class="field"><label for="mpNameInput">Your display name</label>
-      <input type="text" id="mpNameInput" maxlength="24" placeholder="e.g. Paul" autocomplete="name"></div>
+  <div class="ob-step hidden" id="stepChoice">
+    <div class="ob-glow"><div class="ob-hero">
+      <img src="avatars/eagle.png" alt="Eagle"><img src="avatars/tiger.png" alt="Pink Tiger"><img src="avatars/lion.png" alt="Blue Lion"><img src="avatars/chick.png" alt="Chick"><img src="avatars/sheep.png" alt="Sheep">
+    </div></div>
+    <h2>Play together — and keep your progress</h2>
+    <p class="ob-sub">Reading and reciting are free for everyone. An account simply remembers you between visits.</p>
+    <ul class="ob-benefits">
+      <li>📊 <b>Save your stats</b> — every score, your best %, and your history</li>
+      <li>📖 <b>Your counters</b> — verses memorised and words revealed, growing with you</li>
+      <li>👥 <b>Keep your friends</b> — add them once, play together any time</li>
+      <li>✨ <b>Your name &amp; character</b> — recognised everywhere in the project</li>
+    </ul>
+    <button type="button" class="primary ob-wide" id="choiceSignInBtn">🔑 Sign in / Create account</button>
+    <button type="button" class="ob-wide" id="choiceGuestBtn">Continue as guest</button>
+    <p class="ob-note">Guests play in full — just no saved stats, friends or counters. You can sign in any time.</p>
+    <p class="field-error hidden" id="acctOffNote" style="text-align:center;">Accounts are unavailable right now — you can still continue as a guest.</p>
   </div>
-  <div class="btn-row">
-    <button id="mpCreateBtn" class="primary">🏠 Create a match</button>
-  </div>
-  <div class="row" style="margin-top:14px;">
-    <div class="field"><label for="mpRoomCodeInput">Room code</label>
-      <input type="text" id="mpRoomCodeInput" maxlength="6" placeholder="ABC234" autocomplete="off"></div>
-    <div class="field"><button id="mpJoinBtn">🔑 Join with code</button></div>
-  </div>
-  <p class="note" id="mpStatus">Checking multiplayer…</p>
-  <p class="note">The host creates a match from the verses selected above. Friends can join from another computer, network or country with the six-character code. Solo play always remains available.</p>
-</div>
 
-<div class="panel" id="accountPanel">
-  <h2>👤 Your account · saved stats &amp; friends</h2>
-  <p class="note hidden" id="acctUnavailable">Accounts are unavailable right now — solo play and guest multiplayer still work exactly as normal.</p>
-  <div id="acctMain">
-    <div id="acctSignedOut">
-      <p class="note" style="font-style:normal;">Sign in with your email to save your stats and keep a friends list. No password — we email you a sign-in link. Playing as a guest still works for everything else.</p>
-      <div class="row" style="margin-top:10px;">
-        <div class="field"><label for="acctEmailInput">Email</label>
-          <input type="email" id="acctEmailInput" placeholder="you@example.com" autocomplete="email"></div>
-        <div class="field"><button id="acctSendLinkBtn" class="primary">📧 Email me a sign-in link</button></div>
-      </div>
+  <div class="ob-step hidden" id="stepEmail">
+    <h2>Sign in with your email</h2>
+    <p class="ob-sub">No password to remember — we email you a magic sign-in link. Tap it and you're in.</p>
+    <div class="ob-field">
+      <label for="emailInput">Email</label>
+      <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email">
     </div>
-    <div id="acctSignedIn" class="hidden">
-      <p>Signed in as <b id="acctEmailText"></b></p>
-      <div id="acctSetupPanel" class="setup-box hidden">
-        <h2>✨ Finish setting up your profile</h2>
-        <p class="note" style="font-style:normal;">Choose the username and picture other players will see. You can change them any time later.</p>
-        <div class="row" style="margin-top:10px;">
-          <div class="field"><label for="acctSetupNameInput">Username</label>
-            <input type="text" id="acctSetupNameInput" maxlength="20" placeholder="e.g. PaulInzon"></div>
-        </div>
-        <p class="field-error" id="acctSetupNameError"></p>
-        <div class="field"><label>Pick your picture</label>
-          <div class="avatar-grid" id="acctSetupAvatars"></div>
-        </div>
-        <div class="btn-row"><button id="acctSetupSaveBtn" class="primary">💾 Save my profile</button></div>
-      </div>
-      <div id="acctProfileView" class="hidden">
-        <p class="profile-head"><span id="acctAvatarBig"><img class="avatar-img" src="avatars/lion.png" alt="Blue Lion"></span> <b id="acctUsernameText"></b></p>
-        <div class="row" style="margin-top:10px;">
-          <div class="field"><label for="acctNameInput">Username</label>
-            <input type="text" id="acctNameInput" maxlength="20" placeholder="e.g. PaulInzon"></div>
-          <div class="field"><button id="acctSaveNameBtn">💾 Save username</button></div>
-        </div>
-        <p class="field-error" id="acctNameError"></p>
-        <div class="field"><label>Your picture</label>
-          <div class="avatar-grid" id="acctAvatars"></div>
-        </div>
-        <div class="btn-row"><button id="acctSaveAvatarBtn">💾 Save picture</button></div>
-        <p style="margin-top:10px;">Your friend code: <span class="friend-code" id="acctFriendCode">------</span>
-          <span class="note">— friends add you with this code. Your email is never shown to other players.</span></p>
-      </div>
-      <h2 style="margin-top:16px;">📊 My stats</h2>
-      <div class="acct-stats" id="acctStatsBox">No games recorded yet.</div>
-      <div id="acctHistoryBox"></div>
-      <h2 style="margin-top:16px;">👥 Friends</h2>
-      <div class="row">
-        <div class="field"><label for="acctFriendCodeInput">Friend code</label>
-          <input type="text" id="acctFriendCodeInput" maxlength="6" placeholder="ABC234" autocomplete="off" style="text-transform:uppercase; letter-spacing:.12em;"></div>
-        <div class="field"><button id="acctAddFriendBtn">➕ Add friend</button></div>
-      </div>
-      <ul class="mp-list" id="acctFriendsList"></ul>
-      <div class="btn-row"><button id="acctSignOutBtn">🚪 Sign out</button></div>
-    </div>
-    <p class="note" id="acctStatus"></p>
-  </div>
-</div>
-
-<div class="panel hidden" id="lobbyPanel">
-  <h2 id="mpLobbyTitle">👥 Match lobby</h2>
-  <p>Room code</p>
-  <div class="room-code" id="roomCodeBig">------</div>
-  <p class="note" id="roomPassage"></p>
-  <ul class="mp-list" id="mpPlayerList"></ul>
-  <p class="note" id="mpGameStatus"></p>
-  <div class="btn-row">
-    <button id="mpReadyBtn">Mark me ready</button>
-    <button id="mpStartBtn" class="primary hidden">▶️ Start match</button>
-    <button id="mpInviteBtn" class="hidden">📋 Copy invite</button>
-    <button id="mpLeaveBtn">🚪 Leave room</button>
-  </div>
-</div>
-
-<div class="panel hidden" id="leaderboardPanel">
-  <h2>🏁 Leaderboard</h2>
-  <div class="winner-banner" id="winnerBanner"></div>
-  <table class="leaderboard">
-    <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Correct</th><th>Details</th><th>Time</th></tr></thead>
-    <tbody id="leaderboardBody"></tbody>
-  </table>
-  <div class="btn-row">
-    <button id="mpRematchBtn" class="primary hidden">🔁 Rematch — same verses</button>
-    <button id="mpLeaveBtn2">🚪 Leave room</button>
-  </div>
-</div>
-
-<div class="panel" id="studyPanel">
-  <h2>2 · Read &amp; memorise</h2>
-  <div id="studyText"></div>
-  <div class="btn-row"><button id="hideBtn" class="primary">🙈 Hide the text — start the test</button></div>
-</div>
-
-<div class="panel hidden" id="testPanel">
-  <h2>3 · Recite from memory</h2>
-  <div class="modes">
-    <button id="modeType" class="active">⌨️ Typing</button>
-    <button id="modeSpeak">🎤 Speaking</button>
+    <p class="field-error" id="emailError"></p>
+    <button type="button" class="primary ob-wide" id="sendLinkBtn">📧 Email me a sign-in link</button>
+    <button type="button" class="ob-textbtn" id="emailBackBtn">← Back</button>
   </div>
 
-  <div id="typeBox">
-    <textarea id="typeInput" placeholder="Type the passage from memory, word for word…"></textarea>
-    <div class="btn-row">
-      <button id="gradeTypeBtn" class="primary">✅ Grade me</button>
-      <button id="peekBtn">👀 Peek at the text</button>
-    </div>
-    <p class="note">Punctuation doesn't count — only the words matter. Capital letters don't matter either.</p>
+  <div class="ob-step hidden" id="stepSent">
+    <div class="ob-mail">📬</div>
+    <h2>Check your email</h2>
+    <p class="ob-sub">We sent a sign-in link to <b id="sentEmail"></b>.<br>Open it — on this device, if you can — to finish signing in.</p>
+    <div class="ob-pulse"><span></span><span></span><span></span></div>
+    <button type="button" class="ob-wide" id="resendBtn">↻ Resend the link</button>
+    <button type="button" class="ob-textbtn" id="sentBackBtn">Use a different email</button>
   </div>
 
-  <div id="speakBox" class="hidden">
-    <div class="btn-row" style="margin:0 0 12px;">
-      <button id="micBtn" type="button">🎤 Enable microphone</button>
-    </div>
-    <div id="micHelp" class="hidden"></div>
-    <div id="liveTranscript">Your words will appear here as you speak…</div>
-    <div class="btn-row">
-      <button id="recBtn" class="primary">🎤 Start reciting</button>
-      <button id="gradeSpeakBtn" class="primary">✅ Grade me</button>
-      <button id="peekBtn2">👀 Peek at the text</button>
-    </div>
-    <p class="note">Speaking needs Chrome, Edge or Safari and microphone permission. If the mic doesn't start, tap Enable microphone — your browser will pop up and ask for access. Speak steadily, verse by verse.</p>
-  </div>
-</div>
+  <div id="profileFlow" class="hidden">
+    <div class="ob-dots" id="pfDots"><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
 
-<div class="panel hidden" id="resultPanel">
-  <h2>Your result</h2>
-  <div class="score-wrap">
-    <div class="score-big" id="scoreBig">–</div>
-    <div class="counts" id="countsBox"></div>
-  </div>
-  <div id="resultText" style="margin-top:14px;"></div>
-  <div class="extras" id="extrasBox"></div>
-  <p class="legend">🔴 <b>red</b> = word missed &nbsp;·&nbsp; 🟠 <b>orange</b> = word misspelt (typing) &nbsp;·&nbsp; 🔴 <b>red wavy underline</b> = wrong word in that spot (hover/tap a marked word to see what you put)</p>
-  <div class="btn-row">
-    <button id="retryBtn" class="primary">🔁 Try again</button>
-    <button id="changeBtn">📖 Choose different verses</button>
-  </div>
-</div>
-
-<div class="ob-overlay hidden" id="obOverlay" role="dialog" aria-modal="true" aria-labelledby="obTitle">
-  <div class="ob-card" id="obCard">
-    <button type="button" class="ob-close" id="obCloseBtn" aria-label="Close">✕</button>
-    <div class="ob-dots" id="obDots"><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
-
-    <div class="ob-step" id="obStep0">
-      <div class="ob-glow"><div class="ob-hero">
-        <img src="avatars/eagle.png" alt="Eagle"><img src="avatars/tiger.png" alt="Pink Tiger"><img src="avatars/lion.png" alt="Blue Lion"><img src="avatars/chick.png" alt="Chick"><img src="avatars/sheep.png" alt="Sheep">
-      </div></div>
-      <h2 id="obTitle">Play together — and keep your progress</h2>
-      <p class="ob-sub">Multiplayer matches are free for everyone. An account simply remembers you between games.</p>
-      <ul class="ob-benefits">
-        <li>📊 <b>Save your stats</b> — every score, your best %, and your history</li>
-        <li>👥 <b>Keep your friends</b> — add them once, play together any time</li>
-        <li>✨ <b>Your username &amp; character</b> — recognised in every match</li>
-      </ul>
-      <button type="button" class="primary ob-wide" id="obChooseSignInBtn">🔑 Sign in / Create account</button>
-      <button type="button" class="ob-wide" id="obChooseGuestBtn">Continue as guest</button>
-      <p class="ob-note">Guests play in full — just no saved stats or friends. You can sign in any time.</p>
-    </div>
-
-    <div class="ob-step hidden" id="obStep1">
-      <h2>Sign in with your email</h2>
-      <p class="ob-sub">No password to remember — we email you a magic sign-in link. Tap it and you're in.</p>
-      <div class="ob-field">
-        <label for="obEmailInput">Email</label>
-        <input type="email" id="obEmailInput" placeholder="you@example.com" autocomplete="email">
-      </div>
-      <p class="field-error" id="obEmailError"></p>
-      <button type="button" class="primary ob-wide" id="obSendLinkBtn">📧 Email me a sign-in link</button>
-      <button type="button" class="ob-textbtn" id="obBackToChoiceBtn">← Back</button>
-    </div>
-
-    <div class="ob-step hidden" id="obStepSent">
-      <div class="ob-mail">📬</div>
-      <h2>Check your email</h2>
-      <p class="ob-sub">We sent a sign-in link to <b id="obSentEmail"></b>.<br>Open it — on this device, if you can — to finish signing in.</p>
-      <div class="ob-pulse"><span></span><span></span><span></span></div>
-      <button type="button" class="ob-wide" id="obResendBtn">↻ Resend the link</button>
-      <button type="button" class="ob-textbtn" id="obSentCloseBtn">I'll open it now</button>
-    </div>
-
-    <div class="ob-step hidden" id="obStep2">
-      <h2>Choose your username</h2>
+    <div class="ob-step hidden" id="stepName">
+      <h2>Choose your name</h2>
       <p class="ob-sub">This is the name other players will see in matches, leaderboards and friends lists.</p>
       <div class="ob-field">
-        <label for="obNameInput">Username</label>
-        <input type="text" id="obNameInput" maxlength="20" placeholder="e.g. PaulInzon" autocomplete="off">
+        <label for="pfNameInput">Your name</label>
+        <input type="text" id="pfNameInput" maxlength="20" placeholder="e.g. PaulInzon" autocomplete="off">
       </div>
       <ul class="ob-checks">
-        <li id="obCheckLen">2–20 characters</li>
-        <li id="obCheckChars">Letters, numbers, spaces, _ and - only</li>
-        <li id="obCheckClean">Friendly — nothing rude</li>
+        <li id="pfCheckLen">2–20 characters</li>
+        <li id="pfCheckChars">Letters, numbers, spaces, _ and - only</li>
+        <li id="pfCheckClean">Friendly — nothing rude</li>
       </ul>
-      <p class="field-error" id="obNameError"></p>
-      <button type="button" class="primary ob-wide" id="obNameNextBtn">Continue</button>
+      <p class="field-error" id="pfNameError"></p>
+      <div class="preview-wrap">
+        <div class="preview-label">This is how friends will see you</div>
+        <div class="pf-preview"></div>
+      </div>
+      <button type="button" class="primary ob-wide" id="pfNameNextBtn">Continue</button>
     </div>
 
-    <div class="ob-step hidden" id="obStep3">
-      <h2>Pick your character</h2>
-      <p class="ob-sub">Your character appears next to your name everywhere you play.</p>
-      <div class="avatar-grid ob-avatars" id="obAvatars"></div>
-      <p class="field-error" id="obAvatarError"></p>
-      <button type="button" class="primary ob-wide" id="obFinishBtn">Continue</button>
-      <button type="button" class="ob-textbtn" id="obBackToNameBtn">← Back</button>
+    <div class="ob-step hidden" id="stepAvatar">
+      <h2>Choose your character</h2>
+      <p class="ob-sub">Spin the carousel — tap a character, use the arrows, or swipe. Your character appears next to your name everywhere you play.</p>
+      <div id="pfCarousel"></div>
+      <p class="field-error" id="pfAvatarError"></p>
+      <div class="preview-wrap">
+        <div class="preview-label">This is how friends will see you</div>
+        <div class="pf-preview"></div>
+      </div>
+      <button type="button" class="primary ob-wide" id="pfAvatarNextBtn">Continue</button>
+      <button type="button" class="ob-textbtn" id="pfAvatarBackBtn">← Back</button>
     </div>
 
-    <div class="ob-step hidden" id="obStep4">
-      <div class="ob-done-avatar" id="obDoneAvatar"></div>
-      <h2 id="obDoneTitle">You're all set!</h2>
-      <p class="ob-sub">Your stats and friends will now be saved every time you play.</p>
-      <p class="ob-done-code">Your friend code: <span class="friend-code" id="obDoneCode">------</span></p>
-      <p class="ob-note">Share your friend code so friends can add you.</p>
-      <button type="button" class="primary ob-wide" id="obPlayBtn">🎮 Start playing</button>
+    <div class="ob-step hidden" id="stepDesc">
+      <h2>Add a description</h2>
+      <p class="ob-sub">One short line under your name, so friends know it's you. You can skip this and add it later.</p>
+      <div class="ob-field">
+        <label for="pfDescInput">Description</label>
+        <textarea id="pfDescInput" class="small-area" placeholder="e.g. Learning Revelation one verse at a time 📖"></textarea>
+        <div class="counter" id="pfDescCount">0 / 100</div>
+      </div>
+      <p class="field-error" id="pfDescError"></p>
+      <div class="preview-wrap">
+        <div class="preview-label">This is how friends will see you</div>
+        <div class="pf-preview"></div>
+      </div>
+      <button type="button" class="primary ob-wide" id="pfDescNextBtn">Continue</button>
+      <button type="button" class="ob-textbtn" id="pfDescSkipBtn">Skip for now</button>
+      <button type="button" class="ob-textbtn" id="pfDescBackBtn">← Back</button>
     </div>
   </div>
-</div>
 
-<script src="translations-niv2011.js"></script>
-<script src="translations-niv1984.js"></script>
-<script src="translations-korean.js"></script>
+  <div class="ob-step hidden" id="stepDone">
+    <div class="ob-done-avatar" id="doneAvatar"></div>
+    <h2 id="doneTitle">You're all set!</h2>
+    <p class="ob-sub" id="doneSub">Your stats, counters and friends will now be saved every time you play.</p>
+    <p class="ob-done-code" id="doneCodeWrap">Your friend code: <span class="friend-code" id="doneCode">------</span></p>
+    <p class="ob-note" id="doneCodeNote">Share your friend code so friends can add you.</p>
+    <p class="ob-note hidden" id="doneGuestNote">You're playing as a guest — this profile lives on this device only. Sign in any time to save it forever.</p>
+    <button type="button" class="primary ob-wide" id="doneHomeBtn">🏠 Go to your homepage</button>
+  </div>
+
+  <p class="note" id="flowStatus" style="text-align:center;"></p>
+</div>
+<div id="tabbar"></div>
+
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="app-common.js"></script>
 <script>
 "use strict";
-const TRANSLATIONS = window.__TRANS_PARTS;
-//__PURE_START__
-function normWord(w){
-  return w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-}
-function tokeniseWords(text){
-  return text.split(/\s+/).map(function(w){ return { raw: w, norm: normWord(w) }; })
-    .filter(function(t){ return t.norm.length > 0; });
-}
-function lev(a, b){
-  const n = a.length, m = b.length;
-  if (!n) return m; if (!m) return n;
-  let prev = new Array(m + 1), cur = new Array(m + 1);
-  for (let j = 0; j <= m; j++) prev[j] = j;
-  for (let i = 1; i <= n; i++){
-    cur[0] = i;
-    for (let j = 1; j <= m; j++){
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i-1] === b[j-1] ? 0 : 1));
-    }
-    const t = prev; prev = cur; cur = t;
-  }
-  return prev[m];
-}
-function isMisspelt(targetNorm, saidNorm){
-  if (targetNorm === saidNorm) return false;
-  const d = lev(targetNorm, saidNorm);
-  const limit = targetNorm.length <= 4 ? 1 : (targetNorm.length <= 8 ? 2 : 3);
-  return d <= limit;
-}
-function alignWords(targetNorms, saidNorms){
-  const n = targetNorms.length, m = saidNorms.length;
-  const dp = [];
-  for (let i = 0; i <= n; i++){ dp.push(new Array(m + 1).fill(0)); dp[i][0] = i; }
-  for (let j = 0; j <= m; j++) dp[0][j] = j;
-  for (let i = 1; i <= n; i++){
-    for (let j = 1; j <= m; j++){
-      const cost = targetNorms[i-1] === saidNorms[j-1] ? 0 : 1;
-      dp[i][j] = Math.min(dp[i-1][j-1] + cost, dp[i-1][j] + 1, dp[i][j-1] + 1);
-    }
-  }
-  const ops = [];
-  let i = n, j = m;
-  while (i > 0 || j > 0){
-    if (i > 0 && j > 0){
-      const cost = targetNorms[i-1] === saidNorms[j-1] ? 0 : 1;
-      if (dp[i][j] === dp[i-1][j-1] + cost){
-        ops.push(cost === 0 ? { type: "match", t: i-1, s: j-1 } : { type: "sub", t: i-1, s: j-1 });
-        i--; j--; continue;
-      }
-    }
-    if (i > 0 && dp[i][j] === dp[i-1][j] + 1){ ops.push({ type: "miss", t: i-1 }); i--; continue; }
-    ops.push({ type: "extra", s: j-1 }); j--;
-  }
-  return ops.reverse();
-}
-function gradeRecitation(targetTokens, saidTokens, mode){
-  const ops = alignWords(targetTokens.map(t => t.norm), saidTokens.map(t => t.norm));
-  const marks = targetTokens.map(function(){ return { status: "missed", said: null }; });
-  const extras = [];
-  let correct = 0, misspelt = 0, wrong = 0;
-  ops.forEach(function(op){
-    if (op.type === "match"){ marks[op.t] = { status: "correct", said: null }; correct++; }
-    else if (op.type === "sub"){
-      const tw = targetTokens[op.t].norm, sw = saidTokens[op.s].norm;
-      if (mode === "type" && isMisspelt(tw, sw)){ marks[op.t] = { status: "misspelt", said: saidTokens[op.s].raw }; misspelt++; }
-      else { marks[op.t] = { status: "wrong", said: saidTokens[op.s].raw }; wrong++; }
-    }
-    else if (op.type === "extra"){ extras.push(saidTokens[op.s].raw); }
-  });
-  const total = targetTokens.length;
-  const missed = total - correct - misspelt - wrong;
-  const pct = total ? Math.round(100 * correct / total) : 0;
-  return { marks: marks, extras: extras, correct: correct, misspelt: misspelt, wrong: wrong, missed: missed, total: total, pct: pct };
-}
-//__PURE_END__
-
-// ── Multiplayer (Firebase Realtime Database, free Spark plan) ──
-// Solo play never depends on this section. If firebase-config.js still has
-// placeholder values, multiplayer stays off and shows a friendly notice.
-const MP_MAX_PLAYERS = 10;
-const MP_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-let mpState = {
-  enabled: false, db: null, roomRef: null, roomCode: "", playerId: "",
-  playerName: "", isHost: false, active: false, room: null, submitted: false,
-  playingRound: null, lobbyRound: null, appliedPassageKey: "",
-  roundStartedAt: 0, finishRequestedRound: null, leaving: false
+// ── Sign-in / entry page ──
+// Signed-out visitors land here: the Arc-style flow as a full page —
+// welcome/choice → email link (with the animated check-email state) →
+// profile creation for new accounts. "Continue as guest" always stays,
+// and guests must pick a name AND a character before continuing. Signed-in
+// players with a complete profile go straight to home.html; a returning
+// signed-in player is never asked for email again (Firebase persistence).
+const flow = {
+  mode: "account", step: "loading", profileStarted: false,
+  suppressRoute: false, routed: false, carousel: null
 };
-function isFirebaseConfigured(cfg){
-  if (!cfg) return false;
-  const required = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"];
-  return required.every(function(key){
-    const value = cfg[key];
-    return typeof value === "string" && value.trim().length > 0 &&
-      value.indexOf("YOUR_") === -1 && value.indexOf("example") === -1;
-  }) && /^https:\/\//.test(cfg.databaseURL);
-}
-function initAnalytics(){
-  const code = typeof window.GOATCOUNTER_CODE === "string" ? window.GOATCOUNTER_CODE.trim() : "";
-  // Empty means no analytics script is requested at all. A code is only the
-  // subdomain label for this game's own, separate GoatCounter site.
-  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(code)) return;
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = "https://gc.zgo.at/count.js";
-  script.setAttribute("data-goatcounter", "https://" + code + ".goatcounter.com/count");
-  document.head.appendChild(script);
-}
-function mpMakeId(prefix){
-  return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
-}
-function makeRoomCode(){
-  let code = "";
-  const values = new Uint32Array(6);
-  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(values);
-  for (let i = 0; i < 6; i++){
-    const n = window.crypto && window.crypto.getRandomValues ? values[i] : Math.floor(Math.random() * 4294967296);
-    code += MP_CODE_CHARS[n % MP_CODE_CHARS.length];
-  }
-  return code;
-}
-function mpSortSubmissions(submissions){
-  return Object.keys(submissions || {}).map(function(playerId){
-    const entry = Object.assign({}, submissions[playerId]);
-    entry.playerId = playerId;
-    return entry;
-  }).sort(function(a, b){
-    if (b.pct !== a.pct) return b.pct - a.pct;
-    if (b.correct !== a.correct) return b.correct - a.correct;
-    return (a.durationMs || 0) - (b.durationMs || 0);
-  });
-}
-function mpFormatDuration(ms){
-  const totalSeconds = Math.max(0, Math.round((ms || 0) / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return minutes + ":" + String(seconds).padStart(2, "0");
-}
-function mpSetStatus(message){ const el = $("mpStatus"); if (el) el.textContent = message || ""; }
-function mpSetGameStatus(message){ const el = $("mpGameStatus"); if (el) el.textContent = message || ""; }
-function mpCleanName(){
-  const name = $("mpNameInput").value.trim().replace(/\s+/g, " ").slice(0, 24);
-  if (!name) $("mpNameInput").focus();
-  return name;
-}
-function mpSetPassageLocked(locked){
-  ["versionSel", "chapterSel", "fromSel", "toSel"].forEach(function(id){ $(id).disabled = locked; });
-}
-function mpApplyPassage(passage){
-  if (!passage) return;
-  const key = [passage.ver, passage.chapter, passage.from, passage.to].join("|");
-  if (mpState.appliedPassageKey === key) return;
-  mpState.appliedPassageKey = key;
-  $("versionSel").value = passage.ver;
-  buildSelectors();
-  $("chapterSel").value = String(passage.chapter);
-  buildVerseSelectors();
-  $("fromSel").value = String(passage.from);
-  $("toSel").value = String(passage.to);
-  renderStudy();
-}
-function mpPlayerEntries(room){
-  const players = room && room.players ? room.players : {};
-  return Object.keys(players).map(function(id){
-    return Object.assign({ playerId: id }, players[id]);
-  }).sort(function(a, b){
-    if (!!b.isHost !== !!a.isHost) return b.isHost ? 1 : -1;
-    if ((a.joinedAt || 0) !== (b.joinedAt || 0)) return (a.joinedAt || 0) - (b.joinedAt || 0);
-    return String(a.name || "").localeCompare(String(b.name || ""));
-  });
-}
-function mpAllSubmitted(room){
-  const players = room && room.players ? room.players : {};
-  const submissions = room && room.submissions ? room.submissions : {};
-  const relevantIds = Object.keys(players).filter(function(id){
-    return players[id].online !== false || !!submissions[id];
-  });
-  return relevantIds.length > 0 && relevantIds.every(function(id){ return !!submissions[id]; });
-}
-function mpRenderLeaderboard(room){
-  const entries = mpSortSubmissions(room.submissions || {});
-  if (!entries.length) return;
-  const top = entries[0];
-  const tied = entries.filter(function(entry){
-    return entry.pct === top.pct && entry.correct === top.correct &&
-      (entry.durationMs || 0) === (top.durationMs || 0);
-  });
-  if (tied.length > 1){
-    $("winnerBanner").textContent = "🤝 It's a tie! " + tied.map(function(e){ return e.name || "Player"; }).join(" and ") + " — " + top.pct + "%";
-  } else {
-    $("winnerBanner").innerHTML = "🏆 Winner: " + avatarHTML(top) + " <b>" + escapeHTML(top.name || "Player") + "</b> — " + top.pct + "%";
-  }
-  $("leaderboardBody").innerHTML = entries.map(function(entry, index){
-    const details = [];
-    if (entry.misspelt) details.push(entry.misspelt + " misspelt");
-    if (entry.wrong) details.push(entry.wrong + " wrong");
-    if (entry.missed) details.push(entry.missed + " missed");
-    if (!details.length) details.push("No mistakes");
-    return "<tr><td>" + (index + 1) + "</td><td>" + avatarHTML(entry) + " <b>" + escapeHTML(entry.name || "Player") + "</b>" + acctAddButtonHTML(entry) + "</td>" +
-      "<td><b>" + entry.pct + "%</b></td><td>" + entry.correct + " / " + entry.total + "</td>" +
-      "<td>" + escapeHTML(details.join(" · ")) + "</td><td>" + mpFormatDuration(entry.durationMs) + "</td></tr>";
-  }).join("");
-  $("mpRematchBtn").classList.toggle("hidden", !mpState.isHost);
-  $("leaderboardPanel").classList.remove("hidden");
-}
-function mpRegisterDisconnect(){
-  if (!mpState.roomRef || !mpState.playerId) return;
-  const playerRef = mpState.roomRef.child("players/" + mpState.playerId);
-  try {
-    playerRef.onDisconnect().cancel();
-    if (mpState.room && mpState.room.status === "playing"){
-      playerRef.onDisconnect().update({ online: false });
-    } else if (mpState.isHost){
-      // A host tab closing in the lobby closes the unstarted room cleanly.
-      mpState.roomRef.onDisconnect().remove();
-    } else {
-      playerRef.onDisconnect().remove();
-    }
-  } catch(e){}
-}
-function mpRenderRoom(room){
-  mpState.room = room;
-  const players = mpPlayerEntries(room);
-  const own = (room.players || {})[mpState.playerId] || {};
-  mpState.isHost = room.hostId === mpState.playerId;
-  $("lobbyPanel").classList.remove("hidden");
-  $("roomCodeBig").textContent = mpState.roomCode;
-  $("roomPassage").textContent = "Passage: " + (room.passage && room.passage.label ? room.passage.label : "") +
-    " · Round " + (room.round || 1) + " · " + players.length + " / " + MP_MAX_PLAYERS + " players";
-  $("mpLobbyTitle").textContent = room.status === "playing" ? "🎮 Match in progress" :
-    room.status === "finished" ? "🏁 Match finished" : "👥 Match lobby";
-  $("mpPlayerList").innerHTML = players.map(function(player){
-    let state;
-    if (room.submissions && room.submissions[player.playerId]) state = "🏁 Finished";
-    else if (room.status === "playing") state = "🎮 Reciting";
-    else state = player.ready ? "✅ Ready" : "⏳ Not ready";
-    if (player.online === false) state += " · offline";
-    return "<li>" + avatarHTML(player) + " <b>" + escapeHTML(player.name || "Player") + "</b>" +
-      (player.isHost ? " 👑 Host" : "") + " — " + state + acctAddButtonHTML(player) + "</li>";
-  }).join("");
-  $("mpReadyBtn").textContent = own.ready ? "✅ Ready — tap to undo" : "Mark me ready";
-  $("mpStartBtn").classList.toggle("hidden", !mpState.isHost || room.status !== "lobby");
-  $("mpStartBtn").disabled = !(mpState.isHost && players.length >= 2 && room.status === "lobby");
-
-  if (room.status === "lobby"){
-    if (mpState.lobbyRound !== (room.round || 1)){
-      mpState.lobbyRound = room.round || 1;
-      mpState.playingRound = null;
-      mpState.finishRequestedRound = null;
-      mpState.submitted = false;
-      mpApplyPassage(room.passage);
-      $("studyPanel").classList.remove("hidden");
-      $("testPanel").classList.add("hidden");
-      $("resultPanel").classList.add("hidden");
-      $("leaderboardPanel").classList.add("hidden");
-      mpSetGameStatus(players.length >= 2 ? "Share the code, mark yourselves ready, and the host can start." : "Waiting for at least one more player to join…");
-    }
-    mpRegisterDisconnect();
-    return;
-  }
-
-  if (room.status === "playing"){
-    if (mpState.playingRound !== (room.round || 1)){
-      mpState.playingRound = room.round || 1;
-      mpState.lobbyRound = null;
-      mpState.finishRequestedRound = null;
-      mpState.submitted = !!((room.submissions || {})[mpState.playerId]);
-      mpState.roundStartedAt = typeof room.startedAt === "number" ? room.startedAt : Date.now();
-      mpApplyPassage(room.passage);
-      if (!mpState.submitted){
-        $("typeInput").value = "";
-        finalTranscript = ""; interimTranscript = ""; wantListening = false;
-        if (recognising && recognition) recognition.stop();
-        $("liveTranscript").textContent = "Your words will appear here as you speak…";
-      }
-      $("studyPanel").classList.add("hidden");
-      $("resultPanel").classList.add("hidden");
-      $("leaderboardPanel").classList.add("hidden");
-      $("testPanel").classList.remove("hidden");
-      $("testPanel").scrollIntoView({ behavior: "smooth", block: "start" });
-      mpSetGameStatus("Recite the passage in typing or speaking mode, then tap Grade me to submit your result.");
-    }
-    mpRegisterDisconnect();
-    if (mpAllSubmitted(room)){
-      mpRenderLeaderboard(room);
-      acctMaybeRecordWin(room);
-      mpSetGameStatus("Everyone has finished — here are the results.");
-      if (mpState.isHost && mpState.finishRequestedRound !== (room.round || 1)){
-        mpState.finishRequestedRound = room.round || 1;
-        mpState.roomRef.update({ status: "finished" }).catch(function(){});
-      }
-    } else if (mpState.submitted){
-      mpSetGameStatus("✅ Your result is in. Waiting for the other players to finish…");
-    }
-    return;
-  }
-
-  if (room.status === "finished"){
-    $("testPanel").classList.add("hidden");
-    mpRenderLeaderboard(room);
-    acctMaybeRecordWin(room);
-    mpSetGameStatus("Match finished. The host can start a rematch with the same verses.");
-  }
-}
-function mpResetLocal(message){
-  if (mpState.roomRef){
-    try { mpState.roomRef.off("value", mpOnRoomValue); } catch(e){}
-  }
-  mpState.roomRef = null; mpState.roomCode = ""; mpState.playerId = "";
-  mpState.isHost = false; mpState.active = false; mpState.room = null;
-  mpState.submitted = false; mpState.playingRound = null; mpState.lobbyRound = null;
-  mpState.appliedPassageKey = ""; mpState.roundStartedAt = 0;
-  mpState.finishRequestedRound = null; mpState.leaving = false;
-  mpSetPassageLocked(false);
-  acctRefreshInvite();
-  $("lobbyPanel").classList.add("hidden");
-  $("leaderboardPanel").classList.add("hidden");
-  $("multiplayerPanel").classList.remove("hidden");
-  renderStudy();
-  if (message) mpSetStatus(message);
-}
-function mpOnRoomValue(snapshot){
-  if (!snapshot.exists()){
-    if (!mpState.leaving) mpResetLocal("The host closed this room, so the match has ended. Solo play is available as normal.");
-    return;
-  }
-  mpRenderRoom(snapshot.val());
-}
-function mpAttachRoom(ref, code, isHost, name){
-  mpState.roomRef = ref; mpState.roomCode = code; mpState.isHost = isHost;
-  mpState.playerName = name; mpState.active = true; mpState.leaving = false;
-  mpState.lobbyRound = null; mpState.playingRound = null;
-  mpSetPassageLocked(true);
-  acctRefreshInvite();
-  $("multiplayerPanel").classList.add("hidden");
-  $("lobbyPanel").classList.remove("hidden");
-  mpRegisterDisconnect();
-  ref.on("value", mpOnRoomValue, function(error){
-    mpSetGameStatus("Multiplayer connection problem: " + (error && error.message ? error.message : "please check your connection."));
-  });
-}
-async function mpCreateRoom(){
-  if (!mpState.enabled){ mpSetStatus("Multiplayer isn’t switched on yet — solo play works as normal."); return; }
-  const name = mpCleanName();
-  if (!name) { mpSetStatus("Please enter your display name first."); return; }
-  if (containsProfanity(name)){ mpSetStatus("That name isn’t allowed — please choose another."); $("mpNameInput").focus(); return; }
-  const passage = getPassage();
-  const passageData = { ver: passage.ver, chapter: passage.chapter, from: passage.from, to: passage.to, label: refLabel(passage) };
-  const playerId = mpMakeId("player");
-  mpState.playerId = playerId;
-  let attached = false;
-  $("mpCreateBtn").disabled = true;
-  for (let attempt = 0; attempt < 8 && !attached; attempt++){
-    const code = makeRoomCode();
-    const ref = mpState.db.ref("rooms/" + code);
-    const room = {
-      createdAt: Date.now(), hostId: playerId, status: "lobby", round: 1,
-      passage: passageData,
-      players: {}, submissions: {}
-    };
-    room.players[playerId] = Object.assign({ name: name, isHost: true, ready: false, online: true, joinedAt: Date.now() }, mpAccountFields());
-    try {
-      const result = await ref.transaction(function(current){ return current === null ? room : undefined; });
-      if (result && result.committed){
-        mpAttachRoom(ref, code, true, name);
-        attached = true;
-      }
-    } catch(e){}
-  }
-  $("mpCreateBtn").disabled = false;
-  if (!attached) mpSetStatus("A room could not be created just then. Please check your connection and try again.");
-}
-async function mpJoinRoom(){
-  if (!mpState.enabled){ mpSetStatus("Multiplayer isn’t switched on yet — solo play works as normal."); return; }
-  const name = mpCleanName();
-  if (!name) { mpSetStatus("Please enter your display name first."); return; }
-  if (containsProfanity(name)){ mpSetStatus("That name isn’t allowed — please choose another."); $("mpNameInput").focus(); return; }
-  const code = $("mpRoomCodeInput").value.trim().toUpperCase();
-  if (!/^[A-Z2-9]{6}$/.test(code) || code.split("").some(function(ch){ return MP_CODE_CHARS.indexOf(ch) === -1; })){
-    mpSetStatus("Please enter the six-character room code exactly as the host gave it to you.");
-    return;
-  }
-  const ref = mpState.db.ref("rooms/" + code);
-  $("mpJoinBtn").disabled = true;
-  try {
-    const snapshot = await ref.once("value");
-    if (!snapshot.exists()){ mpSetStatus("That room code was not found. Check the code and try again."); return; }
-    const room = snapshot.val();
-    if (room.status !== "lobby"){ mpSetStatus("That match has already started, so new players can’t join this round."); return; }
-    if (Object.keys(room.players || {}).length >= MP_MAX_PLAYERS){
-      mpSetStatus("That room is full — it already has 10 players. Ask the host to create a new match.");
-      return;
-    }
-    const playerId = mpMakeId("player");
-    const result = await ref.child("players").transaction(function(players){
-      players = players || {};
-      if (players[playerId]) return players;
-      if (Object.keys(players).length >= MP_MAX_PLAYERS) return;
-      players[playerId] = Object.assign({ name: name, isHost: false, ready: false, online: true, joinedAt: Date.now() }, mpAccountFields());
-      return players;
-    });
-    if (!result || !result.committed){
-      mpSetStatus("That room is full — it already has 10 players. Ask the host to create a new match.");
-      return;
-    }
-    mpState.playerId = playerId;
-    mpAttachRoom(ref, code, false, name);
-  } catch(e){
-    mpSetStatus("That room could not be joined just then. Please check the code and your connection, then try again.");
-  } finally {
-    $("mpJoinBtn").disabled = false;
-  }
-}
-async function mpToggleReady(){
-  if (!mpState.roomRef || !mpState.playerId || !mpState.room) return;
-  const own = (mpState.room.players || {})[mpState.playerId] || {};
-  try { await mpState.roomRef.child("players/" + mpState.playerId + "/ready").set(!own.ready); }
-  catch(e){ mpSetGameStatus("Your ready state could not be saved. Please check your connection."); }
-}
-async function mpStartMatch(){
-  if (!mpState.roomRef || !mpState.room || !mpState.isHost) return;
-  if (Object.keys(mpState.room.players || {}).length < 2){
-    mpSetGameStatus("At least two players are needed before the match can start.");
-    return;
-  }
-  try {
-    await mpState.roomRef.update({ status: "playing", startedAt: Date.now(), submissions: null });
-  } catch(e){ mpSetGameStatus("The match could not be started. Please check your connection and try again."); }
-}
-async function mpRematch(){
-  if (!mpState.roomRef || !mpState.room || !mpState.isHost) return;
-  const nextRound = (mpState.room.round || 1) + 1;
-  const updates = { status: "lobby", round: nextRound, startedAt: null, submissions: null };
-  Object.keys(mpState.room.players || {}).forEach(function(id){
-    updates["players/" + id + "/ready"] = false;
-    updates["players/" + id + "/submitted"] = false;
-    updates["players/" + id + "/online"] = true;
-  });
-  try { await mpState.roomRef.update(updates); }
-  catch(e){ mpSetGameStatus("The rematch could not be set up. Please check your connection and try again."); }
-}
-async function mpLeaveRoom(){
-  if (!mpState.active || !mpState.roomRef) { mpResetLocal("You left the match. Solo play is available as normal."); return; }
-  const ref = mpState.roomRef;
-  const playerRef = ref.child("players/" + mpState.playerId);
-  const wasHost = mpState.isHost;
-  mpState.leaving = true;
-  try { ref.off("value", mpOnRoomValue); } catch(e){}
-  try { if (wasHost) await ref.remove(); else await playerRef.remove(); } catch(e){}
-  mpResetLocal("You left the match. Solo play is available as normal.");
-}
-function mpSubmitResult(grade, text){
-  if (!mpState.active || !mpState.roomRef || mpState.submitted) return;
-  if (!mpState.room || mpState.room.status !== "playing") return;
-  mpState.submitted = true;
-  const submission = Object.assign({
-    name: mpState.playerName,
-    transcript: text,
-    pct: grade.pct,
-    correct: grade.correct,
-    misspelt: grade.misspelt,
-    wrong: grade.wrong,
-    missed: grade.missed,
-    total: grade.total,
-    durationMs: mpState.roundStartedAt ? Math.max(0, Date.now() - mpState.roundStartedAt) : 0,
-    submittedAt: firebase.database.ServerValue.TIMESTAMP
-  }, mpAccountFields());
-  mpSetGameStatus("Sending your result…");
-  mpState.roomRef.child("submissions/" + mpState.playerId).set(submission)
-    .then(function(){ return mpState.roomRef.child("players/" + mpState.playerId + "/submitted").set(true); })
-    .then(function(){ mpSetGameStatus("✅ Your result is in. Waiting for the other players to finish…"); })
-    .catch(function(){
-      mpState.submitted = false;
-      mpSetGameStatus("Your result could not be sent. Check your connection, then tap Grade me again to retry.");
-    });
-}
-function mpInit(){
-  const cfg = window.FIREBASE_CONFIG;
-  if (!isFirebaseConfigured(cfg)){
-    mpState.enabled = false;
-    mpSetStatus("Multiplayer isn’t switched on yet — this test copy still needs its free Firebase settings. Solo play works exactly as normal.");
-    $("mpCreateBtn").disabled = true;
-    $("mpJoinBtn").disabled = true;
-    return;
-  }
-  if (typeof firebase === "undefined" || !firebase.database){
-    mpState.enabled = false;
-    mpSetStatus("Multiplayer couldn’t load its free Firebase service in this browser. Solo play works exactly as normal.");
-    $("mpCreateBtn").disabled = true;
-    $("mpJoinBtn").disabled = true;
-    return;
-  }
-  try {
-    firebase.initializeApp(cfg);
-    mpState.db = firebase.database();
-    mpState.enabled = true;
-    mpSetStatus("Multiplayer is ready: create a match, or join one with a room code.");
-  } catch(e){
-    mpState.enabled = false;
-    mpSetStatus("Multiplayer couldn’t start with the current Firebase settings. Solo play works exactly as normal.");
-    $("mpCreateBtn").disabled = true;
-    $("mpJoinBtn").disabled = true;
-  }
-}
-
-// ── Usernames & avatars ──
-// A player's username is checked before it is saved anywhere: length and
-// character rules, plus the profanity filter below. The same filter guards
-// the multiplayer guest name field, so no name in the game can carry
-// profanity (Paul's rule, 15 Dec 2026).
-//
-// HONEST LIMITATION: the filter runs in the browser only. It is a basic
-// guard against casual misuse, not bulletproof — a determined person can
-// bypass client-side checks, and substring matching can occasionally catch
-// an innocent name (see the note under the blocklist). Paul can extend the
-// list by adding words to PROFANITY_BLOCKLIST.
-const PROFANITY_BLOCKLIST = [
-  // Common profanity and vulgar terms. Paul: add words here to extend it.
-  "fuck", "shit", "bitch", "bastard", "whore", "slut", "dick", "cock",
-  "pussy", "cunt", "asshole", "arsehole", "wanker", "bollocks", "twat",
-  "prick", "tits", "boobs", "penis", "vagina", "jizz", "dildo", "boner",
-  "blowjob", "handjob", "masturbate", "porn",
-  // Slurs.
-  "nigger", "nigga", "faggot", "chink", "spic", "kike", "coon", "wetback",
-  "tranny", "retard",
-  // Other offensive terms.
-  "nazi", "hitler", "pedo", "paedo", "rapist"
-  // Deliberately NOT listed: very short or ambiguous words whose innocent
-  // uses are common in real names — "ass" (Cassandra), "hell" (Michelle),
-  // "cum" (Cummings), "sex" (Essex), "tit" (Titus), "fag" (Fagin), "abo"
-  // (a genuine Finnish/Nigerian given name, and the Arabic name element
-  // "Abou"). Substring matching still has known false positives — e.g.
-  // "Dickson" contains "dick" and "Scunthorpe" contains "cunt" — which is
-  // the accepted trade-off of a simple filter.
-];
-function normaliseNameForFilter(name){
-  // Lowercase, map common leetspeak back to letters, and drop everything
-  // that isn't a letter or digit (spaces, punctuation) so obfuscated
-  // spellings like "5h1t" or "f u c k" collapse to the plain word.
-  const leet = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
-  let out = "";
-  const lower = String(name || "").toLowerCase();
-  for (let i = 0; i < lower.length; i++){
-    const mapped = leet[lower[i]] || lower[i];
-    if (/[a-z0-9]/.test(mapped)) out += mapped;
-  }
-  return out;
-}
-function collapseRepeatedLetters(s){
-  return s.replace(/(.)\1+/g, "$1");
-}
-const PROFANITY_TERMS = PROFANITY_BLOCKLIST.map(function(term){
-  return { flat: term, collapsed: collapseRepeatedLetters(term) };
-});
-function containsProfanity(name){
-  const flat = normaliseNameForFilter(name);
-  if (!flat) return false;
-  const collapsed = collapseRepeatedLetters(flat);
-  return PROFANITY_TERMS.some(function(term){
-    return flat.indexOf(term.flat) !== -1 || collapsed.indexOf(term.collapsed) !== -1;
-  });
-}
-function validateUsername(raw){
-  const name = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!name) return { ok: false, error: "Please choose a username." };
-  if (name.length < 2) return { ok: false, error: "Your username needs at least 2 characters." };
-  if (name.length > 20) return { ok: false, error: "Your username can be at most 20 characters." };
-  if (!/^[A-Za-z0-9 _-]+$/.test(name)) return { ok: false, error: "Usernames can use letters, numbers, spaces, _ and - only." };
-  if (containsProfanity(name)) return { ok: false, error: "That name isn’t allowed — please choose another." };
-  return { ok: true, name: name };
-}
-// Character avatars: five characters from a picture Paul supplied
-// (15 Dec 2026), kept as avatars/*.png next to this page. A player's
-// choice is stored as profile.avatarId. There are no emoji avatars:
-// a player who hasn't chosen one yet — and every guest — is shown the
-// default character, the Blue Lion (DEFAULT_AVATAR_ID; Paul may pick a
-// different default when the final artwork lands — it is this one
-// constant). Image paths are relative so they work under the GitHub
-// Pages subpath.
-const DEFAULT_AVATAR_ID = "lion";
-const AVATARS = [
-  { id: "eagle", name: "Eagle", src: "avatars/eagle.png" },
-  { id: "tiger", name: "Pink Tiger", src: "avatars/tiger.png" },
-  { id: "lion", name: "Blue Lion", src: "avatars/lion.png" },
-  { id: "chick", name: "Chick", src: "avatars/chick.png" },
-  { id: "sheep", name: "Sheep", src: "avatars/sheep.png" }
-];
-function avatarById(id){
-  for (let i = 0; i < AVATARS.length; i++) if (AVATARS[i].id === id) return AVATARS[i];
-  return null;
-}
-function avatarHTML(record){
-  // record: a room player/submission, a friend entry, or a profile.
-  const av = avatarById(record && record.avatarId) || avatarById(DEFAULT_AVATAR_ID);
-  return '<img class="avatar-img" src="' + av.src + '" alt="' + av.name + '">';
-}
-function acctAvatarId(){
-  return (acct.profile && acct.profile.avatarId) || "";
-}
-
-// ── Accounts: email-link sign-in, saved stats & friends (Firebase Auth) ──
-// Guests can do everything without an account; sign-in only adds saved
-// stats and a friends list. Emails are NEVER written to the database or
-// shown to other players — only display names, friend codes and stats.
-// If Firebase Auth fails to load, this whole section quietly switches off.
-let acct = {
-  available: false, auth: null, user: null, profile: null, stats: null,
-  friends: {}, friendData: {}, friendPresence: {}, listeners: [],
-  presenceRef: null, winCheckedKey: "",
-  draftAvatarId: "", avatarDirty: false, removeConfirmUid: ""
-};
-function acctUsername(){
-  // The earlier build stored the player's name as displayName; it counts as
-  // their username until they choose a new one.
-  if (!acct.profile) return "";
-  return acct.profile.username || acct.profile.displayName || "";
-}
-function lsGet(key){ try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch(e){ return null; } }
-function lsSet(key, value){
-  try {
-    if (!window.localStorage) return;
-    if (value) window.localStorage.setItem(key, value); else window.localStorage.removeItem(key);
-  } catch(e){}
-}
-function acctSetStatus(message){ const el = $("acctStatus"); if (el) el.textContent = message || ""; }
-function acctUnavailable(){
-  acct.available = false;
-  const u = $("acctUnavailable"), m = $("acctMain");
-  if (u) u.classList.remove("hidden");
-  if (m) m.classList.add("hidden");
-}
-function mpAccountFields(){
-  // Published on room player/submission records so other players see this
-  // player's avatar and username, and signed-in players can add them as a
-  // friend. Never includes the player's email.
-  if (!acct.user) return {};
-  const fields = { uid: acct.user.uid, avatarId: acctAvatarId() };
-  const username = acctUsername();
-  if (username) fields.username = username;
-  if (acct.profile && acct.profile.friendCode) fields.friendCode = acct.profile.friendCode;
-  return fields;
-}
-function acctIsFriendCode(code){
-  return Object.keys(acct.friends || {}).some(function(uid){
-    return acct.friends[uid] && acct.friends[uid].code === code;
-  });
-}
-function acctAddButtonHTML(record){
-  if (!acct.user || !acct.profile || !record || !record.friendCode) return "";
-  if (record.friendCode === acct.profile.friendCode) return "";
-  if (acctIsFriendCode(record.friendCode)) return ' <span class="note">· friends ✓</span>';
-  return ' <button type="button" class="small" data-addfriend="' + escapeHTML(record.friendCode) + '">➕ Add friend</button>';
-}
-function acctRefreshInvite(){
-  const btn = $("mpInviteBtn");
-  if (btn) btn.classList.toggle("hidden", !(acct.user && mpState.active));
-}
-function mpCopyInvite(){
-  if (!mpState.roomCode) return;
-  const url = window.location.href.split(/[?#]/)[0];
-  const text = "🎯 Join my Revelation Reciting Game match!\nRoom code: " + mpState.roomCode +
-    "\nOpen the game: " + url + "\nEnter the code to join my match.";
-  function done(){ mpSetGameStatus("📋 Invite copied — paste it to your friend."); }
-  if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(done).catch(function(){
-      if (typeof window.prompt === "function") window.prompt("Copy this invite:", text);
-    });
-  } else if (typeof window.prompt === "function"){
-    window.prompt("Copy this invite:", text);
-  }
-}
-async function acctClaimFriendCode(uid){
-  const db = firebase.database();
-  for (let i = 0; i < 10; i++){
-    const code = makeRoomCode(); // same 6-char unambiguous set as room codes
-    try {
-      const result = await db.ref("friendCodes/" + code).transaction(function(current){
-        return current === null ? uid : undefined;
-      });
-      if (result && result.committed) return code;
-    } catch(e){}
-  }
-  return "";
-}
-async function acctEnsureProfile(){
-  const db = firebase.database();
-  const uid = acct.user.uid;
-  const profileRef = db.ref("users/" + uid + "/profile");
-  const snapshot = await profileRef.once("value");
-  const profile = snapshot.val() || {};
-  // Migration: the earlier build stored the player's name as displayName.
-  // It becomes their username until they choose a new one. A brand-new
-  // player gets NO auto-filled username — the profile setup panel asks
-  // them to choose one (see acctRenderProfile).
-  if (!profile.username && profile.displayName){
-    profile.username = profile.displayName;
-    try { await profileRef.child("username").set(profile.username); } catch(e){}
-  }
-  if (!profile.friendCode){
-    profile.friendCode = await acctClaimFriendCode(uid);
-    if (profile.friendCode) await profileRef.child("friendCode").set(profile.friendCode);
-  }
-  acct.profile = profile;
-  acct.avatarDirty = false;
-  acct.draftAvatarId = profile.avatarId || "";
-  acctRenderProfile();
-}
-function renderAvatarPickers(){
-  ["acctSetupAvatars", "acctAvatars", "obAvatars"].forEach(function(id){
-    const box = $(id);
-    if (!box) return;
-    box.innerHTML = AVATARS.map(function(av){
-      const cls = av.id === acct.draftAvatarId ? "avatar-pick selected" : "avatar-pick";
-      return '<button type="button" class="' + cls + '" data-avatar="' + av.id + '">' +
-        '<img class="avatar-img" src="' + av.src + '" alt="' + av.name + '">' +
-        '<span class="avatar-name">' + av.name + "</span></button>";
-    }).join("");
-  });
-}
-function acctAvatarGridClick(ev){
-  const target = ev.target;
-  const btn = target && target.closest ? target.closest("[data-avatar]") : null;
-  if (!btn) return;
-  acct.draftAvatarId = btn.getAttribute("data-avatar") || "";
-  acct.avatarDirty = true;
-  renderAvatarPickers();
-}
-function acctRenderProfile(){
-  const profile = acct.profile || {};
-  const username = acctUsername();
-  if (!acct.avatarDirty) acct.draftAvatarId = profile.avatarId || "";
-  const check = username ? validateUsername(username) : { ok: false };
-  const complete = !!check.ok;
-  const setup = $("acctSetupPanel"), view = $("acctProfileView");
-  if (setup) setup.classList.toggle("hidden", complete);
-  if (view) view.classList.toggle("hidden", !complete);
-  if (complete){
-    $("acctAvatarBig").innerHTML = avatarHTML(profile);
-    $("acctUsernameText").textContent = username;
-  }
-  if (document.activeElement !== $("acctNameInput")) $("acctNameInput").value = username || "";
-  if (document.activeElement !== $("acctSetupNameInput")) $("acctSetupNameInput").value = username || "";
-  $("acctFriendCode").textContent = profile.friendCode || "------";
-  renderAvatarPickers();
-  if (username && !$("mpNameInput").value.trim()) $("mpNameInput").value = username;
-}
-function acctSetPresence(){
-  if (!acct.user) return;
-  try {
-    const ref = firebase.database().ref("presence/" + acct.user.uid);
-    acct.presenceRef = ref;
-    ref.set({ online: true, lastSeen: firebase.database.ServerValue.TIMESTAMP });
-    try { ref.onDisconnect().cancel(); } catch(e){}
-    ref.onDisconnect().update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
-  } catch(e){}
-}
-function acctListen(ref, callback){
-  const wrapped = function(snapshot){ callback(snapshot); };
-  acct.listeners.push({ ref: ref, callback: wrapped });
-  ref.on("value", wrapped, function(){});
-}
-function acctDetachListeners(){
-  acct.listeners.forEach(function(entry){
-    try { entry.ref.off("value", entry.callback); } catch(e){}
-  });
-  acct.listeners = [];
-  Object.keys(acct.friendPresence).forEach(function(fuid){
-    try { acct.friendPresence[fuid].ref.off("value", acct.friendPresence[fuid].callback); } catch(e){}
-  });
-  acct.friendPresence = {};
-}
-function acctRenderStats(){
-  const box = $("acctStatsBox");
-  if (!box) return;
-  const s = acct.stats;
-  if (!s || !s.gamesPlayed){
-    box.textContent = "No games recorded yet.";
-    $("acctHistoryBox").innerHTML = "";
-    return;
-  }
-  const avg = Math.round((s.totalPctSum || 0) / s.gamesPlayed);
-  box.innerHTML = "<span>🎮 Games: <b>" + s.gamesPlayed + "</b></span>" +
-    "<span>🏆 Wins: <b>" + (s.wins || 0) + "</b></span>" +
-    "<span>⭐ Best: <b>" + (s.bestPct || 0) + "%</b></span>" +
-    "<span>📈 Average: <b>" + avg + "%</b></span>" +
-    "<span>🔤 Words correct: <b>" + (s.totalWordsCorrect || 0) + " / " + (s.totalWords || 0) + "</b></span>";
-  let history = [];
-  if (Array.isArray(s.history)) history = s.history;
-  else if (s.history && typeof s.history === "object") history = Object.keys(s.history).sort().map(function(k){ return s.history[k]; }).reverse();
-  if (history.length){
-    $("acctHistoryBox").innerHTML = '<ul class="mp-list">' + history.map(function(h){
-      const when = h.at ? new Date(h.at).toLocaleDateString() : "";
-      const label = h.passage && h.passage.label ? h.passage.label : "";
-      return "<li>" + (h.mode === "multiplayer" ? "👥" : "🎯") + " <b>" + h.pct + "%</b> — " +
-        escapeHTML(label) + " · " + h.correct + "/" + h.total + " words · " + escapeHTML(when) + "</li>";
-    }).join("") + "</ul>";
-  } else {
-    $("acctHistoryBox").innerHTML = "";
-  }
-}
-function acctRenderFriends(){
-  const list = $("acctFriendsList");
-  if (!list) return;
-  const ids = Object.keys(acct.friends || {});
-  if (!ids.length){
-    list.innerHTML = '<li class="note">No friends yet — add one with their friend code, or from a match lobby.</li>';
-    return;
-  }
-  list.innerHTML = ids.map(function(fuid){
-    const data = acct.friendData[fuid] || {};
-    const entry = acct.friends[fuid] || {};
-    const name = data.name || entry.name || "Player";
-    const avatar = avatarHTML(data);
-    const online = !!(data.presence && data.presence.online === true);
-    let statsText = "";
-    if (data.stats) statsText = " · ⭐ Best " + (data.stats.bestPct || 0) + "% · 🎮 " + (data.stats.gamesPlayed || 0) + " games";
-    let html = "<li>" + avatar + " " + (online ? "🟢" : "⚪") + " <b>" + escapeHTML(name) + "</b>" + escapeHTML(statsText);
-    if (acct.removeConfirmUid === fuid){
-      html += ' <span>Remove ' + escapeHTML(name) + '? <button type="button" class="small" data-removefriend-confirm="' + fuid + '">Confirm</button>' +
-        ' <button type="button" class="small" data-removefriend-cancel="1">Cancel</button></span>';
-    } else {
-      html += ' <button type="button" class="small" data-removefriend="' + fuid + '">🗑️ Remove</button>';
-    }
-    return html + "</li>";
-  }).join("");
-}
-async function acctRemoveFriend(friendUid){
-  if (!acct.user || !friendUid) return;
-  const entry = (acct.friends || {})[friendUid] || {};
-  const name = (acct.friendData[friendUid] && acct.friendData[friendUid].name) || entry.name || "Player";
-  acct.removeConfirmUid = "";
-  try {
-    const updates = {};
-    // Mutual removal: clear my entry in their list and their entry in mine.
-    // The database rules allow this — each player may write their own record,
-    // plus the single entry keyed by their own uid in someone else's list
-    // (setting it to null deletes it).
-    updates["users/" + acct.user.uid + "/friends/" + friendUid] = null;
-    updates["users/" + friendUid + "/friends/" + acct.user.uid] = null;
-    await firebase.database().ref().update(updates);
-    delete acct.friends[friendUid];
-    acctRenderFriends();
-    if (mpState.room){ try { mpRenderRoom(mpState.room); } catch(e){} }
-    acctSetStatus("🗑️ " + name + " removed from your friends.");
-  } catch(e){
-    acctSetStatus("That friend couldn't be removed just then. Please check your connection and try again.");
-    acctRenderFriends();
-  }
-}
-function acctFriendsListClick(ev){
-  const target = ev.target;
-  if (!target || !target.closest) return;
-  const confirmBtn = target.closest("[data-removefriend-confirm]");
-  if (confirmBtn){ acctRemoveFriend(confirmBtn.getAttribute("data-removefriend-confirm")); return; }
-  if (target.closest("[data-removefriend-cancel]")){ acct.removeConfirmUid = ""; acctRenderFriends(); return; }
-  const btn = target.closest("[data-removefriend]");
-  if (btn){ acct.removeConfirmUid = btn.getAttribute("data-removefriend"); acctRenderFriends(); }
-}
-function acctRefreshFriend(fuid){
-  const db = firebase.database();
-  acct.friendData[fuid] = acct.friendData[fuid] || {};
-  db.ref("users/" + fuid + "/profile").once("value").then(function(snapshot){
-    const value = snapshot.val() || {};
-    if (value.username || value.displayName) acct.friendData[fuid].name = value.username || value.displayName;
-    if (value.avatarId) acct.friendData[fuid].avatarId = value.avatarId;
-    acctRenderFriends();
-  }).catch(function(){});
-  db.ref("users/" + fuid + "/stats").once("value").then(function(snapshot){
-    acct.friendData[fuid].stats = snapshot.val();
-    acctRenderFriends();
-  }).catch(function(){});
-  if (!acct.friendPresence[fuid]){
-    const presenceRef = db.ref("presence/" + fuid);
-    const callback = function(snapshot){
-      acct.friendData[fuid].presence = snapshot.val();
-      acctRenderFriends();
-    };
-    acct.friendPresence[fuid] = { ref: presenceRef, callback: callback };
-    presenceRef.on("value", callback);
-  }
-}
-function acctAttachUserListeners(){
-  const db = firebase.database();
-  const uid = acct.user.uid;
-  acctListen(db.ref("users/" + uid + "/profile"), function(snapshot){
-    const value = snapshot.val();
-    if (value){
-      acct.profile = value;
-      acctRenderProfile();
-    }
-  });
-  acctListen(db.ref("users/" + uid + "/stats"), function(snapshot){
-    acct.stats = snapshot.val();
-    acctRenderStats();
-  });
-  acctListen(db.ref("users/" + uid + "/friends"), function(snapshot){
-    acct.friends = snapshot.val() || {};
-    Object.keys(acct.friendPresence).forEach(function(fuid){
-      if (!acct.friends[fuid]){
-        try { acct.friendPresence[fuid].ref.off("value", acct.friendPresence[fuid].callback); } catch(e){}
-        delete acct.friendPresence[fuid];
-        delete acct.friendData[fuid];
-      }
-    });
-    Object.keys(acct.friends).forEach(acctRefreshFriend);
-    acctRenderFriends();
-    // Keep any ➕ Add friend buttons in the room in step with the list.
-    if (mpState.room){ try { mpRenderRoom(mpState.room); } catch(e){} }
-  });
-}
-async function acctOnSignedIn(user){
-  acct.user = user;
-  $("acctSignedOut").classList.add("hidden");
-  $("acctSignedIn").classList.remove("hidden");
-  $("acctEmailText").textContent = user.email || "";
-  try { await acctEnsureProfile(); } catch(e){}
-  acctSetPresence();
-  acctAttachUserListeners();
-  acctRefreshInvite();
-  if (mpState.room){
-    try { mpRenderRoom(mpState.room); } catch(e){}
-  }
-  // A fresh sign-in whose profile isn't finished goes through the animated
-  // onboarding (username → character → welcome) rather than stopping at the
-  // account panel's static setup box. obShow is defined in the onboarding
-  // section below and quietly does nothing when accounts are unavailable.
-  if (!acctProfileComplete()) obShow(2);
-}
-function acctProfileComplete(){
-  const username = acctUsername();
-  return !!username && validateUsername(username).ok;
-}
-function acctOnSignedOut(){
-  acctDetachListeners();
-  acct.user = null; acct.profile = null; acct.stats = null;
-  acct.friends = {}; acct.friendData = {}; acct.presenceRef = null;
-  acct.draftAvatarId = ""; acct.avatarDirty = false; acct.removeConfirmUid = "";
-  $("acctSignedIn").classList.add("hidden");
-  $("acctSignedOut").classList.remove("hidden");
-  acctRefreshInvite();
-}
-function acctValidEmail(email){
-  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
-}
-async function acctSendLinkTo(email){
-  // The one shared "email a sign-in link" path — used by the account panel
-  // and by the onboarding flow, so both behave identically. Resolves true
-  // when Firebase accepted the request; throws otherwise.
-  const url = window.location.href.split(/[?#]/)[0];
-  await acct.auth.sendSignInLinkToEmail(email, { url: url, handleCodeInApp: true });
-  lsSet("rrgSignInEmail", email);
-  return true;
-}
-async function acctSendLink(){
-  if (!acct.auth){ acctSetStatus("Accounts are unavailable right now."); return; }
-  const email = $("acctEmailInput").value.trim();
-  if (!acctValidEmail(email)){
-    acctSetStatus("Please enter your email address first.");
-    $("acctEmailInput").focus();
-    return;
-  }
-  $("acctSendLinkBtn").disabled = true;
-  try {
-    await acctSendLinkTo(email);
-    acctSetStatus("📧 Sign-in link sent to " + email + ". Open the link in that email — on this device, if you can — to finish signing in.");
-  } catch(e){
-    acctSetStatus("The sign-in email couldn't be sent just then" + (e && e.message ? " (" + e.message + ")" : "") + ". Please try again.");
-  } finally {
-    $("acctSendLinkBtn").disabled = false;
-  }
-}
-async function acctSaveProfile(fromSetup){
-  if (!acct.user) return false;
-  const input = $(fromSetup ? "acctSetupNameInput" : "acctNameInput");
-  const errorEl = $(fromSetup ? "acctSetupNameError" : "acctNameError");
-  const check = validateUsername(input.value);
-  if (!check.ok){
-    if (errorEl) errorEl.textContent = check.error;
-    input.focus();
-    return false;
-  }
-  if (errorEl) errorEl.textContent = "";
-  try {
-    // displayName is kept in step with username for older records/friends
-    // entries written by the previous build.
-    const updates = { username: check.name, displayName: check.name };
-    if (acct.draftAvatarId) updates.avatarId = acct.draftAvatarId;
-    await firebase.database().ref("users/" + acct.user.uid + "/profile").update(updates);
-    if (acct.profile){
-      acct.profile.username = check.name;
-      acct.profile.displayName = check.name;
-      if (acct.draftAvatarId) acct.profile.avatarId = acct.draftAvatarId;
-    }
-    acct.avatarDirty = false;
-    $("mpNameInput").value = check.name;
-    acctRenderProfile();
-    acctSetStatus("✅ Profile saved. Your username is your default name in multiplayer.");
-    return true;
-  } catch(e){
-    acctSetStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
-    return false;
-  }
-}
-async function acctSaveAvatar(){
-  if (!acct.user) return;
-  if (!acct.draftAvatarId){
-    acctSetStatus("Pick one of the five characters first, then save your picture.");
-    return;
-  }
-  try {
-    await firebase.database().ref("users/" + acct.user.uid + "/profile/avatarId").set(acct.draftAvatarId);
-    if (acct.profile) acct.profile.avatarId = acct.draftAvatarId;
-    acct.avatarDirty = false;
-    acctRenderProfile();
-    acctSetStatus("✅ Picture saved.");
-  } catch(e){
-    acctSetStatus("Your picture couldn't be saved just then. Please check your connection and try again.");
-  }
-}
-async function acctSignOut(){
-  if (!acct.auth) return;
-  try {
-    if (acct.presenceRef) await acct.presenceRef.update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
-  } catch(e){}
-  try { await acct.auth.signOut(); } catch(e){}
-  acctSetStatus("You've signed out. Your saved stats and friends will be here when you sign in again.");
-}
-async function acctAddFriendByCode(codeRaw){
-  if (!acct.user){ acctSetStatus("Sign in first, then you can add friends."); return; }
-  const code = String(codeRaw || "").trim().toUpperCase();
-  if (!/^[A-Z2-9]{6}$/.test(code) || code.split("").some(function(ch){ return MP_CODE_CHARS.indexOf(ch) === -1; })){
-    acctSetStatus("Please enter a six-character friend code.");
-    return;
-  }
-  if (acct.profile && code === acct.profile.friendCode){
-    acctSetStatus("That's your own friend code — give it to a friend so they can add you.");
-    return;
-  }
-  try {
-    const db = firebase.database();
-    const snapshot = await db.ref("friendCodes/" + code).once("value");
-    const friendUid = snapshot.val();
-    if (!friendUid || typeof friendUid !== "string"){
-      acctSetStatus("That friend code wasn't found. Check the code and try again.");
-      return;
-    }
-    if (friendUid === acct.user.uid){
-      acctSetStatus("That's your own friend code — give it to a friend so they can add you.");
-      return;
-    }
-    if (acct.friends && acct.friends[friendUid]){
-      acctSetStatus("You're already friends with them. ✓");
-      return;
-    }
-    const profileSnapshot = await db.ref("users/" + friendUid + "/profile").once("value");
-    const theirProfile = profileSnapshot.val() || {};
-    const theirName = theirProfile.username || theirProfile.displayName || "Player";
-    const myName = acctUsername() || "Player";
-    const now = Date.now();
-    const updates = {};
-    // Mutual add: one code entry befriends both ways. The database rules let
-    // a signed-in player write only their own entry in someone else's friend
-    // list (the entry keyed by their own uid), so this stays safe.
-    updates["users/" + acct.user.uid + "/friends/" + friendUid] = { name: theirName, code: code, addedAt: now };
-    updates["users/" + friendUid + "/friends/" + acct.user.uid] = { name: myName, code: (acct.profile && acct.profile.friendCode) || "", addedAt: now };
-    await db.ref().update(updates);
-    acctSetStatus("🎉 You and " + theirName + " are now friends.");
-  } catch(e){
-    acctSetStatus("That friend couldn't be added just then. Please check your connection and try again.");
-  }
-}
-function recordStats(grade, modePlayed, won){
-  // Never rejects: a failed stats write must not disturb results or the
-  // multiplayer leaderboard, so callers can simply fire and forget.
-  if (!acct.user || !acct.available) return Promise.resolve(false);
-  try {
-    const p = getPassage();
-    const entry = {
-      pct: grade.pct, correct: grade.correct, total: grade.total, mode: modePlayed,
-      passage: { translation: p.ver, chapter: p.chapter, verses: p.from + "-" + p.to, label: refLabel(p) },
-      at: Date.now()
-    };
-    const ref = firebase.database().ref("users/" + acct.user.uid + "/stats");
-    return ref.transaction(function(current){
-      const stats = current || { gamesPlayed: 0, wins: 0, bestPct: 0, totalPctSum: 0, totalWordsCorrect: 0, totalWords: 0, lastPlayed: 0, history: [] };
-      stats.gamesPlayed = (stats.gamesPlayed || 0) + 1;
-      if (won) stats.wins = (stats.wins || 0) + 1;
-      stats.bestPct = Math.max(stats.bestPct || 0, grade.pct);
-      stats.totalPctSum = (stats.totalPctSum || 0) + grade.pct;
-      stats.totalWordsCorrect = (stats.totalWordsCorrect || 0) + grade.correct;
-      stats.totalWords = (stats.totalWords || 0) + grade.total;
-      stats.lastPlayed = Date.now();
-      let history = [];
-      if (Array.isArray(stats.history)) history = stats.history.slice();
-      else if (stats.history && typeof stats.history === "object") history = Object.keys(stats.history).sort().map(function(k){ return stats.history[k]; });
-      history.unshift(entry);
-      stats.history = history.slice(0, 10);
-      return stats;
-    }).then(function(){ return true; }).catch(function(){ return false; });
-  } catch(e){
-    return Promise.resolve(false);
-  }
-}
-function acctMaybeRecordWin(room){
-  if (!acct.user || !acct.available || !room) return;
-  if (!mpAllSubmitted(room)) return;
-  const key = (mpState.roomCode || "") + "|" + (room.round || 1);
-  if (acct.winCheckedKey === key) return;
-  acct.winCheckedKey = key;
-  const entries = mpSortSubmissions(room.submissions || {});
-  if (!entries.length) return;
-  const top = entries[0];
-  let ownEntry = null;
-  entries.forEach(function(entry){ if (entry.playerId === mpState.playerId) ownEntry = entry; });
-  if (!ownEntry) return;
-  // A tie for first place counts as a win (same tie the leaderboard banner
-  // recognises). Wins are recorded separately from the per-game stats, which
-  // are written at submission time in recordStats.
-  const won = ownEntry.pct === top.pct && ownEntry.correct === top.correct &&
-    (ownEntry.durationMs || 0) === (top.durationMs || 0);
-  if (!won) return;
-  try {
-    firebase.database().ref("users/" + acct.user.uid + "/stats/wins").transaction(function(current){
-      return (current || 0) + 1;
-    }).catch(function(){});
-  } catch(e){}
-}
-function acctInit(){
-  const cfg = window.FIREBASE_CONFIG;
-  if (!isFirebaseConfigured(cfg) || typeof firebase === "undefined" || !firebase.auth || !firebase.database){
-    acctUnavailable();
-    return;
-  }
-  try {
-    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(cfg);
-    acct.auth = firebase.auth();
-    acct.available = true;
-    let linkPending = false;
-    try { linkPending = acct.auth.isSignInWithEmailLink(window.location.href); } catch(e){}
-    if (linkPending){
-      let email = lsGet("rrgSignInEmail");
-      if (!email && typeof window.prompt === "function"){
-        email = window.prompt("Please confirm the email address you used to request the sign-in link:");
-      }
-      if (email){
-        acctSetStatus("Completing your sign-in…");
-        acct.auth.signInWithEmailLink(email, window.location.href)
-          .then(function(){
-            lsSet("rrgSignInEmail", "");
-            acctSetStatus("✅ You're signed in — your stats and friends will now be saved.");
-          })
-          .catch(function(){
-            acctSetStatus("That sign-in link didn't work — it may have expired or already been used. Request a fresh link below.");
-          });
-      }
-    }
-    acct.auth.onAuthStateChanged(function(user){
-      if (user) acctOnSignedIn(user);
-      else acctOnSignedOut();
-    });
-  } catch(e){
-    acctUnavailable();
-  }
-}
-
-// ── Onboarding: sign-in choice + animated sign-up flow (v1.2.0) ──
-// Signing in should feel imperative — it is what saves a player's stats,
-// friends, username and character — but nobody is forced: "Continue as
-// guest" is always one tap away, is remembered for the rest of the session,
-// and solo play is never gated at all. The flow reuses the account system's
-// own pieces (acctSendLinkTo for the email link, validateUsername and
-// containsProfanity for the live checks, acctSaveProfile for the final
-// save, renderAvatarPickers for the character grid) rather than duplicating
-// them. If accounts are unavailable the overlay never appears.
-const ob = { open: false, step: -1, pendingAction: null, guestChoice: false };
-const OB_STEP_IDS = { 0: "obStep0", 1: "obStep1", sent: "obStepSent", 2: "obStep2", 3: "obStep3", 4: "obStep4" };
-function ssGet(key){ try { return window.sessionStorage ? window.sessionStorage.getItem(key) : null; } catch(e){ return null; } }
-function ssSet(key, value){
-  try {
-    if (!window.sessionStorage) return;
-    if (value) window.sessionStorage.setItem(key, value); else window.sessionStorage.removeItem(key);
-  } catch(e){}
-}
-function obGuestChosen(){
-  return ob.guestChoice || ssGet("rrgGuestChoice") === "1";
-}
-function obAvailable(){
-  return acct.available && !!acct.auth && !!$("obOverlay");
-}
-function obGo(step){
-  ob.step = step;
-  Object.keys(OB_STEP_IDS).forEach(function(key){
-    const el = $(OB_STEP_IDS[key]);
-    if (el) el.classList.toggle("hidden", String(step) !== key);
-  });
-  const active = step === 0 ? 0 : step === 1 || step === "sent" ? 1 : step;
-  const dots = $("obDots");
-  if (dots){
-    dots.classList.toggle("hidden", step === 0);
-    Array.prototype.forEach.call(dots.children, function(dot, i){
-      dot.classList.toggle("on", i < active);
-    });
-  }
-  if (step === 2) obUpdateNameChecks();
-  if (step === 3){
-    if (!acct.draftAvatarId){
-      acct.draftAvatarId = DEFAULT_AVATAR_ID;
-      acct.avatarDirty = true;
-    }
-    renderAvatarPickers();
-  }
-}
-function obShow(step){
-  if (!obAvailable()) return false;
-  if (acct.user && acctProfileComplete()) return false;
-  ob.open = true;
-  $("obOverlay").classList.remove("hidden");
-  obGo(step);
-  return true;
-}
-function obClose(){
-  ob.open = false;
-  ob.pendingAction = null;
-  const overlay = $("obOverlay");
-  if (overlay) overlay.classList.add("hidden");
-}
-function obShake(){
-  const card = $("obCard");
-  if (!card) return;
+function setStatus(msg){ $("flowStatus").textContent = msg || ""; }
+function shake(){
+  const card = $("flowCard");
   card.classList.remove("shake");
-  // Restart the animation even if it is already applied.
   void card.offsetWidth;
   card.classList.add("shake");
 }
-// Gate for Create/Join: returns true when the click has been intercepted
-// by the choice screen and the original action must NOT run yet.
-function obGate(action){
-  if (acct.user) return false;
-  if (!obAvailable()) return false;
-  if (obGuestChosen()) return false;
-  ob.pendingAction = action;
-  return obShow(0);
-}
-function obChooseGuest(){
-  ob.guestChoice = true;
-  ssSet("rrgGuestChoice", "1");
-  const action = ob.pendingAction;
-  obClose();
-  if (action === "create") mpCreateRoom();
-  else if (action === "join") mpJoinRoom();
-}
-function obChooseSignIn(){
-  ob.pendingAction = null;
-  const panelEmail = $("acctEmailInput") ? $("acctEmailInput").value.trim() : "";
-  if (panelEmail && !$("obEmailInput").value.trim()) $("obEmailInput").value = panelEmail;
-  obGo(1);
-}
-async function obSendLink(){
-  const email = $("obEmailInput").value.trim();
-  const errorEl = $("obEmailError");
-  if (!acctValidEmail(email)){
-    errorEl.textContent = "Please enter your email address.";
-    $("obEmailInput").focus();
-    return;
+const STEP_IDS = ["stepLoading", "stepChoice", "stepEmail", "stepSent", "stepName", "stepAvatar", "stepDesc", "stepDone"];
+function showStep(step){
+  flow.step = step;
+  STEP_IDS.forEach(function(id){ $(id).classList.toggle("hidden", id !== "step" + step.charAt(0).toUpperCase() + step.slice(1)); });
+  $("profileFlow").classList.toggle("hidden", ["name", "avatar", "desc"].indexOf(step) === -1);
+  const dots = $("pfDots");
+  if (dots){
+    const active = step === "name" ? 1 : step === "avatar" ? 2 : step === "desc" ? 3 : 0;
+    Array.prototype.forEach.call(dots.children, function(dot, i){ dot.classList.toggle("on", i < active); });
   }
-  errorEl.textContent = "";
-  $("obSendLinkBtn").disabled = true;
-  try {
-    await acctSendLinkTo(email);
-    $("obSentEmail").textContent = email;
-    obGo("sent");
-  } catch(e){
-    errorEl.textContent = "The sign-in email couldn't be sent just then. Please check the address and try again.";
-  } finally {
-    $("obSendLinkBtn").disabled = false;
+  if (step === "avatar" && !flow.carousel){
+    flow.carousel = createCarousel($("pfCarousel"), {
+      selectedId: flow.draftAvatar(),
+      onSelect: function(){ updatePreviews(); }
+    });
   }
+  if (step === "avatar" && flow.carousel) flow.carousel.setSelected(flow.draftAvatar());
+  updatePreviews();
 }
-function obNameParts(){
-  return String($("obNameInput").value || "").trim().replace(/\s+/g, " ");
+flow.draftAvatar = function(){
+  if (flow.carousel) return flow.carousel.getSelected();
+  return flow._avatar || DEFAULT_AVATAR_ID;
+};
+function updatePreviews(){
+  const identity = {
+    name: $("pfNameInput").value.trim().replace(/\s+/g, " "),
+    avatarId: flow.draftAvatar(),
+    description: $("pfDescInput").value.trim().replace(/\s+/g, " ")
+  };
+  const html = profilePreviewHTML(identity, {});
+  Array.prototype.forEach.call(document.querySelectorAll(".pf-preview"), function(el){ el.innerHTML = html; });
 }
-function obUpdateNameChecks(){
-  const name = obNameParts();
+function updateNameChecks(){
+  const name = $("pfNameInput").value.trim().replace(/\s+/g, " ");
   const set = function(id, state){
     const li = $(id);
-    if (!li) return;
     li.classList.toggle("ok", state === "ok");
     li.classList.toggle("bad", state === "bad");
   };
-  if (!name){
-    set("obCheckLen", ""); set("obCheckChars", ""); set("obCheckClean", "");
-    return;
-  }
-  set("obCheckLen", name.length >= 2 && name.length <= 20 ? "ok" : "bad");
-  set("obCheckChars", /^[A-Za-z0-9 _-]+$/.test(name) ? "ok" : "bad");
-  set("obCheckClean", containsProfanity(name) ? "bad" : "ok");
+  if (!name){ set("pfCheckLen", ""); set("pfCheckChars", ""); set("pfCheckClean", ""); return; }
+  set("pfCheckLen", name.length >= 2 && name.length <= 20 ? "ok" : "bad");
+  set("pfCheckChars", /^[A-Za-z0-9 _-]+$/.test(name) ? "ok" : "bad");
+  set("pfCheckClean", containsProfanity(name) ? "bad" : "ok");
 }
-function obNameNext(){
-  const check = validateUsername($("obNameInput").value);
-  if (!check.ok){
-    $("obNameError").textContent = check.error;
-    obUpdateNameChecks();
-    obShake();
-    $("obNameInput").focus();
-    return;
-  }
-  $("obNameError").textContent = "";
-  obGo(3);
+function updateDescCount(){
+  const len = $("pfDescInput").value.trim().replace(/\s+/g, " ").length;
+  const el = $("pfDescCount");
+  el.textContent = len + " / " + DESCRIPTION_MAX;
+  el.classList.toggle("over", len > DESCRIPTION_MAX);
 }
-async function obFinish(){
-  const check = validateUsername($("obNameInput").value);
-  if (!check.ok){
-    obGo(2);
-    $("obNameError").textContent = check.error;
-    obShake();
-    return;
-  }
-  if (!acct.draftAvatarId) acct.draftAvatarId = DEFAULT_AVATAR_ID;
-  $("obAvatarError").textContent = "";
-  $("obFinishBtn").disabled = true;
-  // Reuse the account panel's own save path: it reads the setup form, so
-  // hand it the onboarding values first.
-  $("acctSetupNameInput").value = check.name;
-  let saved = false;
-  try { saved = await acctSaveProfile(true); } catch(e){ saved = false; }
-  $("obFinishBtn").disabled = false;
-  if (!saved){
-    $("obAvatarError").textContent = "Your profile couldn't be saved just then. Please check your connection and try again.";
-    obShake();
-    return;
-  }
-  $("obDoneAvatar").innerHTML = avatarHTML(acct.profile || {});
-  $("obDoneTitle").textContent = "You're all set, " + check.name + "!";
-  $("obDoneCode").textContent = (acct.profile && acct.profile.friendCode) || "------";
-  obGo(4);
-}
-function obStartPlaying(){
-  obClose();
-  const panel = $("multiplayerPanel");
-  if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-// ── UI ──
-const $ = function(id){ return document.getElementById(id); };
-let mode = "type";
-let recognition = null, recognising = false, wantListening = false, finalTranscript = "", interimTranscript = "";
-let micGranted = false;
-
-function chaptersFor(ver){ return TRANSLATIONS[ver] || []; }
-function versesFor(ver, chNum){
-  const ch = chaptersFor(ver).find(function(c){ return c.chapter === chNum; });
-  return ch ? ch.verses : [];
-}
-function buildSelectors(){
-  const ver = $("versionSel").value;
-  const chSel = $("chapterSel");
-  chSel.innerHTML = "";
-  chaptersFor(ver).forEach(function(c){
-    const o = document.createElement("option");
-    o.value = c.chapter; o.textContent = "Revelation " + c.chapter;
-    chSel.appendChild(o);
-  });
-  buildVerseSelectors();
-}
-function buildVerseSelectors(){
-  const ver = $("versionSel").value;
-  const chNum = parseInt($("chapterSel").value, 10);
-  const verses = versesFor(ver, chNum);
-  const fromSel = $("fromSel"), toSel = $("toSel");
-  fromSel.innerHTML = ""; toSel.innerHTML = "";
-  verses.forEach(function(v){
-    const n = v[0];
-    const o1 = document.createElement("option"); o1.value = n; o1.textContent = "Verse " + n;
-    const o2 = document.createElement("option"); o2.value = n; o2.textContent = "Verse " + n;
-    fromSel.appendChild(o1); toSel.appendChild(o2);
-  });
-  if (verses.length){ fromSel.value = verses[0][0]; toSel.value = verses[Math.min(2, verses.length - 1)][0]; }
-  renderStudy();
-}
-function getPassage(){
-  const ver = $("versionSel").value;
-  const chNum = parseInt($("chapterSel").value, 10);
-  const from = parseInt($("fromSel").value, 10);
-  const to = parseInt($("toSel").value, 10);
-  const verses = versesFor(ver, chNum).filter(function(v){ return v[0] >= from && v[0] <= to; });
-  const tokens = [];
-  verses.forEach(function(v){
-    tokeniseWords(v[1]).forEach(function(t){ tokens.push({ raw: t.raw, norm: t.norm, verse: v[0] }); });
-  });
-  return { ver: ver, chapter: chNum, from: from, to: to, verses: verses, tokens: tokens };
-}
-function passageHTML(passage){
-  let html = "", lastVerse = null;
-  passage.tokens.forEach(function(t){
-    if (t.verse !== lastVerse){ html += '<span class="vnum">' + t.verse + "</span> "; lastVerse = t.verse; }
-    html += escapeHTML(t.raw) + " ";
-  });
-  return html;
-}
-function escapeHTML(s){
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function refLabel(p){
-  return "Revelation " + p.chapter + ":" + p.from + (p.to !== p.from ? "–" + p.to : "");
-}
-function renderStudy(){
-  const p = getPassage();
-  $("studyText").innerHTML = passageHTML(p);
-  $("passageMeta").textContent = refLabel(p) + " · " + p.tokens.length + " words";
-  $("studyPanel").classList.remove("hidden");
-  $("testPanel").classList.add("hidden");
-  $("resultPanel").classList.add("hidden");
-}
-function setMode(m){
-  mode = m;
-  $("modeType").classList.toggle("active", m === "type");
-  $("modeSpeak").classList.toggle("active", m === "speak");
-  $("typeBox").classList.toggle("hidden", m !== "type");
-  $("speakBox").classList.toggle("hidden", m !== "speak");
-  if (m === "speak") checkMicState();
-}
-function showResult(grade, saidText){
-  const p = getPassage();
-  $("scoreBig").textContent = grade.pct + "%";
-  let counts = '<span><span class="dot" style="background:var(--green)"></span>Correct: <b>' + grade.correct + "</b></span>" +
-    '<span><span class="dot" style="background:var(--red)"></span>Missed: <b>' + grade.missed + "</b></span>";
-  if (grade.misspelt) counts += '<span><span class="dot" style="background:var(--orange)"></span>Misspelt: <b>' + grade.misspelt + "</b></span>";
-  if (grade.wrong) counts += '<span><span class="dot" style="background:var(--red)"></span>Wrong word: <b>' + grade.wrong + "</b></span>";
-  counts += "<span>Total words: <b>" + grade.total + "</b></span>";
-  $("countsBox").innerHTML = counts;
-  let html = "", lastVerse = null;
-  p.tokens.forEach(function(t, idx){
-    if (t.verse !== lastVerse){ html += '<span class="vnum">' + t.verse + "</span> "; lastVerse = t.verse; }
-    const mk = grade.marks[idx];
-    if (mk.status === "correct") html += escapeHTML(t.raw) + " ";
-    else if (mk.status === "missed") html += '<span class="w-missed">' + escapeHTML(t.raw) + "</span> ";
-    else if (mk.status === "misspelt") html += '<span class="w-misspelt" title="You typed: ' + escapeHTML(mk.said || "") + '">' + escapeHTML(t.raw) + "</span> ";
-    else html += '<span class="w-wrong" title="You put: ' + escapeHTML(mk.said || "") + '">' + escapeHTML(t.raw) + "</span> ";
-  });
-  $("resultText").innerHTML = html;
-  if (grade.extras.length){
-    $("extrasBox").innerHTML = "Extra words you added: " + grade.extras.map(function(w){ return '<span class="chip">' + escapeHTML(w) + "</span>"; }).join("");
-  } else $("extrasBox").innerHTML = "";
-  $("resultPanel").classList.remove("hidden");
-  $("resultPanel").scrollIntoView({ behavior: "smooth", block: "start" });
-}
-function gradeFromText(text){
-  const p = getPassage();
-  const said = tokeniseWords(text || "");
-  if (!said.length){ alert("Nothing to grade yet — recite the passage first."); return null; }
-  const grade = gradeRecitation(p.tokens, said, mode);
-  showResult(grade, text);
-  mpSubmitResult(grade, text);
-  // Saved stats (signed-in players only): one shared recording path for solo
-  // tests and multiplayer submissions. A multiplayer win is added separately
-  // once the final standings are known (see acctMaybeRecordWin).
-  const inMpRound = !!(mpState.active && mpState.room && mpState.room.status === "playing");
-  recordStats(grade, inMpRound ? "multiplayer" : "solo", false);
-  return grade;
-}
-// Microphone access: ask through getUserMedia so the browser itself pops up
-// its permission prompt on phone, tablet and desktop alike. If access was
-// previously blocked, the browser won't ask again — show the exact steps to
-// unblock it for whichever browser the person is using.
-function showMicHelp(html){ const h = $("micHelp"); h.innerHTML = html; h.classList.remove("hidden"); }
-function hideMicHelp(){ $("micHelp").classList.add("hidden"); }
-function micBlockedHelp(){
-  return "<b>🎤 The microphone is blocked for this page.</b> Your browser won't ask again until you allow it in its settings:<br>" +
-  "• <b>Chrome (computer):</b> click the tune/lock icon at the left of the address bar → Site settings → Microphone → Allow, then reload this page.<br>" +
-  "• <b>Chrome (Android phone/tablet):</b> tap the lock icon in the address bar → Permissions → Microphone → Allow, then reload.<br>" +
-  "• <b>Safari (iPhone/iPad):</b> tap the AA icon in the address bar → Website Settings → Microphone → Allow, then reload.<br>" +
-  "• <b>Safari (Mac):</b> Safari menu → Settings → Websites → Microphone → set this site to Allow, then reload.<br>" +
-  "Then tap <b>🎤 Enable microphone</b> again.";
-}
-async function requestMicAccess(){
-  if (micGranted) return true;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    showMicHelp("<b>🎤 This viewer can't ask for the microphone.</b> Open this page directly in Chrome, Edge or Safari (not inside another app's built-in viewer), then tap Enable microphone and your browser will pop up and ask for access.");
-    return true; // let speech recognition make its own attempt
-  }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach(function(t){ t.stop(); });
-    micGranted = true;
-    hideMicHelp();
-    $("micBtn").textContent = "🎤 Microphone ready ✅";
-    return true;
-  } catch(e){
-    const name = e && e.name ? e.name : "";
-    if (name === "NotAllowedError" || name === "SecurityError"){ showMicHelp(micBlockedHelp()); }
-    else if (name === "NotFoundError" || name === "OverconstrainedError"){ showMicHelp("<b>🎤 No microphone was found.</b> Plug in or enable a microphone, then tap Enable microphone again."); }
-    else if (name === "NotReadableError"){ showMicHelp("<b>🎤 The microphone is busy.</b> Another app is using it — close that app, then tap Enable microphone again."); }
-    else { showMicHelp("<b>🎤 Microphone access failed" + (name ? " (" + name + ")" : "") + ".</b> Check your browser's microphone settings, then tap Enable microphone again."); }
-    return false;
-  }
-}
-async function checkMicState(){
-  if (!navigator.permissions || !navigator.permissions.query) return;
-  try {
-    const st = await navigator.permissions.query({ name: "microphone" });
-    const update = function(){
-      if (st.state === "granted"){ micGranted = true; hideMicHelp(); $("micBtn").textContent = "🎤 Microphone ready ✅"; }
-      else if (st.state === "denied"){ showMicHelp(micBlockedHelp()); }
-    };
-    if (st.addEventListener) st.addEventListener("change", update); else st.onchange = update;
-    update();
-  } catch(e){}
-}
-// Speech
-function setupSpeech(){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR){ $("recBtn").textContent = "🎤 Voice not supported in this viewer"; $("liveTranscript").textContent = "Speaking isn't available in this viewer. Open this page in Chrome and allow the microphone to recite by voice — or use Type mode, which works everywhere."; return; }
-  recognition = new SR();
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recognition.onresult = function(ev){
-    let interim = "";
-    for (let i = ev.resultIndex; i < ev.results.length; i++){
-      if (ev.results[i].isFinal) finalTranscript += ev.results[i][0].transcript + " ";
-      else interim += ev.results[i][0].transcript;
-    }
-    interimTranscript = interim;
-    $("liveTranscript").textContent = (finalTranscript + interim).trim() || "Listening…";
-  };
-  recognition.onend = function(){
-    recognising = false;
-    if (wantListening){
-      try { recognition.start(); recognising = true; return; } catch(e){}
-    }
-    $("recBtn").textContent = "🎤 Start reciting";
-    $("recBtn").classList.remove("recording");
-  };
-  recognition.onerror = function(ev){
-    recognising = false;
-    const err = ev && ev.error ? ev.error : "";
-    if (err === "not-allowed" || err === "service-not-allowed"){
-      wantListening = false;
-      showMicHelp(micBlockedHelp());
-      $("liveTranscript").textContent = "🎤 The microphone is blocked — follow the steps above to allow it, then tap Start reciting again. Speaking works best in Chrome.";
-      $("recBtn").textContent = "🎤 Start reciting";
-      $("recBtn").classList.remove("recording");
-    } else if (err === "no-speech" || err === "aborted"){
-      // brief silence or our own stop — onend handles restart/reset
-    } else if (err){
-      wantListening = false;
-      $("liveTranscript").textContent = "🎤 Listening hit a problem (" + err + "). Tap Start reciting to try again — Chrome works best for speaking.";
-      $("recBtn").textContent = "🎤 Start reciting";
-      $("recBtn").classList.remove("recording");
-    }
-  };
-}
-async function toggleRec(){
-  if (!recognition){
-    $("liveTranscript").textContent = "Speaking isn't available in this viewer. Open this page in Chrome and allow the microphone to recite by voice — or use Type mode, which works everywhere.";
-    return;
-  }
-  if (wantListening){ wantListening = false; if (recognising) recognition.stop(); return; }
-  const micOk = await requestMicAccess();
-  if (!micOk){
-    $("liveTranscript").textContent = "Microphone access is needed before reciting — follow the steps above, then tap Start reciting.";
-    return;
-  }
-  wantListening = true;
-  finalTranscript = ""; interimTranscript = "";
-  $("liveTranscript").textContent = "Listening…";
-  recognition.lang = $("versionSel").value === "korean" ? "ko-KR" : "en-US";
-  try { recognition.start(); recognising = true; $("recBtn").textContent = "⏹ Stop"; $("recBtn").classList.add("recording"); } catch(e){}
-}
-// Wire up
-$("versionSel").addEventListener("change", buildSelectors);
-$("chapterSel").addEventListener("change", buildVerseSelectors);
-$("fromSel").addEventListener("change", function(){ if (parseInt($("toSel").value,10) < parseInt($("fromSel").value,10)) $("toSel").value = $("fromSel").value; renderStudy(); });
-$("toSel").addEventListener("change", function(){ if (parseInt($("toSel").value,10) < parseInt($("fromSel").value,10)) $("fromSel").value = $("toSel").value; renderStudy(); });
-$("hideBtn").addEventListener("click", function(){ $("studyPanel").classList.add("hidden"); $("testPanel").classList.remove("hidden"); $("testPanel").scrollIntoView({ behavior: "smooth" }); });
-$("peekBtn").addEventListener("click", function(){ $("studyPanel").classList.remove("hidden"); $("studyPanel").scrollIntoView({ behavior: "smooth" }); });
-$("peekBtn2").addEventListener("click", function(){ $("studyPanel").classList.remove("hidden"); $("studyPanel").scrollIntoView({ behavior: "smooth" }); });
-$("modeType").addEventListener("click", function(){ setMode("type"); });
-$("modeSpeak").addEventListener("click", function(){ setMode("speak"); });
-$("gradeTypeBtn").addEventListener("click", function(){ gradeFromText($("typeInput").value); });
-$("gradeSpeakBtn").addEventListener("click", function(){
-  const text = (finalTranscript + " " + interimTranscript).trim();
-  if (!text){ $("liveTranscript").textContent = "Nothing captured yet — tap Start reciting and say the verses first, or switch to Type mode and type them."; return; }
-  wantListening = false;
-  if (recognising && recognition) recognition.stop();
-  gradeFromText(text);
-});
-$("recBtn").addEventListener("click", toggleRec);
-$("micBtn").addEventListener("click", function(){ requestMicAccess(); });
-$("retryBtn").addEventListener("click", function(){
-  if (mpState.active && mpState.submitted){
-    $("resultPanel").classList.add("hidden");
-    $("lobbyPanel").scrollIntoView({ behavior: "smooth" });
-    return;
-  }
-  $("resultPanel").classList.add("hidden");
-  $("typeInput").value = ""; finalTranscript = "";
-  $("liveTranscript").textContent = "Your words will appear here as you speak…";
-  interimTranscript = ""; wantListening = false;
-  $("testPanel").scrollIntoView({ behavior: "smooth" });
-});
-$("changeBtn").addEventListener("click", function(){
-  if (mpState.active){ $("lobbyPanel").scrollIntoView({ behavior: "smooth" }); return; }
-  renderStudy(); window.scrollTo({ top: 0, behavior: "smooth" });
-});
-$("mpCreateBtn").addEventListener("click", function(){ if (obGate("create")) return; mpCreateRoom(); });
-$("mpJoinBtn").addEventListener("click", function(){ if (obGate("join")) return; mpJoinRoom(); });
-$("mpReadyBtn").addEventListener("click", mpToggleReady);
-$("mpStartBtn").addEventListener("click", mpStartMatch);
-$("mpRematchBtn").addEventListener("click", mpRematch);
-$("mpLeaveBtn").addEventListener("click", mpLeaveRoom);
-$("mpLeaveBtn2").addEventListener("click", mpLeaveRoom);
-$("mpInviteBtn").addEventListener("click", mpCopyInvite);
-$("acctSendLinkBtn").addEventListener("click", function(){
-  // The account panel's sign-in CTA opens the onboarding at the email step;
-  // if the overlay can't appear (accounts unavailable), send the link
-  // directly, exactly as before.
-  if (obShow(1)){
-    const email = $("acctEmailInput").value.trim();
-    if (email) $("obEmailInput").value = email;
+function startProfileFlow(mode){
+  if (flow.profileStarted) return;
+  flow.profileStarted = true;
+  flow.mode = mode;
+  if (mode === "account" && RRG.profile){
+    $("pfNameInput").value = RRG.username() || "";
+    $("pfDescInput").value = RRG.profile.description || "";
+    flow._avatar = RRG.profile.avatarId || DEFAULT_AVATAR_ID;
   } else {
-    acctSendLink();
+    const g = guestGet() || {};
+    $("pfNameInput").value = g.name || "";
+    $("pfDescInput").value = g.description || "";
+    flow._avatar = g.avatarId || DEFAULT_AVATAR_ID;
   }
-});
-$("acctSaveNameBtn").addEventListener("click", function(){ acctSaveProfile(false); });
-$("acctSetupSaveBtn").addEventListener("click", function(){ acctSaveProfile(true); });
-$("acctSaveAvatarBtn").addEventListener("click", acctSaveAvatar);
-$("acctSetupAvatars").addEventListener("click", acctAvatarGridClick);
-$("acctAvatars").addEventListener("click", acctAvatarGridClick);
-$("acctSignOutBtn").addEventListener("click", acctSignOut);
-$("acctAddFriendBtn").addEventListener("click", function(){ acctAddFriendByCode($("acctFriendCodeInput").value); });
-$("acctFriendsList").addEventListener("click", acctFriendsListClick);
-function acctAddFriendClick(ev){
-  const target = ev.target;
-  const btn = target && target.closest ? target.closest("[data-addfriend]") : null;
-  if (btn) acctAddFriendByCode(btn.getAttribute("data-addfriend"));
+  updateNameChecks();
+  updateDescCount();
+  showStep("name");
 }
-$("mpPlayerList").addEventListener("click", acctAddFriendClick);
-$("leaderboardBody").addEventListener("click", acctAddFriendClick);
-$("obAvatars").addEventListener("click", acctAvatarGridClick);
-$("obCloseBtn").addEventListener("click", obClose);
-$("obChooseGuestBtn").addEventListener("click", obChooseGuest);
-$("obChooseSignInBtn").addEventListener("click", obChooseSignIn);
-$("obSendLinkBtn").addEventListener("click", obSendLink);
-$("obResendBtn").addEventListener("click", obSendLink);
-$("obBackToChoiceBtn").addEventListener("click", function(){ obGo(0); });
-$("obSentCloseBtn").addEventListener("click", obClose);
-$("obNameInput").addEventListener("input", obUpdateNameChecks);
-$("obNameNextBtn").addEventListener("click", obNameNext);
-$("obBackToNameBtn").addEventListener("click", function(){ obGo(2); });
-$("obFinishBtn").addEventListener("click", obFinish);
-$("obPlayBtn").addEventListener("click", obStartPlaying);
-document.addEventListener("keydown", function(ev){
-  if (ev.key === "Escape" && ob.open) obClose();
+function refreshChoice(){
+  const off = !RRG.available;
+  $("choiceSignInBtn").disabled = off;
+  $("acctOffNote").classList.toggle("hidden", !off);
+}
+function route(){
+  if (!RRG.ready || flow.routed || flow.suppressRoute) return;
+  if (RRG.user && RRG.profileComplete()){
+    flow.routed = true;
+    rrgGo("home.html");
+    return;
+  }
+  if (!RRG.user && guestComplete()){
+    flow.routed = true;
+    rrgGo("home.html");
+    return;
+  }
+  if (RRG.user && !RRG.profileComplete()){
+    startProfileFlow("account");
+    return;
+  }
+  if (flow.step === "loading") showStep("choice");
+  refreshChoice();
+}
+async function sendLink(){
+  const email = $("emailInput").value.trim();
+  const errorEl = $("emailError");
+  if (!RRG.validEmail(email)){
+    errorEl.textContent = "Please enter your email address.";
+    $("emailInput").focus();
+    return;
+  }
+  errorEl.textContent = "";
+  $("sendLinkBtn").disabled = true;
+  try {
+    await RRG.sendLink(email);
+    $("sentEmail").textContent = email;
+    showStep("sent");
+  } catch(e){
+    errorEl.textContent = "The sign-in email couldn't be sent just then. Please check the address and try again.";
+  } finally {
+    $("sendLinkBtn").disabled = false;
+  }
+}
+async function finishProfile(){
+  const nameCheck = validateUsername($("pfNameInput").value);
+  if (!nameCheck.ok){
+    showStep("name");
+    $("pfNameError").textContent = nameCheck.error;
+    shake();
+    return;
+  }
+  const descCheck = validateDescription($("pfDescInput").value);
+  if (!descCheck.ok){
+    showStep("desc");
+    $("pfDescError").textContent = descCheck.error;
+    shake();
+    return;
+  }
+  const data = { username: nameCheck.name, avatarId: flow.draftAvatar(), description: descCheck.description };
+  flow.suppressRoute = true;
+  if (flow.mode === "guest"){
+    guestSet({ name: data.username, avatarId: data.avatarId, description: data.description });
+    $("doneAvatar").innerHTML = avatarHTML(data);
+    $("doneTitle").textContent = "You're all set, " + data.username + "!";
+    $("doneSub").textContent = "Your character and name are ready — jump in and play.";
+    $("doneCodeWrap").classList.add("hidden");
+    $("doneCodeNote").classList.add("hidden");
+    $("doneGuestNote").classList.remove("hidden");
+    showStep("done");
+    return;
+  }
+  const saved = await RRG.saveProfile(data);
+  if (!saved){
+    flow.suppressRoute = false;
+    setStatus("Your profile couldn't be saved just then. Please check your connection and try again.");
+    shake();
+    return;
+  }
+  $("doneAvatar").innerHTML = avatarHTML(RRG.profile || data);
+  $("doneTitle").textContent = "You're all set, " + data.username + "!";
+  $("doneSub").textContent = "Your stats, counters and friends will now be saved every time you play.";
+  $("doneCode").textContent = (RRG.profile && RRG.profile.friendCode) || "------";
+  $("doneCodeWrap").classList.remove("hidden");
+  $("doneCodeNote").classList.remove("hidden");
+  $("doneGuestNote").classList.add("hidden");
+  showStep("done");
+}
+$("choiceSignInBtn").addEventListener("click", function(){ showStep("email"); });
+$("choiceGuestBtn").addEventListener("click", function(){ startProfileFlow("guest"); });
+$("emailBackBtn").addEventListener("click", function(){ showStep("choice"); });
+$("sendLinkBtn").addEventListener("click", sendLink);
+$("resendBtn").addEventListener("click", sendLink);
+$("sentBackBtn").addEventListener("click", function(){ showStep("email"); });
+$("pfNameInput").addEventListener("input", function(){ updateNameChecks(); updatePreviews(); });
+$("pfNameNextBtn").addEventListener("click", function(){
+  const check = validateUsername($("pfNameInput").value);
+  if (!check.ok){
+    $("pfNameError").textContent = check.error;
+    updateNameChecks();
+    shake();
+    $("pfNameInput").focus();
+    return;
+  }
+  $("pfNameError").textContent = "";
+  showStep("avatar");
 });
-buildSelectors();
-setupSpeech();
+$("pfAvatarBackBtn").addEventListener("click", function(){ showStep("name"); });
+$("pfAvatarNextBtn").addEventListener("click", function(){
+  flow._avatar = flow.draftAvatar();
+  showStep("desc");
+});
+$("pfDescInput").addEventListener("input", function(){ updateDescCount(); updatePreviews(); });
+$("pfDescBackBtn").addEventListener("click", function(){ showStep("avatar"); });
+$("pfDescSkipBtn").addEventListener("click", function(){ $("pfDescInput").value = ""; finishProfile(); });
+$("pfDescNextBtn").addEventListener("click", finishProfile);
+$("doneHomeBtn").addEventListener("click", function(){ rrgGo("home.html"); });
+renderShell();
 initAnalytics();
-mpInit();
-acctInit();
-
+RRG.init();
+RRG.onChange(function(){ renderShell(); route(); });
+if (RRG.isEmailLink()){
+  setStatus("Completing your sign-in…");
+  RRG.completeEmailLink().catch(function(){
+    setStatus("That sign-in link didn't work — it may have expired or already been used. Request a fresh link below.");
+    if (flow.step === "loading") showStep("choice");
+    refreshChoice();
+  });
+}
 </script>
 </body>
 </html>
