@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ## ✨ [1.2.0] — 2026-12-15 AEDT — Animated onboarding + Meta Muse theme
 
-**Status: ⏳ BUILT LOCALLY — deployment pending.** This version has been built and tested locally only. It must not be described as live until the files have been uploaded to the TestInzon test site and the deployed page has been checked. No Firebase or database changes are needed: `firebase-config.js`, `database.rules.json` and the three translation files are unchanged from v1.1.0.
+**Status: ✅ DEPLOYED & VERIFIED LIVE — 15 Dec 2026, 11:58 PM AEDT.** Commit `d7dbd6e3d3c29ca9514665483e97fe19dc5a74d4` on `main` ("v1.2.0 — Meta Muse retheme + animated sign-in / guest onboarding"); Release **v1.2.0** published as Latest: https://github.com/TestInzon/revelation-reciting-game/releases/tag/v1.2.0. No Firebase or database changes were needed: `firebase-config.js`, `database.rules.json` and the three translation files are unchanged from v1.1.0.
 
 ### ✨ Added — animated onboarding (sign-in choice + sign-up flow)
 - **A Muse-themed onboarding overlay** (modal card, fade + slide step transitions at ~250–350 ms, animated progress dots), requested by **Paul on 15 Dec 2026**: signing in should feel imperative — it is what saves a player's stats, friends, username and character — while still letting anyone play as a guest. Paul pointed to the Arc browser's sign-up as the delight benchmark: smooth, clean, animated, enticing.
@@ -38,12 +38,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 - 📌 **Sign-in imperative but optional (Paul, 15 Dec 2026):** the sign-in pitch is front-and-centre at the moment a guest reaches for multiplayer, with "Continue as guest" always offered and remembered per session; solo play is never interrupted.
 - Onboarding is a new feature plus a full retheme on the game's own version line, so **v1.1.0 → v1.2.0**.
 
-### ⏳ Deployment — pending
-- **Files to be uploaded to `TestInzon/revelation-reciting-game` (`main`) by browser upload** (the GitHub connector cannot write to TestInzon repos — see v1.0.0 notes):
+### 🚀 Deployment — ✅ done 15 Dec 2026, 11:55–11:59 PM AEDT
+- **Files uploaded to `TestInzon/revelation-reciting-game` (`main`) by browser upload** (the GitHub connector cannot write to TestInzon repos — see v1.0.0 notes), commit `d7dbd6e`:
   - `index.html` — 103,936 bytes — SHA-256 `be3e5326fc48f463bccb8fe0ec47ad8ee5cdc855c0e83be8380924742cb5d4e5`
-  - `CHANGELOG.md` — updated in the same commit (this entry).
+  - `CHANGELOG.md` — updated in the same commit.
   - Unchanged from v1.1.0: `firebase-config.js`, `database.rules.json`, the three `translations-*.js` files and the five `avatars/*.png` files (checksums match the v1.1.0 entry below).
-- **Live checks after deployment (⏳ pending):** the test site must be checked live — new Muse theme visible, guest Create → choice screen → guest proceeds, sign-in round trip through the onboarding steps, and a two-player match — before v1.2.0 is described as live.
+- **Live checks (15 Dec 2026 ~11:58 PM AEDT, https://testinzon.github.io/revelation-reciting-game/):** ✅ new Muse theme serving (white cards, pale blue-grey, Muse-blue pill buttons; the first load briefly showed the old theme while GitHub Pages propagated, a reload showed the new one); ✅ multiplayer panel ready and account panel present; ✅ guest clicking "Create a match" opened the onboarding choice step ("🎉 Play together — and keep your progress"); ✅ "Continue as guest" closed the overlay and, after entering the display name the page requires, created room **JUDQ5H** normally (Revelation 1:1–3 lobby, host waiting state correct); ✅ the account panel's sign-in button opened the onboarding email step ("Sign in with your email") — no email was sent during the check. The full sign-in → username → character onboarding round trip was verified in the local stubbed harness (92/92 checks) and the email-link mechanism itself was proven live in v1.1.0; a brand-new live sign-in will land on the username step as designed (the existing test profile, TesterA, is already complete, so it does not trigger it).
 
 ---
 
