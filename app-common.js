@@ -52,6 +52,17 @@ function copyText(text){
 // bypass client-side checks, and substring matching can occasionally catch
 // an innocent name (see the note under the blocklist). Paul can extend the
 // list by adding words to PROFANITY_BLOCKLIST.
+//
+// HOW MATCHING WORKS (false-positive fix approved by Paul, 16 Dec 2026):
+// the plain check flags a name when its leet-normalised form contains a
+// blocked term, exactly as before. The collapsed check — repeated letters
+// squeezed out, there to catch stretched spellings like "fuuuck" — is now
+// GUARDED: a collapsed match only counts when the span of the original
+// name it covers actually contains a repeated letter, i.e. the writer
+// really stretched the word. Innocent names whose letters merely collapse
+// onto a blocked term — "Second", "Conrad", "Deacon" (→ "con"), "Niger",
+// "Nigeria" (→ "niger"), "Bobs" (→ "bobs") — have no repeated letter in
+// the covered span, so they pass.
 const PROFANITY_BLOCKLIST = [
   "fuck", "shit", "bitch", "bastard", "whore", "slut", "dick", "cock",
   "pussy", "cunt", "asshole", "arsehole", "wanker", "bollocks", "twat",
@@ -78,15 +89,42 @@ function normaliseNameForFilter(name){
   return out;
 }
 function collapseRepeatedLetters(s){ return s.replace(/(.)\1+/g, "$1"); }
+// Collapses s the same way, but also builds an index map: for each collapsed
+// character, the index in s where its run starts and how long that run is.
+// containsProfanity uses the map to tell a genuinely stretched spelling
+// ("cooon") from an innocent word that merely collapses onto a blocked term.
+function collapseWithMap(s){
+  const chars = [], starts = [], runs = [];
+  for (let i = 0; i < s.length; i++){
+    if (i > 0 && s[i] === s[i - 1]) runs[runs.length - 1]++;
+    else { chars.push(s[i]); starts.push(i); runs.push(1); }
+  }
+  return { text: chars.join(""), starts: starts, runs: runs };
+}
 const PROFANITY_TERMS = PROFANITY_BLOCKLIST.map(function(term){
   return { flat: term, collapsed: collapseRepeatedLetters(term) };
 });
 function containsProfanity(name){
   const flat = normaliseNameForFilter(name);
   if (!flat) return false;
-  const collapsed = collapseRepeatedLetters(flat);
+  // Plain check (unchanged): the normalised name contains the term itself.
+  for (let t = 0; t < PROFANITY_TERMS.length; t++){
+    if (flat.indexOf(PROFANITY_TERMS[t].flat) !== -1) return true;
+  }
+  // Collapsed check (guarded): a match counts only when the flat span it
+  // covers contains a genuinely repeated letter — equivalently, when the
+  // flat span is longer than the collapsed term. All-runs-of-1 spans are
+  // innocent words ("Second", "Nigeria", "Bobs") and pass.
+  const col = collapseWithMap(flat);
   return PROFANITY_TERMS.some(function(term){
-    return flat.indexOf(term.flat) !== -1 || collapsed.indexOf(term.collapsed) !== -1;
+    let from = 0, idx = -1;
+    while ((idx = col.text.indexOf(term.collapsed, from)) !== -1){
+      for (let k = idx; k < idx + term.collapsed.length; k++){
+        if (col.runs[k] >= 2) return true;
+      }
+      from = idx + 1;
+    }
+    return false;
   });
 }
 function validateUsername(raw){
@@ -252,20 +290,32 @@ function profilePreviewHTML(identity, opts){
 // Five licence-clean instrumental tracks (see research-v2.md §3 and the
 // credits line in game.html). Preferences are per player, in localStorage,
 // and are shared by the game page and the Settings page.
+// v2.0.3 (16 Dec 2026): the set is now all 8-bit / chiptune — Paul found
+// the original five too serious and asked for whimsical, cute, retro-game
+// music. All five are Kevin MacLeod (incompetech), CC BY 4.0, and each has
+// a pixel-art thumbnail (art) shown beside its name in both pickers. A
+// stored preference or room pick naming a track that no longer exists
+// falls back gracefully: musicPrefTrack validates against the catalogue,
+// and the game page validates room picks the same way.
 const MUSIC_TRACKS = [
-  { id: "meditation", title: "Meditation Impromptu 01", by: "Kevin MacLeod", mood: "Calm · solo piano", src: "music/meditation-impromptu-01.mp3" },
-  { id: "inspired", title: "Inspired", by: "Kevin MacLeod", mood: "Gentle uplifting · bright guitar & synths", src: "music/inspired.mp3" },
-  { id: "carefree", title: "Carefree", by: "Kevin MacLeod", mood: "Playful · sunny ukulele", src: "music/carefree.mp3" },
-  { id: "lofi", title: "Lofi Study – Calm Peaceful Chill Hop", by: "FASSounds", mood: "Focused · lo-fi chill hop", src: "music/lofi-study.mp3" },
-  { id: "gymnopedie", title: "Gymnopedie No 1", by: "Erik Satie · perf. Kevin MacLeod", mood: "Peaceful · reverent solo piano", src: "music/gymnopedie-no-1.mp3" }
+  { id: "pixelland", title: "Pixelland", by: "Kevin MacLeod", mood: "Whimsical · retro-game chiptune", src: "music/pixelland.mp3", art: "music/art/pixelland.png" },
+  { id: "bitquest", title: "Bit Quest", by: "Kevin MacLeod", mood: "Bouncy · 8-bit adventure", src: "music/bit-quest.mp3", art: "music/art/bit-quest.png" },
+  { id: "bitshift", title: "Bit Shift", by: "Kevin MacLeod", mood: "Happy · swingin' 8-bit bleeps", src: "music/bit-shift.mp3", art: "music/art/bit-shift.png" },
+  { id: "kawaikitsune", title: "Kawai Kitsune", by: "Kevin MacLeod", mood: "Cute · gentle bleeps and bloops", src: "music/kawai-kitsune.mp3", art: "music/art/kawai-kitsune.png" },
+  { id: "blipstream", title: "Blip Stream", by: "Kevin MacLeod", mood: "Playful · a stream of 8-bit blips", src: "music/blip-stream.mp3", art: "music/art/blip-stream.png" }
 ];
-const MUSIC_DEFAULT_TRACK = "meditation";
+const MUSIC_DEFAULT_TRACK = "pixelland";
 function musicTrackById(id){
   for (let i = 0; i < MUSIC_TRACKS.length; i++) if (MUSIC_TRACKS[i].id === id) return MUSIC_TRACKS[i];
   return null;
 }
 function musicPrefEnabled(){ return lsGet("rrgMusicEnabled") !== "0"; }
-function musicPrefTrack(){ return lsGet("rrgMusicTrack") || ""; }
+function musicPrefTrack(){
+  const id = lsGet("rrgMusicTrack") || "";
+  // A preference saved against an older catalogue (e.g. a v2.0.0 track
+  // removed in v2.0.3) counts as "Automatic", never a dead pick.
+  return musicTrackById(id) ? id : "";
+}
 function musicPrefVolume(){
   const v = parseFloat(lsGet("rrgMusicVol"));
   return isNaN(v) ? 0.7 : Math.min(1, Math.max(0, v));

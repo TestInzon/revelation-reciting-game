@@ -152,7 +152,7 @@
 </div>
 
 <footer class="credits">
-  <p>🎵 Music: "Meditation Impromptu 01", "Inspired", "Carefree" and "Gymnopedie No 1" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — <a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a> · "Lofi Study – Calm Peaceful Chill Hop" by FASSounds via Pixabay.</p>
+  <p>🎵 Music: "Pixelland", "Bit Quest", "Bit Shift", "Kawai Kitsune" and "Blip Stream" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — <a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a></p>
 </footer>
 <div id="tabbar"></div>
 
@@ -906,7 +906,10 @@ function musicEffectiveTrack(){
   if (!musicPrefEnabled()) return "";
   const own = musicPrefTrack();
   if (mpState.active && mpState.room){
-    return own || (mpState.room.music && mpState.room.music.trackId) || MUSIC_DEFAULT_TRACK;
+    const roomId = mpState.room.music && mpState.room.music.trackId;
+    // A room created against an older catalogue (a track id that no
+    // longer exists) falls back to the default track.
+    return own || (musicTrackById(roomId) ? roomId : MUSIC_DEFAULT_TRACK);
   }
   return own || MUSIC_DEFAULT_TRACK;
 }
@@ -989,6 +992,7 @@ function musicRenderList(){
     }
     const previewing = music.previewId === track.id;
     return '<div class="track-row' + (effective === track.id && musicPrefEnabled() ? " current" : "") + '">' +
+      '<span class="track-art-wrap"><img class="track-art" src="' + track.art + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
       '<div class="track-main"><div class="track-title">' + escapeHTML(track.title) + "</div>" +
       '<div class="track-sub">' + escapeHTML(track.by) + " · " + escapeHTML(track.mood) + "</div></div>" +
       '<button type="button" class="small" data-music-preview="' + track.id + '">' + (previewing ? "⏸ Stop" : "▶ Preview") + "</button>" +

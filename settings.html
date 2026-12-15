@@ -92,14 +92,16 @@ function setMusicStatus(msg){ $("musicSettingsStatus").textContent = msg || ""; 
 function renderTrackList(){
   const own = musicPrefTrack();
   let html = '<div class="track-row' + (own === "" ? " current" : "") + '">' +
+    '<span class="track-art-wrap">🎲</span>' +
     '<div class="track-main"><div class="track-title">🎲 Automatic</div>' +
-    '<div class="track-sub">The host\'s pick in matches · Meditation Impromptu 01 when solo</div></div>' +
+    '<div class="track-sub">The host\'s pick in matches · Pixelland when solo</div></div>' +
     (own === "" ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="">Use</button>') +
     "</div>";
   html += MUSIC_TRACKS.map(function(track){
     const isOwn = own === track.id;
     const previewing = setState.previewId === track.id;
     return '<div class="track-row' + (isOwn ? " current" : "") + '">' +
+      '<span class="track-art-wrap"><img class="track-art" src="' + track.art + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
       '<div class="track-main"><div class="track-title">' + escapeHTML(track.title) + "</div>" +
       '<div class="track-sub">' + escapeHTML(track.by) + " · " + escapeHTML(track.mood) + "</div></div>" +
       '<button type="button" class="small" data-preview-track="' + track.id + '">' + (previewing ? "⏸ Stop" : "▶ Preview") + "</button>" +

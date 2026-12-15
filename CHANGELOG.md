@@ -14,6 +14,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 🎵 [2.0.3] — 2026-12-16 AEDT — Music goes whimsical: all 8-bit chiptune, picker thumbnails, profanity-filter false positives fixed
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Paul's requests on the voice call of 16 Dec 2026: the v2.0.0 music set sounded "very serious", so the whole catalogue is replaced with whimsical, cute **8-bit / chiptune** tracks; each track gets a pixel-art thumbnail in the pickers; and the profanity filter's false positives are fixed (Paul approved the fix on the same call, after asking what the censoring issue was).
+
+- ✨ **New catalogue — five Kevin MacLeod chiptunes, all CC BY 4.0** (incompetech; licences verified on each track's filmmusic.io page; files downloaded from incompetech.com and verified as 44.1 kHz MP3). **Pixelland** is the new default track. "Carefree" — the lightest of the old set — was **not** kept: it is a sunny ukulele piece, not 8-bit, and Paul's direction was a genuinely retro-game set.
+
+  | Track | File | Duration | Size | SHA-256 |
+  |---|---|---|---|---|
+  | Pixelland | `music/pixelland.mp3` | 3:54 | 7,483,713 B | `889fd6f0…` |
+  | Bit Quest | `music/bit-quest.mp3` | 3:12 | 6,147,935 B | `6467ae09…` |
+  | Bit Shift | `music/bit-shift.mp3` | 3:12 | 6,147,900 B | `0d761754…` |
+  | Kawai Kitsune | `music/kawai-kitsune.mp3` | 4:02 | 7,750,375 B | `999ef564…` |
+  | Blip Stream | `music/blip-stream.mp3` | 4:45 | 9,117,935 B | `55f17631…` |
+
+- 🎨 **Picker thumbnails:** every track has a 128×128 pixel-art thumbnail in `music/art/` (drawn programmatically with PIL in one consistent style — a pixel landscape for Pixelland, a sword for Bit Quest, up/down arrows for Bit Shift, a fox face for Kawai Kitsune, music notes over waves for Blip Stream), referenced by a new `art` field in the track definitions. Both pickers — Settings and the game lobby — render it as a small rounded tile beside the track name and preview button; if an image fails to load it removes itself, leaving the plain tile. The Settings "Automatic" row names the new default ("Pixelland when solo") and gets a 🎲 tile.
+- 🔧 **Graceful fallback for removed track ids:** a saved music preference naming an old track now counts as "Automatic" (`musicPrefTrack` validates against the catalogue), and a room created against the old catalogue falls back to the default track instead of going silent (`musicEffectiveTrack` validates the room pick the same way).
+- 🛡️ **Profanity-filter false positives fixed:** the collapsed-letter check in `containsProfanity` is now guarded — a collapsed match only counts when the span of the original name it covers actually contains a repeated letter, i.e. the writer really stretched the word. Innocent names that merely collapse onto a blocked term now pass — **Second, Conrad, Deacon, Niger, Nigeria, Bobs** — while stretched spellings (**cooon, niggga, fuuuck**) and leet/spaced forms (**sh1t, b1tch, "f u c k"**) still flag. The plain check is unchanged, so the documented Dickson trade-off stands. All 19 required test cases pass (plus the Dickson check).
+- 📌 **Attribution (game.html footer):** `🎵 Music: "Pixelland", "Bit Quest", "Bit Shift", "Kawai Kitsune" and "Blip Stream" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — creativecommons.org/licenses/by/4.0` (the FASSounds/Pixabay credit is gone with Lofi Study).
+- 📌 **Old MP3s kept on disk but no longer referenced** (Paul may want one back): `music/meditation-impromptu-01.mp3`, `music/inspired.mp3`, `music/carefree.mp3`, `music/lofi-study.mp3`, `music/gymnopedie-no-1.mp3`.
+- ✅ **Local checks:** `node --check` passes on `app-common.js` and the extracted inline scripts of all four pages; a node harness verified the catalogue (5 unique ids, default valid, every MP3 and thumbnail present, all five old ids gone) and the stale-preference/room fallbacks, and ran the profanity cases above — all pass.
+
+---
+
 ## 🔧 [2.0.2] — 2026-12-16 AEDT — Lion & Chick avatars re-centred; "counters" renamed to "personal trackers"
 
 **Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Two of Paul's review fixes from the voice call of 16 Dec 2026:
