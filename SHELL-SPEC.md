@@ -377,20 +377,58 @@ multi-page; the browser does the work:
   username before activation (a discarded prerender's disconnect
   would mark the player offline while they are active elsewhere).
 
+## Rendered geometry — verify after any shell change (v2.5.10)
+
+**Paul's standing rule (17 Dec 2026): common elements must be EQUAL
+on all pages, and equality is proven from RENDERED measurement —
+bounding boxes / screenshots at a matched viewport on the live
+pages — not from declared values alone.** A passing code-level
+check never overrules a difference visible in a rendered page.
+When Paul flags the same difference twice, stop re-running the same
+checks: get screenshot evidence, measure it, fix from the
+measurement.
+
+Reference rects — live hub pages, one **1920×959** viewport, sidebar
+popup open, signed-in chip rendered (rects scale with the viewport;
+re-measure at whatever viewport is used, but always the SAME
+viewport for every page in one comparison):
+
+| Element | Reference rect |
+|---|---|
+| Left pill (`.tb-pill-left`) | **286×50 @ (13, 2)** |
+| Sidebar panel (`.sidebar`, open) | **x 13, y 65, width 234** (border-box; 236 declared − borders) |
+| Profile chip (`.tb-chip`) | **147×38**, same x on all five pages |
+| Sidebar item (`.sb-item`) | **43 high** (computed 42.78px — fractional; integer readings of 42 or 43 are both the same height) |
+| Top-bar gap | **13** |
+
+Verify after ANY shell change, on the live pages: open the popup on
+index / home / game / settings / messages and compare these rects
+page to page. Any mismatch is drift, not a design difference,
+unless this spec or a changelog records Paul approving that exact
+difference after seeing it rendered.
+
+Two geometry inputs the code-level contract pins (check-v2510.js):
+the custom scrollbar is **8px** wide and `html` carries
+`scrollbar-gutter: stable` (v2.5.10), so the fixed top bar's width —
+and the right-anchored chip's x — cannot depend on whether the page
+under it happens to scroll.
+
 ## Known differences (from the cross-page check, 16 Dec 2026)
 
 The automated check (`check-v253.js` section F: the v2.5.0 property set
 plus the v2.5.3 sidebar geometry rows, × light/dark, variables resolved
-per side) reports exactly one difference — item 1's sidebar width —
-and fails on anything else. (The v2.5.6 sidebar appearance rows are
+per side) reports no standing differences and fails on anything new.
+(The v2.5.6 sidebar appearance rows are
 also covered by `check-v256.js` section F — see item 9.)
 
-1. `.sidebar` width: hub 236px (drawer capped at min(236px, 100vw − 24px))
-   vs Origin min(280px, 84vw). **By design** — the one geometry value
-   the two apps have never shared: Origin is a single overlay drawer
-   at every width and keeps its wider drawer; everything else about
-   the floating card (insets, radius, surface) is identical since the
-   v2.5.3 port (item 7). Listed so it is a decision, not a drift.
+1. **Closed (Origin v2.8.18, 17 Dec 2026):** `.sidebar` width — was
+   hub 236px vs Origin min(280px, 84vw), long listed as "by design".
+   Paul's screenshots of 17 Dec 2026 showed the difference plainly
+   (Origin's labels fit; the hub's truncate), and his standing rule of
+   the same day — common elements equal on all pages, no visible
+   by-design carve-outs for shared geometry — retired it. Origin now
+   uses the hub's exact form: `width: 236px`, capped at
+   `min(236px, calc(100vw - 24px))` at ≤899px.
 
 Markup/behaviour-level differences the CSS property set does not cover
 (observed in the code; alignment belongs to the Origin side):

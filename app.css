@@ -12,6 +12,18 @@
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--parchment); }
 ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; }
+/* v2.5.10 (Paul's rendered-equality standing rule, 17 Dec 2026):
+   reserve the scrollbar gutter on EVERY page, scrolling or not.
+   The fixed .topbar spans the initial containing block, whose width
+   shrinks by the 8px scrollbar on pages that scroll — so on
+   messages.html (the one page that never scrolls: its panes scroll
+   internally and its layout is capped at 100dvh) the right-anchored
+   profile chip rendered 8px further right than on the other four
+   pages (measured live at 1920×959: chip x 1760 vs 1752). With the
+   gutter always reserved, the bar's width — and every right-anchored
+   pill in it — is identical on all five pages. On pages that already
+   scroll nothing changes: the gutter was already occupied. */
+html{ scrollbar-gutter: stable; }
 :root{
   --paper:#F7FAFC; --paper-2:#EFF5FB; --ink:#101418; --ink-mid:#3D4C5C; --ink-light:#5B6B7B;
   --border:#DCE5EE; --border-strong:#C9D6E4; --inset:#EAF1F8; --inset-2:#EFF5FB;
