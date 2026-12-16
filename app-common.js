@@ -1209,8 +1209,14 @@ function rrgToggleSidebar(){
     document.body.classList.toggle("sb-drawer-open");
     return;
   }
-  rrgSetSidebar(rrgSidebarState() === "hidden" ? "expanded" : "hidden");
+  // Desktop: the top-bar button is the ONLY sidebar control (v2.2.2 —
+  // the sidebar's own « and Hide buttons are gone, at Paul's word), so
+  // it cycles through all three states:
+  // expanded → mini (icons only) → hidden → expanded.
+  const cur = rrgSidebarState();
+  rrgSetSidebar(cur === "expanded" ? "mini" : cur === "mini" ? "hidden" : "expanded");
 }
+let rrgEscWired = false;
 function renderShell(){
   const page = rrgPageName();
   // Before Firebase answers, paint the chip from the local cache so it
@@ -1248,8 +1254,7 @@ function renderShell(){
       '<div class="sb-backdrop" id="sbBackdrop"></div>' +
       '<aside class="sidebar" aria-label="13 Pages Project">' +
         '<div class="sb-head"><img class="sb-logo" src="assets/logo-icon.png" alt="">' +
-          '<span class="sb-name sb-label">13 Pages <b>Project</b></span>' +
-          '<button type="button" class="sb-mini-btn" id="sbMiniBtn" aria-label="Collapse or expand the sidebar">«</button></div>' +
+          '<span class="sb-name sb-label">13 Pages <b>Project</b></span></div>' +
         '<nav class="sb-nav">' +
           item("home.html", "🏠", "Home", "home") +
           item("home.html#friends", "👥", "Friends", "friends") +
@@ -1257,20 +1262,18 @@ function renderShell(){
           item("game.html", "🎮", "13 Pages Showdown", "game") +
           item("settings.html", "⚙️", "Settings", "settings") +
         "</nav>" +
-        '<div class="sb-foot"><button type="button" class="sb-hide-btn" id="sbHideBtn">✕ <span class="sb-label">Hide sidebar</span></button></div>' +
       "</aside>";
-    const mini = $("sbMiniBtn");
-    if (mini) mini.addEventListener("click", function(){
-      rrgSetSidebar(rrgSidebarState() === "mini" ? "expanded" : "mini");
-    });
-    const hide = $("sbHideBtn");
-    if (hide) hide.addEventListener("click", function(){
-      if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
-        document.body.classList.remove("sb-drawer-open");
-      } else {
-        rrgSetSidebar("hidden");
-      }
-    });
+    // v2.2.2: the sidebar carries no buttons of its own (Paul: "i dont
+    // think we need the attached button for closing the expanded
+    // sidebar") — the top-bar menu button does everything (cycle on
+    // desktop, drawer toggle on mobile). Esc closes the drawer too;
+    // wired once, however often renderShell fires.
+    if (!rrgEscWired){
+      rrgEscWired = true;
+      document.addEventListener("keydown", function(ev){
+        if (ev.key === "Escape") document.body.classList.remove("sb-drawer-open");
+      });
+    }
     const bd = $("sbBackdrop");
     if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); });
     const navLinks = sb.querySelectorAll(".sb-item");
@@ -1449,9 +1452,17 @@ function rrgToggleProfilePanel(){
 // field — the web equivalent of the After Effects CC Ball Action /
 // Trapcode Form look Paul likes — a whisper behind the page, never a
 // screensaver. (Wave motion added in v2.1.1, matching 13pages-test
-// v2.7.7.) Manners: density is capped, the loop pauses when the tab is
-// hidden, prefers-reduced-motion gets one still frame, and the canvas
-// is fixed with pointer-events:none, so it can never move or block
+// v2.7.7.) True parallax added in v2.2.2 (Paul: "Make dot matrix true
+// parallax and not move regardless of scroll state"): the canvas
+// itself stays exactly as stabilised — fixed, large-viewport sized,
+// resize-guarded — while the drawn field drifts at 0.15× the scroll
+// distance, lerped toward the target each frame so it glides and
+// never jumps; the offset wraps modulo the grid spacing, so no gap
+// can open at the edges and the density is identical at any scroll
+// position. prefers-reduced-motion gets one static frame with no
+// parallax at all. Manners: density is capped, the loop pauses when
+// the tab is hidden, and the canvas is fixed with
+// pointer-events:none, so it can never move or block
 // content. Scroll stability (v2.1.1, Paul's Fold8 twitch): the canvas
 // CSS height is 100lvh and the resize handler ignores height-only
 // changes of ≤120 px (mobile URL-bar jitter) — the grid rebuilds only
@@ -1473,6 +1484,20 @@ function initProjectBackground(){
   let builtW = 0, builtH = 0, spacing = 24, ampY = 0, ampX = 0;
   let raf = null, running = false, startT = 0, lastDraw = -100;
 
+  /* True parallax (v2.2.2): the field drifts at PARALLAX × the scroll
+     distance. parCur lerps toward that target every animation frame,
+     so the field glides — it never jumps, and when scrolling stops it
+     settles the last few pixels gently. The drawn offset wraps modulo
+     the grid spacing (see draw()), so the drift is seamless. */
+  const PARALLAX = 0.15, PAR_LERP = 0.12;
+  let parCur = 0;
+  function scrollPos(){
+    const y = window.scrollY || window.pageYOffset || 0;
+    if (y) return y;
+    const de = document.documentElement;
+    return de ? (de.scrollTop || 0) : 0;
+  }
+
   function reduced(){ return !!(mq && mq.matches); }
   function isDark(){ return document.documentElement.getAttribute("data-theme") === "dark"; }
 
@@ -1492,7 +1517,10 @@ function initProjectBackground(){
     ampX = spacing * 0.09;
     dots = [];
     const cx = W / 2;
-    for (let y = spacing / 2; y < H + spacing; y += spacing) {
+    /* Rows start one spacing ABOVE the viewport: the parallax offset
+       (always < one spacing, wrapped) shifts the whole field up, and
+       the extra row keeps the top edge covered at any offset. */
+    for (let y = -spacing / 2; y < H + spacing; y += spacing) {
       for (let x = spacing / 2; x < W + spacing; x += spacing) {
         /* Faintest behind the central content column, stronger to the edges. */
         const edge = Math.min(1, Math.abs(x - cx) / (W * 0.40));
@@ -1504,6 +1532,10 @@ function initProjectBackground(){
 
   function draw(t){
     ctx.clearRect(0, 0, W, H);
+    /* Parallax shift for this frame: parCur wrapped into [0, spacing).
+       Reduced motion never parallaxes — its single frame is the plain
+       settled wave. */
+    const parOff = reduced() ? 0 : (((parCur % spacing) + spacing) % spacing);
     const rgb = isDark() ? "76,154,255" : "0,100,209"; /* #4C9AFF dark / #0064D1 light */
     ctx.fillStyle = "#000";
     for (let i = 0; i < dots.length; i++) {
@@ -1525,7 +1557,7 @@ function initProjectBackground(){
       const dx = ampX * Math.sin(phB + 1.3);       /* |dx| ≤ ampX = 0.09 × spacing */
       ctx.beginPath();
       ctx.fillStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")";
-      ctx.arc(d.x + dx, d.y + dy, 0.7 + n * 1.5, 0, 6.2831853);
+      ctx.arc(d.x + dx, d.y + dy - parOff, 0.7 + n * 1.5, 0, 6.2831853);
       ctx.fill();
     }
   }
@@ -1533,6 +1565,9 @@ function initProjectBackground(){
   function frame(now){
     if (!running) return;
     if (!startT) startT = now;
+    /* Glide the parallax offset toward its target every frame (the
+       draw itself stays throttled to ~30 fps below). */
+    parCur += (scrollPos() * PARALLAX - parCur) * PAR_LERP;
     if (now - lastDraw >= 33) { draw(now - startT); lastDraw = now; } /* ~30 fps is plenty */
     raf = window.requestAnimationFrame(frame);
   }

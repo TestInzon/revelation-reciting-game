@@ -17,7 +17,7 @@
 body{ font-family:'Lexend', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background:var(--paper); color:var(--ink);
       --cw:860px; /* content column width, used by the v2.1.0 sidebar shift */
-      max-width:860px; margin:0 auto; padding:24px 16px 64px; font-size:17px; line-height:1.55; }
+      max-width:860px; margin:0 auto; padding:72px 16px 64px; font-size:17px; line-height:1.55; }
 body.narrow{ max-width:620px; --cw:620px; }
 header{ text-align:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
 h1{ font-weight:700; font-size:2rem; letter-spacing:-.02em; color:var(--ink); }
@@ -328,7 +328,7 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
 input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase; }
 
 @media (max-width:560px){
-  body{ padding:14px 10px 48px; font-size:16px; }
+  body{ padding:68px 10px 48px; font-size:16px; }
   .panel{ padding:16px; border-radius:18px; }
   h1{ font-size:1.55rem; }
   .score-big{ font-size:2.4rem; }
@@ -351,14 +351,26 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    (sb-expanded / sb-mini / sb-hidden) is set on <html> by each page's
    pre-paint bootstrap, so the first frame already has the final layout;
    the content margin glides when the state changes. Under 900px the
-   sidebar is an overlay drawer (body.sb-drawer-open). */
+   sidebar is an overlay drawer (body.sb-drawer-open).
+   v2.2.2 (Paul: "I like the bible.com implementation of top bar and
+   collapsible nav bar. that it runs whole way through the top"): the
+   bar is now FIXED across the FULL viewport width at the very top,
+   above the sidebar in z-order (bar 70 > sidebar 60 > backdrop 55);
+   the sidebar starts BELOW the bar (top:54px) and slides/collapses in
+   the space under it. The body's top padding (72px; 68px on small
+   screens) reserves exactly the bar's 54px + the old 18px/14px gap,
+   so content sits where it always did — nothing snaps. Anchored
+   panels get a scroll margin so #friends / #edit land below the bar.
+   The sidebar's own « / Hide buttons are gone (Paul) — the top-bar
+   menu button cycles expanded → mini → hidden on its own. */
 :root{ --sbw:0px; }
 html.sb-expanded{ --sbw:236px; }
 html.sb-mini{ --sbw:70px; }
 html.sb-hidden{ --sbw:0px; }
 body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
-.topbar{ position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:10px;
-  height:54px; padding:0 14px; margin:-24px -16px 18px; background:rgba(255,255,255,.96);
+.panel[id]{ scroll-margin-top:70px; }
+.topbar{ position:fixed; top:0; left:0; right:0; z-index:70; display:flex; align-items:center; gap:10px;
+  height:54px; padding:0 14px; margin:0; background:rgba(255,255,255,.96);
   border-bottom:1px solid var(--border); backdrop-filter:blur(6px); }
 .tb-menu{ flex:none; width:40px; height:40px; padding:0; border-radius:50%; font-size:1.05rem;
   display:flex; align-items:center; justify-content:center; }
@@ -380,7 +392,7 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .tb-chip span{ transition:opacity .3s ease; }
 .tb-chip:hover{ border-color:var(--accent); background:var(--inset-2); }
 .tb-chip .avatar-img{ width:30px; height:30px; vertical-align:middle; }
-.sidebar{ position:fixed; left:0; top:0; bottom:0; width:236px; z-index:60;
+.sidebar{ position:fixed; left:0; top:54px; bottom:0; width:236px; z-index:60;
   background:#fff; border-right:1px solid var(--border); display:flex; flex-direction:column;
   padding:14px 10px 12px; transform:translateX(-106%);
   transition:transform .3s ease, width .3s ease; }
@@ -388,8 +400,6 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .sb-logo{ height:34px; width:auto; flex:none; }
 .sb-name{ font-size:1rem; white-space:nowrap; overflow:hidden; }
 .sb-name b{ color:var(--accent); }
-.sb-mini-btn{ margin-left:auto; flex:none; width:32px; height:32px; padding:0; border-radius:50%;
-  font-size:.95rem; display:flex; align-items:center; justify-content:center; }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
 .sb-item{ display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink-mid);
   font-weight:600; font-size:.96rem; padding:9px 10px; border-radius:12px; white-space:nowrap; }
@@ -397,16 +407,12 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .sb-item.active{ background:var(--accent); color:#fff; }
 .sb-icon{ flex:none; width:24px; text-align:center; font-size:1.08rem; }
 .sb-label{ overflow:hidden; text-overflow:ellipsis; }
-.sb-foot{ margin-top:auto; padding-top:10px; }
-.sb-hide-btn{ width:100%; display:flex; align-items:center; gap:11px; padding:9px 10px;
-  border-radius:12px; font-size:.92rem; }
 .sb-backdrop{ display:none; }
 @media (min-width:900px){
   html.sb-expanded .sidebar, html.sb-mini .sidebar{ transform:none; }
   html.sb-mini .sidebar{ width:70px; }
   html.sb-mini .sb-label{ display:none; }
-  html.sb-mini .sb-item, html.sb-mini .sb-hide-btn{ justify-content:center; }
-  html.sb-mini .sb-mini-btn{ margin-left:0; transform:rotate(180deg); }
+  html.sb-mini .sb-item{ justify-content:center; }
   html.sb-mini .sb-head{ justify-content:center; padding-bottom:12px; }
   body{ transition:margin-left .3s ease, max-width .3s ease;
     max-width:min(var(--cw), calc(100vw - var(--sbw) - 32px));
@@ -414,7 +420,6 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 }
 @media (max-width:899px){
   .sidebar{ width:min(280px, 84vw); box-shadow:none; }
-  .sb-mini-btn{ display:none; }
   body.sb-drawer-open .sidebar{ transform:none; box-shadow:0 0 44px rgba(16,42,80,.28); }
   .sb-backdrop{ display:block; position:fixed; inset:0; z-index:55; background:rgba(16,24,32,.42);
     opacity:0; pointer-events:none; transition:opacity .3s ease; }
@@ -423,15 +428,15 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 body.in-round .sidebar, body.in-round .sb-backdrop{ display:none !important; }
 .tabbar{ display:none; }
 .roundbar{ display:none; align-items:center; gap:12px; height:54px; padding:0 14px;
-  margin:-24px -16px 18px; background:#fff; border-bottom:1px solid var(--border); }
+  position:fixed; top:0; left:0; right:0; z-index:70; margin:0;
+  background:#fff; border-bottom:1px solid var(--border); }
 .roundbar .round-label{ flex:1; font-weight:600; font-size:.97rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .roundbar .round-exit{ flex:none; width:38px; height:38px; padding:0; border-radius:50%; font-size:1rem; }
 body.in-round .topbar, body.in-round .tabbar{ display:none !important; }
 body.in-round .roundbar{ display:flex; }
 @media (max-width:560px){
-  .topbar{ margin:-14px -10px 14px; padding:0 8px; gap:6px; }
+  .topbar{ padding:0 8px; gap:6px; }
   .tb-word{ display:none; } /* the logo mark alone carries the brand on small screens */
-  .roundbar{ margin:-14px -10px 14px; }
   .tabbar{ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
     background:rgba(255,255,255,.97); border-top:1px solid var(--border);
     padding:6px 8px calc(6px + env(safe-area-inset-bottom)); }
@@ -451,7 +456,9 @@ body.in-round .roundbar{ display:flex; }
    gently rather than popping. v2.1.1: the layer is sized to the
    LARGE viewport (100lvh) and GPU-promoted, so a mobile URL bar
    showing/hiding while scrolling can no longer resize it — that
-   resize was the twitch Paul saw on his Fold8. */
+   resize was the twitch Paul saw on his Fold8. v2.2.2: the parallax
+   is a DRAWN offset inside the pattern (see initProjectBackground) —
+   this layer itself still never moves, resizes or scrolls. */
 #projBg{ position:fixed; inset:0; width:100%; height:100%; height:100lvh; display:block; z-index:-1;
   pointer-events:none; transform:translateZ(0); will-change:transform; opacity:0; transition:opacity 1.6s ease; }
 #projBg.proj-bg-on{ opacity:1; }
