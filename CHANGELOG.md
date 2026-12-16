@@ -14,6 +14,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 🔀 [2.2.4] — 2026-12-16 AEDT — Firebase migration #2: hub now runs on project "thirteen-pages-project"
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Companion release: the Origin test copy's v2.8.3. Paul's instruction (16 Dec 2026, ~4:30 PM AEDT): remake the Firebase project AGAIN so the built-in sign-in email reads with the wording he wants. The email template renders "Sign in to \<project-ID\>" and signs off "Your \<project-ID\> team" — with ID **thirteen-pages-project** the email reads "Sign in to thirteen-pages-project" / "Your thirteen-pages-project team". This release also carries the still-pending v2.2.2 (full-width top bar, sidebar buttons removed, true parallax) and v2.2.3 (spam-folder notes) builds.
+
+- 🆕 **New project:** name "13 Pages Project", project number 103761977063, project ID **`thirteen-pages-project`** (exactly as Paul specified — no substitute ID). Spark plan; Google Analytics and Gemini in Firebase left off. BOTH older projects (`the-13-pages-project` and `revelation-reciting-game`) are kept fully intact as fallbacks — nothing deleted.
+- 🔑 **Auth mirrored:** Email/Password enabled with **Email link (passwordless sign-in)** enabled; authorised domains: localhost, thirteen-pages-project.firebaseapp.com, thirteen-pages-project.web.app, and **testinzon.github.io** (added). The new project's Auth Users list starts empty — expected: first sign-in mints a new uid (as with the previous migration, copied `users/<oldUid>` records do not auto-relink).
+- 🗄️ **Realtime Database mirrored:** created in us-central1 at https://thirteen-pages-project-default-rtdb.firebaseio.com, and `database.rules.json` published — console confirmed "Rules published".
+- 📦 **Data copied across** from the-13-pages-project (full export, verified against live public reads): `friendCodes` (4 codes: DW37W9, P2FXBX, R2GBPC, T5U83Y), `usernames` (joy, paulinzon), `presence` (3 records, offline, original lastSeen values), `users` (3 records — paulinzon, TesterA, Joy — profiles, trackers and stats/history), and `rooms` (the one small finished room 5ET247, in full).
+- 🔧 **Config change (this repo):** `firebase-config.js` — apiKey / authDomain / databaseURL / projectId / storageBucket / messagingSenderId / appId now point at thirteen-pages-project; the GoatCounter code is unchanged. Companion change: the 13 Pages Origin test copy gets the same config swap as its v2.8.3.
+- 📧 **Spam-note sender updated:** both sign-in notes in `index.html` (email step + check-email step, added in v2.2.3) now name the new sender **noreply@thirteen-pages-project.firebaseapp.com**.
+
+---
+
 ## 📧 [2.2.3] — 2026-12-16 AEDT — "Please check your spam folder": a mini note on the sign-in screen
 
 **Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Paul (16 Dec 2026): his sign-in email for paulinzon@gmail.com turned up in **Spam** — "It did come to paulinzon@gmail.com spam. Can we make a mini note on the sign in screen to please check spam."
