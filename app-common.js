@@ -390,7 +390,10 @@ function musicPickerInitialExpanded(pickId){
 function musicPickerVisibleCount(expanded){
   return expanded ? MUSIC_TRACKS.length : Math.min(MUSIC_PICKER_FIRST, MUSIC_TRACKS.length);
 }
-const MUSIC_DEFAULT_TRACK = "pixelland";
+// The track a player hears when they have never chosen one (their
+// Settings pick is "Automatic"). v2.2.5: Bit Quest (Paul) — before
+// that, Pixelland. A stored pick always wins over this default.
+const MUSIC_DEFAULT_TRACK = "bitquest";
 function musicTrackById(id){
   for (let i = 0; i < MUSIC_TRACKS.length; i++) if (MUSIC_TRACKS[i].id === id) return MUSIC_TRACKS[i];
   return null;

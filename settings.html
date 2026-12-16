@@ -138,7 +138,7 @@ function renderTrackList(){
   let html = '<div class="track-row' + (own === "" ? " current" : "") + '">' +
     '<span class="track-art-wrap">🎲</span>' +
     '<div class="track-main"><div class="track-title">🎲 Automatic</div>' +
-    '<div class="track-sub">Pixelland — the friendly default</div></div>' +
+    '<div class="track-sub">' + escapeHTML(musicTrackById(MUSIC_DEFAULT_TRACK).title) + ' — the friendly default</div></div>' +
     (own === "" ? '<span class="badge">♪ Yours</span>' : '<button type="button" class="small" data-set-track="">Use</button>') +
     "</div>";
   html += MUSIC_TRACKS.slice(0, MUSIC_PICKER_FIRST).map(function(track){ return settingsTrackRow(track, own); }).join("");
