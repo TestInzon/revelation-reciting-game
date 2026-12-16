@@ -31,11 +31,15 @@
 <div id="topbar"></div>
 <div id="sidebar"></div>
 <div class="roundbar" id="roundbar"><span class="round-label" id="roundLabel">🎯 Round in progress</span><button type="button" class="round-exit" id="roundMuteBtn" aria-label="Mute or unmute the music">🔊</button><button type="button" class="round-exit" id="roundExitBtn" aria-label="Exit round">✕</button></div>
-<header>
-  <h1>🎯 13 Pages <span class="gold">Showdown</span></h1>
-  <p class="tagline">Pick your verses — they can span chapters now — hide the text, and recite from memory, by typing or by speaking.</p>
-  <a class="backlink" href="home.html">← Home</a>
-</header>
+<!-- v2.2.9 (Paul: "let's do the same for the showdown with the word
+     Showdown under it"): the hero band replaces the old brand header,
+     mirroring the sign-in page (v2.2.6) and Origin (v2.8.7) — the
+     lockup bare and centred, the word Showdown letterspaced under
+     it. The header's tagline survives verbatim as the slim line, and
+     its Home backlink stays under that. -->
+<div class="logo-band with-word"><img src="assets/logo-full.png" alt="13 Pages — Alpha and Omega over an open book" width="1323" height="983"><span class="logo-band-word">Showdown</span></div>
+<p class="home-tagline">Pick your verses — they can span chapters now — hide the text, and recite from memory, by typing or by speaking.</p>
+<div style="text-align:center;"><a class="backlink" href="home.html">← Home</a></div>
 
 <div class="panel" id="setupPanel">
   <h2>1 · Choose your verses</h2>
@@ -46,12 +50,38 @@
         <option value="niv1984">NIV 1984</option>
         <option value="korean">개역한글 (Korean)</option>
       </select></div>
-    <div class="field"><label for="chapterSel">From chapter</label><select id="chapterSel"></select></div>
-    <div class="field"><label for="fromSel">From verse</label><select id="fromSel"></select></div>
-    <div class="field"><label for="endChapterSel">To chapter</label><select id="endChapterSel"></select></div>
-    <div class="field"><label for="toSel">To verse</label><select id="toSel"></select></div>
+  </div>
+  <!-- v2.2.7 (Paul: "make a clear distinction between where the user
+       can select the from chapter and verse and the to chapter and
+       verse"): the From selects and the To selects each get their own
+       labelled, tinted block with a directional arrow between them.
+       Styling and structure only — the selects, their ids and all the
+       picker logic below are unchanged. -->
+  <div class="range-picker">
+    <div class="range-block range-from">
+      <p class="range-title">📖 From — start of passage</p>
+      <div class="row">
+        <div class="field"><label for="chapterSel">From chapter</label><select id="chapterSel"></select></div>
+        <div class="field"><label for="fromSel">From verse</label><select id="fromSel"></select></div>
+      </div>
+    </div>
+    <div class="range-arrow" aria-hidden="true">→</div>
+    <div class="range-block range-to">
+      <p class="range-title">🏁 To — end of passage</p>
+      <div class="row">
+        <div class="field"><label for="endChapterSel">To chapter</label><select id="endChapterSel"></select></div>
+        <div class="field"><label for="toSel">To verse</label><select id="toSel"></select></div>
+      </div>
+    </div>
   </div>
   <p class="note" id="passageMeta"></p>
+  <!-- v2.2.8 (Paul: "Also allow them to play by themselves"): solo
+       play always existed, but the only way in was the study panel's
+       Hide button further down the page. This button starts a solo
+       round with the passage selected above, using the exact same
+       flow — no room, no code, no waiting. -->
+  <div class="btn-row"><button id="soloBtn" class="primary">▶ Play by yourself</button></div>
+  <p class="note">No room, no code, no waiting — a solo round with the verses above. Playing with friends is in the multiplayer panel below.</p>
 </div>
 
 <div class="panel" id="multiplayerPanel">
@@ -335,6 +365,9 @@ function mpCleanName(){
 }
 function mpSetPassageLocked(locked){
   ["versionSel", "chapterSel", "endChapterSel", "fromSel", "toSel"].forEach(function(id){ $(id).disabled = locked; });
+  // v2.2.8: the solo start locks too while a room is live — a solo
+  // round and a match never run at once.
+  const soloBtn = $("soloBtn"); if (soloBtn) soloBtn.disabled = locked;
 }
 function mpApplyPassage(passage){
   if (!passage) return;
@@ -377,7 +410,11 @@ function mpRenderLeaderboard(room){
     return entry.pct === top.pct && entry.correct === top.correct &&
       (entry.durationMs || 0) === (top.durationMs || 0);
   });
-  if (tied.length > 1){
+  if (entries.length === 1){
+    // v2.2.8: a one-player room (solo start) has no winner to crown —
+    // the banner is simply that player's score.
+    $("winnerBanner").innerHTML = "🏁 " + avatarHTML(top) + " <b>" + escapeHTML(top.name || "Player") + "</b> — " + top.pct + "%";
+  } else if (tied.length > 1){
     $("winnerBanner").textContent = "🤝 It's a tie! " + tied.map(function(e){ return e.name || "Player"; }).join(" and ") + " — " + top.pct + "%";
   } else {
     $("winnerBanner").innerHTML = "🏆 Winner: " + avatarHTML(top) + " <b>" + escapeHTML(top.name || "Player") + "</b> — " + top.pct + "%";
@@ -436,7 +473,9 @@ function mpRenderRoom(room){
   }).join("");
   $("mpReadyBtn").textContent = own.ready ? "✅ Ready — tap to undo" : "Mark me ready";
   $("mpStartBtn").classList.toggle("hidden", !mpState.isHost || room.status !== "lobby");
-  $("mpStartBtn").disabled = !(mpState.isHost && players.length >= 2 && room.status === "lobby");
+  // v2.2.8 (Paul: "Also allow them to play by themselves"): the host
+  // may start alone — the gate is one player (the host), not two.
+  $("mpStartBtn").disabled = !(mpState.isHost && players.length >= 1 && room.status === "lobby");
   $("mpRejoinBtn").classList.toggle("hidden", !(room.status === "playing" && !mpState.submitted));
 
   if (room.status === "lobby"){
@@ -451,7 +490,7 @@ function mpRenderRoom(room){
       $("resultPanel").classList.add("hidden");
       $("leaderboardPanel").classList.add("hidden");
       exitRoundChrome();
-      mpSetGameStatus(players.length >= 2 ? "Share the code, mark yourselves ready, and the host can start." : "Waiting for at least one more player to join…");
+      mpSetGameStatus(players.length >= 2 ? "Share the code, mark yourselves ready, and the host can start." : "You can start now, or wait for friends to join.");
     }
     mpRegisterDisconnect();
     return;
@@ -628,8 +667,10 @@ async function mpToggleReady(){
 }
 async function mpStartMatch(){
   if (!mpState.roomRef || !mpState.room || !mpState.isHost) return;
-  if (Object.keys(mpState.room.players || {}).length < 2){
-    mpSetGameStatus("At least two players are needed before the match can start.");
+  // v2.2.8: relaxed from two players to one — a host alone in the
+  // room can start (Paul: "Also allow them to play by themselves").
+  if (Object.keys(mpState.room.players || {}).length < 1){
+    mpSetGameStatus("The match can't start without any players in the room.");
     return;
   }
   try {
@@ -849,6 +890,9 @@ function acctMaybeRecordWin(room){
   winTrack.key = key;
   const entries = mpSortSubmissions(room.submissions || {});
   if (!entries.length) return;
+  // v2.2.8: a win needs an opponent. A one-player room (solo start)
+  // still records the game itself at submission time, but no win.
+  if (entries.length < 2) return;
   const top = entries[0];
   let ownEntry = null;
   entries.forEach(function(entry){ if (entry.playerId === mpState.playerId) ownEntry = entry; });
@@ -1596,7 +1640,10 @@ $("toSel").addEventListener("change", function(){
   if ($("chapterSel").value === $("endChapterSel").value && parseInt($("toSel").value,10) < parseInt($("fromSel").value,10)) $("fromSel").value = $("toSel").value;
   renderStudy();
 });
-$("hideBtn").addEventListener("click", function(){
+// The one solo-round start, shared by the study panel's Hide button
+// and (v2.2.8) the setup panel's "▶ Play by yourself" button: hide
+// the text, open the test panel, bring the music in.
+function startSoloRound(){
   $("studyPanel").classList.add("hidden");
   $("testPanel").classList.remove("hidden");
   // Item 13: a solo round starting is what brings the music in
@@ -1605,7 +1652,9 @@ $("hideBtn").addEventListener("click", function(){
   if (mpState.active) musicSetSoloDuck(true); else musicSoloRoundStart();
   enterRoundChrome();
   $("testPanel").scrollIntoView({ behavior: "smooth" });
-});
+}
+$("hideBtn").addEventListener("click", startSoloRound);
+$("soloBtn").addEventListener("click", startSoloRound);
 $("peekBtn").addEventListener("click", function(){ $("studyPanel").classList.remove("hidden"); $("studyPanel").scrollIntoView({ behavior: "smooth" }); });
 $("peekBtn2").addEventListener("click", function(){ $("studyPanel").classList.remove("hidden"); $("studyPanel").scrollIntoView({ behavior: "smooth" }); });
 $("modeType").addEventListener("click", function(){ setMode("type"); });
