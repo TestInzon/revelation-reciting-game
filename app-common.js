@@ -703,6 +703,107 @@ function rrgAttachUserListeners(){
     RRG.invites = snapshot.val() || {};
     rrgEmit();
   });
+  // Theme sync (v2.3.0): the account's stored theme wins on sign-in
+  // (see rrgThemeAdoptAccount). No rules change was needed for the
+  // prefs node — users/<uid> is already owner-write in
+  // database.rules.json, and prefs is never read by other players.
+  rrgListen(db.ref("users/" + uid + "/prefs/theme"), function(snapshot){
+    rrgThemeAdoptAccount(snapshot.val());
+  });
+}
+// ── Project theme (v2.3.0 — Paul: "make the dark mode part of the
+// settings and mini settings", "and take it away from the 13 pages
+// origin toolbar") ──
+// ONE theme preference for the whole 13 Pages Project, shared with
+// Origin by contract: localStorage "tp_theme" holds
+// "light" | "dark" | "auto" (auto = follow the device's
+// prefers-color-scheme; unset reads as auto). Both sites live on the
+// same origin (testinzon.github.io), so the key is shared. The
+// resolved theme is applied as data-theme="dark" on <html> (light =
+// attribute absent); every page's <head> carries the identical
+// pre-paint snippet that applies the cached value before first
+// paint, and this engine keeps it live afterwards: device changes
+// while on auto, the Settings page control, the profile panel's
+// mini-settings control, and — for signed-in players — sync with
+// users/<uid>/prefs/theme (the stored account value wins on sign-in
+// and is mirrored into localStorage; changing the setting writes
+// both stores).
+const THEME_KEY = "tp_theme";
+const THEME_VALUES = ["light", "dark", "auto"];
+function themePref(){
+  const v = lsGet(THEME_KEY);
+  return THEME_VALUES.indexOf(v) >= 0 ? v : "auto";
+}
+function themeResolved(pref){
+  pref = pref || themePref();
+  if (pref === "dark") return "dark";
+  if (pref === "light") return "light";
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function themeApply(){
+  const resolved = themeResolved();
+  if (resolved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+  else document.documentElement.removeAttribute("data-theme");
+  themeSyncControls();
+  return resolved;
+}
+function themeSyncControls(){
+  const pref = themePref();
+  const btns = document.querySelectorAll("[data-theme-value]");
+  for (let i = 0; i < btns.length; i++){
+    const on = btns[i].getAttribute("data-theme-value") === pref;
+    btns[i].classList.toggle("on", on);
+    btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+// The one segmented control's markup — built here once and used by
+// the profile panel; settings.html carries the identical static
+// markup. One click handler (delegated, below) serves both.
+function themeSegHTML(){
+  return '<div class="theme-seg" role="group" aria-label="Theme">' +
+    '<button type="button" class="theme-seg-btn" data-theme-value="light">\u2600\uFE0F Light</button>' +
+    '<button type="button" class="theme-seg-btn" data-theme-value="dark">\uD83C\uDF19 Dark</button>' +
+    '<button type="button" class="theme-seg-btn" data-theme-value="auto">Auto</button>' +
+    "</div>";
+}
+let themeWired = false;
+function themeInit(){
+  themeApply();
+  if (themeWired) return;
+  themeWired = true;
+  if (window.matchMedia){
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = function(){ if (themePref() === "auto") themeApply(); };
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+  document.addEventListener("click", function(ev){
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    const btn = t.closest("[data-theme-value]");
+    if (btn) RRG.setTheme(btn.getAttribute("data-theme-value"));
+  });
+}
+RRG.themePref = themePref;
+RRG.themeResolved = function(){ return themeResolved(); };
+RRG.setTheme = function(value){
+  if (THEME_VALUES.indexOf(value) < 0) return false;
+  lsSet(THEME_KEY, value);
+  themeApply();
+  if (RRG.user && RRG._db){
+    try { RRG._db.ref("users/" + RRG.user.uid + "/prefs/theme").set(value); } catch(e){}
+  }
+  return true;
+};
+// The account's stored theme wins on sign-in: the prefs listener in
+// rrgAttachUserListeners feeds every value through here. A stored
+// value is mirrored into localStorage, so the pre-paint snippet
+// agrees on the next load — on this site and on Origin. No stored
+// value (or an invalid one) leaves the device preference untouched.
+function rrgThemeAdoptAccount(value){
+  if (THEME_VALUES.indexOf(value) < 0) return;
+  if (value !== themePref()) lsSet(THEME_KEY, value);
+  themeApply();
 }
 async function rrgLoadAccount(user){
   RRG.user = user;
@@ -1296,6 +1397,7 @@ function renderShell(){
       '<a href="' + READ_URL + '">📖<span>Read</span></a>' +
       '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
   }
+  themeInit();
   initProjectBackground();
 }
 
@@ -1405,6 +1507,8 @@ function renderProfilePanel(){
       '<label class="switch-row pp-switch"><input type="checkbox" id="ppShowVerses"' + (trackerVisibleFor(idn, "verses") ? " checked" : "") + '> 📖 Verses memorised</label>' +
       '<label class="switch-row pp-switch"><input type="checkbox" id="ppShowWords"' + (trackerVisibleFor(idn, "words") ? " checked" : "") + '> 🔎 Words revealed</label>' +
     "</div>";
+  html += '<div class="pp-section"><div class="pp-section-title">\uD83C\uDF17 Theme</div>' +
+    '<div class="pp-theme">' + themeSegHTML() + "</div></div>";
   // Music belongs to Showdown only (Paul, item 11): the game page
   // fills this block through its hook; everywhere else it stays out.
   if (page === "game" && typeof window.__rrgPanelMusicHTML === "function"){
@@ -1423,6 +1527,7 @@ function renderProfilePanel(){
   }
   html += "</div>";
   panel.innerHTML = html;
+  themeSyncControls();
 }
 function rrgOpenProfilePanel(){
   const panel = rrgEnsureProfilePanel();

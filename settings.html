@@ -13,6 +13,22 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <script>
+// ── Pre-paint theme (v2.3.0, Paul's no-snapping rule) ──
+// The Project theme preference (localStorage tp_theme:
+// light | dark | auto — shared with 13 Pages Origin on this
+// origin) is resolved and put on <html> before first paint, so a
+// dark-theme player never sees a flash of light. This snippet is
+// identical in every hub page; the live engine is in app-common.js.
+(function(){
+  try {
+    var v = window.localStorage.getItem("tp_theme");
+    if (v !== "light" && v !== "dark" && v !== "auto") v = "auto";
+    var dark = v === "dark" || (v === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
+  } catch(e){}
+})();
+</script>
+<script>
 // ── Pre-paint sidebar state (v2.1.0, Paul's no-snapping rule) ──
 // The remembered sidebar state (expanded / icons-only / hidden) is put
 // on <html> before first paint, so the layout — content margin
@@ -34,6 +50,18 @@
   <h1>⚙️ <span class="gold">Settings</span></h1>
   <p class="tagline">Your music, your privacy, your account — for the whole 13 Pages Project.</p>
 </header>
+
+
+<div class="panel" id="appearancePanel">
+  <h2>🌗 Appearance</h2>
+  <p class="note" style="font-style:normal;">One theme for the whole 13 Pages Project — the hub, 13 Pages Showdown and 13 Pages Origin all follow it. Auto follows your device's light/dark setting. If you're signed in, your choice is saved to your account and follows you; as a guest it lives on this device.</p>
+  <div class="theme-seg" role="group" aria-label="Theme">
+    <button type="button" class="theme-seg-btn" data-theme-value="light">☀️ Light</button>
+    <button type="button" class="theme-seg-btn" data-theme-value="dark">🌙 Dark</button>
+    <button type="button" class="theme-seg-btn" data-theme-value="auto">Auto</button>
+  </div>
+  <p class="note" id="themeStatus"></p>
+</div>
 
 <div class="panel" id="musicSettingsPanel">
   <h2>🎵 Music</h2>
@@ -282,6 +310,12 @@ $("deleteBtn").addEventListener("click", async function(){
     $("deleteStatus").textContent = result.msg;
     $("deleteBtn").disabled = $("deleteConfirmInput").value.trim() !== "DELETE";
   }
+});
+document.addEventListener("click", function(ev){
+  const t = ev.target;
+  if (!t || !t.closest) return;
+  const btn = t.closest("#appearancePanel [data-theme-value]");
+  if (btn) $("themeStatus").textContent = "✅ Theme saved — " + btn.getAttribute("data-theme-value") + " it is, across the whole Project.";
 });
 renderShell();
 renderMusicSettings();

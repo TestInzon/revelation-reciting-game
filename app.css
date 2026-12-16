@@ -12,8 +12,42 @@
   --green-tint:#E8F7EE; --green-border:#A9DFC0;
   --gold:#0064D1; --gold-light:#4C9AFF; --parchment:#FFFFFF; --parchment-dark:#EAF1F8;
   --panel:#FFFFFF; --rule:#DCE5EE;
+  --surface:#FFFFFF; --field-bg:#FFFFFF; --hairline:#E7EEF5;
+  --bar-bg:rgba(255,255,255,.96); --tabbar-bg:rgba(255,255,255,.97);
+  --danger-tint:#FFF7F5; --danger-tint-2:#FFF4F2; --danger-border:#F3C6C0;
   --shadow:0 1px 3px rgba(16,42,80,.06), 0 8px 24px rgba(16,42,80,.06);
 }
+/* ── Dark theme (v2.3.0 — Paul: "make the dark mode part of the
+   settings and mini settings", and take it away from the Origin
+   toolbar) ──
+   ONE Project-wide theme preference (localStorage tp_theme:
+   light | dark | auto, synced to users/<uid>/prefs/theme when
+   signed in) drives data-theme="dark" on <html> across every hub
+   page; Origin reads the same key on the same origin. The palette
+   is adopted from Origin's proven dark theme (13pages-test):
+   page #0D141B, surfaces #131D27, fields #1B2A3A, rules #263646,
+   ink #EAF1F8, and the accent flipping to #4C9AFF — the shared
+   contract's dark anchors (bar rgba(19,29,39,.96) included). The
+   shell and core surfaces route through these variables, so this
+   one block is the whole dark mode; anything still hard-coded is
+   listed in SHELL-SPEC.md. */
+[data-theme="dark"]{
+  --paper:#0D141B; --paper-2:#131D27; --ink:#EAF1F8; --ink-mid:#B9C9D8; --ink-light:#8496A8;
+  --border:#263646; --border-strong:#354B63; --inset:#1B2A3A; --inset-2:#131D27;
+  --accent:#4C9AFF; --accent-hover:#8FC1FF;
+  --accent-tint:#16283C; --accent-border:#2C4A6B;
+  --red:#F97066; --orange:#F79009; --green:#4CC38A;
+  --green-tint:#122E24; --green-border:#1F4D3A;
+  --gold:#4C9AFF; --gold-light:#8FC1FF; --parchment:#131D27; --parchment-dark:#1B2A3A;
+  --panel:#131D27; --rule:#263646;
+  --surface:#131D27; --field-bg:#1B2A3A; --hairline:#22303F;
+  --bar-bg:rgba(19,29,39,.96); --tabbar-bg:rgba(19,29,39,.97);
+  --danger-tint:#2E1A17; --danger-tint-2:#331D19; --danger-border:#5C2E28;
+  --shadow:0 1px 3px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
+}
+/* Origin parity: on the light-blue dark accent, the sign-in pill's
+   label flips dark — Origin's own [data-theme="dark"] .tb-signin. */
+[data-theme="dark"] .tb-signin{ color:#0D141B; }
 body{ font-family:'Lexend', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background:var(--paper); color:var(--ink);
       --cw:860px; /* content column width, used by the v2.1.0 sidebar shift */
@@ -31,7 +65,7 @@ h1 .gold{ color:var(--accent); }
 .backlink:hover{ text-decoration:underline; }
 .topnav{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
 .topnav a{ color:var(--accent); text-decoration:none; font-weight:600; font-size:.95rem;
-  border:1px solid var(--border); background:#fff; border-radius:999px; padding:5px 16px; }
+  border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:5px 16px; }
 .topnav a:hover{ border-color:var(--accent); background:var(--inset-2); }
 .topnav a.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
 /* Sign-in page logo band (v2.0.4, Paul): the 13 Pages logo lockup.
@@ -53,9 +87,23 @@ h1 .gold{ color:var(--accent); }
    turns the band into a column and adds the height the word's line
    needs — locked at 188px (156px small), like the base band, and
    the img keeps its aspect-ratio, so the space is reserved before
-   anything loads and nothing shifts. */
-.logo-band.with-word{ flex-direction:column; height:188px; }
-.logo-band-word{ display:block; margin-top:4px; font-size:1.08rem; font-weight:600;
+   anything loads and nothing shifts.
+   v2.3.1 (live-verification fix): on the live page the word rendered
+   BESIDE the lockup in body ink — the pre-v2.2.9 stylesheet in effect
+   there (base row band, no wordmark rule at all) produced exactly
+   that, and the variant as written silently degraded to it: the
+   stacking hung on ONE modifier property (flex-direction) layered
+   over a row-direction base, and the word's colour/centring lived in
+   a single separate rule. The fix ports Origin's proven approach —
+   Origin's band carries its full layout in its base rule — by making
+   this variant SELF-CONTAINED (the complete declaration set on the
+   variant itself) and giving the word its own full-width, centred
+   line, so the word is underneath and blue by construction, not by
+   one property surviving. check-v231.js asserts the COMPUTED styles
+   (real cascade), not the rule text, and includes the stripped-CSS
+   negative control that reproduces the live failure. */
+.logo-band.with-word{ display:flex; flex-direction:column; align-items:center; justify-content:center; height:188px; }
+.logo-band-word{ display:block; width:100%; text-align:center; margin-top:4px; font-size:1.08rem; font-weight:600;
   letter-spacing:.42em; text-indent:.42em; color:var(--gold); line-height:1.3;
   animation:bandfade .45s ease both; }
 @media (max-width:640px){ .logo-band.with-word{ height:156px; } .logo-band-word{ font-size:.98rem; } }
@@ -89,7 +137,7 @@ h1 .gold{ color:var(--accent); }
   .range-picker{ flex-direction:column; }
   .range-arrow{ transform:rotate(90deg); line-height:1; }
 }
-select, textarea, input[type="text"], input[type="email"]{ font-family:inherit; font-size:1rem; color:var(--ink); background:#fff;
+select, textarea, input[type="text"], input[type="email"]{ font-family:inherit; font-size:1rem; color:var(--ink); background:var(--field-bg);
   border:1px solid var(--border-strong); border-radius:12px; padding:9px 12px; }
 select:focus, textarea:focus, input[type="text"]:focus, input[type="email"]:focus{
   outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,100,209,.18); }
@@ -104,7 +152,7 @@ button.small{ padding:3px 14px; font-size:.8rem; margin-left:8px; }
 .counter.over{ color:var(--red); font-weight:700; }
 .avatar-grid{ display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 4px; }
 .avatar-pick{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 10px 7px;
-  border-radius:16px; border:1.5px solid var(--border); background:#fff; cursor:pointer; font-family:inherit;
+  border-radius:16px; border:1.5px solid var(--border); background:var(--surface); cursor:pointer; font-family:inherit;
   transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease; }
 .avatar-pick:hover{ background:var(--inset-2); color:inherit; border-color:var(--border-strong);
   transform:translateY(-3px); box-shadow:0 8px 18px rgba(16,42,80,.12); }
@@ -124,7 +172,7 @@ button.small{ padding:3px 14px; font-size:.8rem; margin-left:8px; }
 textarea{ width:100%; min-height:130px; resize:vertical; line-height:1.6; }
 textarea.small-area{ min-height:64px; }
 button{ font-family:inherit; font-size:.95rem; font-weight:600; letter-spacing:.01em; cursor:pointer;
-  background:#fff; color:var(--ink); border:1px solid var(--border-strong); border-radius:999px;
+  background:var(--field-bg); color:var(--ink); border:1px solid var(--border-strong); border-radius:999px;
   padding:9px 20px; transition:background .15s, border-color .15s, color .15s, box-shadow .15s; }
 button:hover{ background:var(--inset-2); border-color:var(--accent); color:var(--ink); }
 button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -161,11 +209,11 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
 .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
 .room-code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:2rem; font-weight:700; letter-spacing:.18em; color:var(--accent); }
 .mp-list{ list-style:none; margin-top:8px; }
-.mp-list li{ padding:8px 0; border-bottom:1px solid #E7EEF5; }
+.mp-list li{ padding:8px 0; border-bottom:1px solid var(--hairline); }
 .mp-list li:last-child{ border-bottom:none; }
 .winner-banner{ font-size:1.18rem; font-weight:600; color:var(--ink); background:var(--green-tint); border:1px solid var(--green-border); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
 .leaderboard{ width:100%; border-collapse:collapse; font-size:.98rem; }
-.leaderboard th, .leaderboard td{ padding:8px 6px; border-bottom:1px solid #E7EEF5; text-align:left; vertical-align:top; }
+.leaderboard th, .leaderboard td{ padding:8px 6px; border-bottom:1px solid var(--hairline); text-align:left; vertical-align:top; }
 .leaderboard th{ font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-light); background:var(--inset-2); }
 #mpRoomCodeInput{ text-transform:uppercase; letter-spacing:.12em; }
 .credits{ text-align:center; font-size:.8rem; color:var(--ink-light); padding:10px 8px 0; line-height:1.6; }
@@ -184,7 +232,7 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
 
 /* ── Sign-in / profile flow (index.html) — the v1.2.0 onboarding design,
       now a full page ── */
-.ob-card{ position:relative; background:#fff; border:1px solid var(--border); border-radius:22px;
+.ob-card{ position:relative; background:var(--surface); border:1px solid var(--border); border-radius:22px;
   box-shadow:0 24px 60px rgba(13,42,86,.14); width:100%; max-width:520px; margin:0 auto;
   padding:30px 28px 26px; }
 .ob-card.shake{ animation:obShake .4s ease; }
@@ -248,7 +296,7 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
   border:1px solid var(--border); touch-action:pan-y; }
 .car-card{ position:absolute; left:50%; top:50%; width:128px; margin-left:-64px; margin-top:-86px;
   display:flex; flex-direction:column; align-items:center; gap:7px; padding:14px 8px 11px;
-  background:#fff; border:1.5px solid var(--border); border-radius:18px; cursor:pointer;
+  background:var(--surface); border:1.5px solid var(--border); border-radius:18px; cursor:pointer;
   font-family:inherit; transform-style:preserve-3d; will-change:transform, opacity;
   transition:transform .38s cubic-bezier(.22,.9,.3,1.05), opacity .38s ease, box-shadow .38s ease, border-color .38s ease; }
 .car-card img{ width:84px; height:84px; border-radius:50%; object-fit:cover; object-position:center; background:var(--inset);
@@ -300,17 +348,17 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
 .group-label{ font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em;
   color:var(--ink-light); margin:14px 0 4px; }
 .friend-row{ display:flex; align-items:center; gap:11px; padding:9px 4px; min-height:56px;
-  border-bottom:1px solid #E7EEF5; position:relative; }
+  border-bottom:1px solid var(--hairline); position:relative; }
 .friend-row:last-child{ border-bottom:none; }
 .friend-row .avatar-img{ width:42px; height:42px; }
 .friend-main{ flex:1; min-width:0; }
 .friend-main b{ font-size:1rem; }
 .kebab{ flex:none; width:36px; height:36px; padding:0; border-radius:50%; font-size:1.05rem; line-height:1; }
-.row-menu{ position:absolute; right:4px; top:48px; z-index:5; background:#fff; border:1px solid var(--border);
+.row-menu{ position:absolute; right:4px; top:48px; z-index:5; background:var(--surface); border:1px solid var(--border);
   border-radius:12px; box-shadow:0 12px 28px rgba(16,42,80,.18); padding:6px; min-width:170px; }
 .row-menu button{ display:block; width:100%; text-align:left; border:none; border-radius:8px; padding:8px 10px; }
 .row-menu button:hover{ border:none; }
-.confirm-box{ background:#FFF4F2; border:1px solid #F3C6C0; border-radius:12px; padding:10px 12px;
+.confirm-box{ background:var(--danger-tint-2); border:1px solid var(--danger-border); border-radius:12px; padding:10px 12px;
   font-size:.93rem; flex:1; }
 .empty-state{ background:var(--inset-2); border:1px dashed var(--accent-border); border-radius:14px;
   padding:14px 16px; text-align:center; }
@@ -362,12 +410,12 @@ button:disabled{ opacity:.45; cursor:not-allowed; }
 
 /* ── Settings (settings.html) ── */
 .setting-row{ display:flex; align-items:center; justify-content:space-between; gap:14px;
-  padding:11px 0; border-bottom:1px solid #E7EEF5; }
+  padding:11px 0; border-bottom:1px solid var(--hairline); }
 .setting-row:last-child{ border-bottom:none; }
 .setting-row .setting-text{ flex:1; min-width:0; }
 .setting-row .setting-text b{ display:block; font-size:.99rem; }
 .setting-row .setting-text span{ font-size:.87rem; color:var(--ink-light); }
-.danger-zone{ border:1px solid #F3C6C0; background:#FFF7F5; border-radius:16px; padding:16px 18px; margin-top:14px; }
+.danger-zone{ border:1px solid var(--danger-border); background:var(--danger-tint); border-radius:16px; padding:16px 18px; margin-top:14px; }
 .danger-zone h3{ color:var(--red); margin-top:0; }
 input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase; }
 
@@ -419,7 +467,7 @@ html.sb-hidden{ --sbw:0px; }
 body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .panel[id]{ scroll-margin-top:70px; }
 .topbar{ position:fixed; top:0; left:0; right:0; z-index:70; display:flex; align-items:center; gap:10px;
-  height:54px; padding:0 14px; margin:0; background:rgba(255,255,255,.96);
+  height:54px; padding:0 14px; margin:0; background:var(--bar-bg);
   border-bottom:1px solid var(--border); backdrop-filter:blur(6px); }
 .tb-menu{ flex:none; width:40px; height:40px; padding:0; border-radius:50%; font-size:1.05rem;
   display:flex; align-items:center; justify-content:center; }
@@ -433,7 +481,7 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .tb-signin:hover{ background:var(--accent-hover); }
 .tb-chip{ margin-left:auto; display:flex; align-items:center; gap:8px; text-decoration:none;
   color:var(--ink); font-weight:600; font-size:.93rem; padding:4px 12px 4px 5px;
-  border:1px solid var(--border); border-radius:999px; background:#fff;
+  border:1px solid var(--border); border-radius:999px; background:var(--surface);
   /* Fixed slot from first paint (v2.0.4, no-snapping rule): the chip is
      rendered at its final size immediately — from the cached profile if
      Firebase hasn't answered yet — and its contents crossfade in. */
@@ -442,7 +490,7 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .tb-chip:hover{ border-color:var(--accent); background:var(--inset-2); }
 .tb-chip .avatar-img{ width:30px; height:30px; vertical-align:middle; }
 .sidebar{ position:fixed; left:0; top:54px; bottom:0; width:236px; z-index:60;
-  background:#fff; border-right:1px solid var(--border); display:flex; flex-direction:column;
+  background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column;
   padding:14px 10px 12px; transform:translateX(-106%);
   transition:transform .3s ease, width .3s ease; }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
@@ -473,7 +521,7 @@ body.in-round .sidebar, body.in-round .sb-backdrop{ display:none !important; }
 .tabbar{ display:none; }
 .roundbar{ display:none; align-items:center; gap:12px; height:54px; padding:0 14px;
   position:fixed; top:0; left:0; right:0; z-index:70; margin:0;
-  background:#fff; border-bottom:1px solid var(--border); }
+  background:var(--surface); border-bottom:1px solid var(--border); }
 .roundbar .round-label{ flex:1; font-weight:600; font-size:.97rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .roundbar .round-exit{ flex:none; width:38px; height:38px; padding:0; border-radius:50%; font-size:1rem; }
 body.in-round .topbar, body.in-round .tabbar{ display:none !important; }
@@ -482,7 +530,7 @@ body.in-round .roundbar{ display:flex; }
   .topbar{ padding:0 8px; gap:6px; }
   .tb-word{ display:none; } /* the logo mark alone carries the brand on small screens */
   .tabbar{ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
-    background:rgba(255,255,255,.97); border-top:1px solid var(--border);
+    background:var(--tabbar-bg); border-top:1px solid var(--border);
     padding:6px 8px calc(6px + env(safe-area-inset-bottom)); }
   .tabbar a{ flex:1; display:flex; flex-direction:column; align-items:center; gap:1px;
     text-decoration:none; color:var(--ink-light); font-size:1.15rem; padding:4px 0 2px; border-radius:12px; }
@@ -527,7 +575,7 @@ body.in-round .roundbar{ display:flex; }
    under the chip. Overlay positioning: the page layout never moves.
    Opens with a quick fade + slight rise (~220ms). */
 .pp-panel{ position:fixed; top:62px; right:12px; z-index:80; width:min(332px, calc(100vw - 24px));
-  background:#fff; border:1px solid var(--border); border-radius:18px;
+  background:var(--surface); border:1px solid var(--border); border-radius:18px;
   box-shadow:0 22px 48px rgba(16,42,80,.20); padding:16px;
   opacity:0; transform:translateY(-6px) scale(.985); transform-origin:top right;
   pointer-events:none; visibility:hidden;
@@ -539,7 +587,7 @@ body.in-round .roundbar{ display:flex; }
 .pp-head .avatar-img{ width:46px; height:46px; }
 .pp-head-main{ flex:1; min-width:0; }
 .pp-head-main b{ font-size:1.05rem; }
-.pp-section{ border-top:1px solid #E7EEF5; padding-top:10px; margin-top:12px; }
+.pp-section{ border-top:1px solid var(--hairline); padding-top:10px; margin-top:12px; }
 .pp-section-title{ font-size:.76rem; font-weight:700; text-transform:uppercase;
   letter-spacing:.07em; color:var(--ink-light); margin-bottom:7px; }
 .pp-switch{ display:flex; padding:4px 0; font-size:.95rem; }
@@ -551,6 +599,21 @@ body.in-round .roundbar{ display:flex; }
 .pp-action.pp-danger{ color:var(--red); }
 .pp-music-row{ display:flex; align-items:center; gap:9px; font-size:.95rem; }
 .pp-music-row .track-sub{ flex:1; }
+
+/* ── Theme control (v2.3.0) ──
+   The one segmented Light / Dark / Auto control, shared by the
+   Settings page and the profile panel's mini settings. Its .on
+   state is driven from the tp_theme preference by the theme engine
+   in app-common.js (themeSyncControls) — the markup is identical in
+   both homes, so the two can never drift apart. */
+.theme-seg{ display:inline-flex; gap:4px; background:var(--inset); border:1px solid var(--border);
+  border-radius:999px; padding:4px; }
+.theme-seg-btn{ border:1px solid transparent; background:transparent; color:var(--ink-mid);
+  padding:6px 16px; font-size:.92rem; }
+.theme-seg-btn.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+[data-theme="dark"] .theme-seg-btn.on{ color:#0D141B; }
+.pp-theme .theme-seg{ display:flex; }
+.pp-theme .theme-seg-btn{ flex:1; padding:6px 0; }
 
 /* ── Showdown invites (v2.2.0, item 7) ── */
 .invite-card{ display:flex; align-items:center; gap:12px; background:var(--accent-tint);
@@ -596,7 +659,7 @@ html.rrg-booted #homeLoading{ display:none; }
 html.rrg-booted #homeMain.hidden{ display:block !important; }
 /* Skeleton friend rows: exactly the final row height (56px), so the real
    rows replace them with no height change — only an opacity crossfade. */
-.skel-row{ height:56px; border-bottom:1px solid #E7EEF5; display:flex; align-items:center; gap:11px; padding:9px 4px; box-sizing:border-box; }
+.skel-row{ height:56px; border-bottom:1px solid var(--hairline); display:flex; align-items:center; gap:11px; padding:9px 4px; box-sizing:border-box; }
 .skel-dot{ flex:none; width:42px; height:42px; border-radius:50%; background:var(--inset); animation:skelPulse 1.15s ease-in-out infinite; }
 .skel-line{ height:12px; border-radius:6px; background:var(--inset); animation:skelPulse 1.15s ease-in-out infinite; }
 @keyframes skelPulse{ 0%,100%{ opacity:.5; } 50%{ opacity:1; } }
