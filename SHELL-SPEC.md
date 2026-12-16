@@ -4,7 +4,8 @@
 rule after the Origin titlebar drift: shared components are defined ONCE here,
 ports copy values **verbatim** — no token remapping, no "equivalent"
 substitutions — and an automated cross-page check
-(`/tmp/rrg-test/check-v250.js`, section F) extracts both implementations and
+(`/tmp/rrg-test/check-v253.js`, section F; it extends the v2.5.0
+suite) extracts both implementations and
 fails loudly on any difference in the shared property set below).
 
 **v2.5.0 — the floating pill bar.** The bar is no longer a solid strip:
@@ -14,6 +15,16 @@ carrying the menu button + mark, and the session pill / profile chip /
 Sign in pill each floating as their own pill on the right. The reserved
 zone (54px, same padding, sidebar still hanging below it) is unchanged,
 so no page layout moves. Geometry and values are in the table below.
+
+**v2.5.3 — the floating sidebar.** The sidebar follows the profile
+panel's popup (Paul: "maybe the sidebar on the left can follow the
+popup of the right pill"): it is a floating card at every width —
+`position:fixed; top:62px; left:12px; bottom:12px; width:236px`
+(68px mini), `border-radius:20px`, the pill surface treatment — and
+it OVERLAYS the content. The old push-aside layout is gone: content
+is centred on the full viewport width in every sidebar state and
+never moves when the panel opens, cycles or hides. The ≤899px
+drawer is the same card (width capped so card + insets fit).
 
 Implementations of this spec:
 
@@ -101,9 +112,14 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-session` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.tb-session` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto (its :hover keeps the orange tint wash over the blur) | same |
 | `.tb-session` | padding / border-radius / font-size / font-weight | 6px 14px / 999px / .88rem / 700 | same |
-| `.sidebar` | background | #FFFFFF | #131D27 |
-| `.sidebar` | border-right | 1px solid #DCE5EE | 1px solid #263646 |
+| `.sidebar` | position / top / left / bottom | fixed / 62px / 12px / 12px | same |
+| `.sidebar` | width | 236px expanded · 68px mini (≥900px) · min(236px, 100vw − 24px) as the ≤899px drawer | same |
+| `.sidebar` | border-radius | 20px | 20px |
+| `.sidebar` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
+| `.sidebar` | border | 1px solid #DCE5EE | 1px solid #263646 |
+| `.sidebar` | backdrop-filter / box-shadow | blur(6px) / the shared pill shadow | same |
 | `.sidebar` | padding | 14px 10px 12px | same |
+| `.sidebar` | z-index | 60 | 60 |
 | `.sb-item` | color / padding / border-radius / font-size / font-weight | #3D4C5C / 9px 10px / 12px / .96rem / 600 | #B9C9D8 / same |
 | `.sb-item.active` | background / color | #0064D1 / #FFFFFF | #4C9AFF / #FFFFFF |
 
@@ -114,12 +130,19 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
 - **≤560px:** `.topbar` padding 0 8px, gap 6px; `.tb-word` hidden (the logo
   mark alone carries the brand — the left pill shrinks to menu + logo);
   `.tb-session` font-size .8rem, padding 5px 10px.
-- **≤899px (hub):** sidebar is an overlay drawer (`body.sb-drawer-open`),
-  width min(280px, 84vw), backdrop shown; the menu button toggles the drawer.
-- **≥900px (hub):** sidebar states cycle expanded (236px) → mini (70px, labels
-  hidden) → hidden; content shifts via the `--sbw` variable.
-- Origin is a reading page: its sidebar is the ≤899px-style overlay drawer at
-  every width (by design — it never reflows the reading page).
+- **≤899px (hub):** sidebar is an overlay drawer (`body.sb-drawer-open`)
+  — since v2.5.3 the SAME floating card as the desktop panel (top 62px /
+  left 12px / bottom 12px / radius 20px), width min(236px, 100vw − 24px),
+  backdrop shown; the menu button toggles the drawer.
+- **≥900px (hub):** sidebar states cycle expanded (236px) → mini (68px, labels
+  hidden) → hidden. Since v2.5.3 the panel floats OVER the content:
+  the content column is centred on the full viewport width
+  (`max-width:min(var(--cw), 100vw − 32px)`) in every state — the old
+  `--sbw` push-aside offset is retired and the content never shifts.
+- Origin is a reading page: its sidebar is an overlay drawer at
+  every width (by design — it never reflows the reading page),
+  carrying the same floating-card geometry since its v2.5.3 port
+  (Known difference 7).
 
 ## Behaviours
 
@@ -139,6 +162,12 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   border + shadow) and `pointer-events:auto`. Content scrolling under
   the zone shows through the gaps and stays clickable there; content
   under a pill is covered by that pill, as it was by the old bar.
+- **Floating sidebar (v2.5.3):** the sidebar is a floating card that
+  overlays the page at every width — it never reserves space, so the
+  content's box is identical in the expanded / mini / hidden states
+  and in the open / closed drawer. Hidden = slid past the left edge
+  + faded + `visibility:hidden` (after the glide), so it can never
+  take keyboard focus. The hamburger cycle is unchanged.
 - **No-snapping:** the bar zone is fixed at 54px and the body carries the matching
   top padding from first paint; the chip renders at its final size from the
   locally cached profile and refreshes silently.
@@ -165,25 +194,59 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   page background #0D141B; surfaces #131D27; fields #1B2A3A; rules #263646;
   ink #EAF1F8 (adopted from Origin's existing dark theme).
 
+## Preloading (v2.5.4)
+
+Paul: "any way to make things preload so there's no need to change
+page files? Currently feels clunky doing so." The site stays
+multi-page; the browser does the work:
+
+- **Installer:** `rrgInstallPreloads()` in `app-common.js`, called
+  once from `renderShell()` (every page renders the shell, so no
+  page file carries anything for this feature).
+- **Speculation Rules** (browsers that support them): one
+  dynamically inserted `<script type="speculationrules">` —
+  `prerender` the other four hub pages at **moderate** eagerness
+  (intent only: hover/press — nothing is fetched on page load),
+  `prefetch` the Origin URL (different app: prefetch, never
+  prerender).
+- **Fallback** (no Speculation Rules): `<link rel="prefetch">` for
+  the same destinations, added on the **first pointer interaction
+  with a hub link** (the chosen trigger — intent, not idle).
+- **Guardrails:** no preloading at all when
+  `navigator.connection.saveData` is set or `effectiveType` is
+  `slow-2g` / `2g`. Auth state needs no guard — pages resolve it
+  client-side from the local cache — BUT `RRG.init()` **defers the
+  Firebase boot while `document.prerendering` is true** and runs it
+  on `prerenderingchange`: a prerendered page must never write
+  presence, register `onDisconnect`, backfill trackers or claim a
+  username before activation (a discarded prerender's disconnect
+  would mark the player offline while they are active elsewhere).
+
 ## Known differences (from the cross-page check, 16 Dec 2026)
 
-The automated check (`check-v250.js` section F: 82 properties × light/dark =
-164 comparisons, variables resolved per side) reports exactly the
-differences listed below as items 1 and 6 — the by-design sidebar width
-and the pending Origin pill port — and fails on anything else:
+The automated check (`check-v253.js` section F: the v2.5.0 property set
+plus the v2.5.3 sidebar geometry rows, × light/dark, variables resolved
+per side) reports exactly one difference — item 1's sidebar width —
+and fails on anything else:
 
-1. `.sidebar` width: hub 236px vs Origin min(280px, 84vw) — the hub's ≥900px
-   push-aside sidebar vs Origin's overlay drawer at every width. **By design**
-   (a reading page never reflows); listed so it is a decision, not a drift.
+1. `.sidebar` width: hub 236px (drawer capped at min(236px, 100vw − 24px))
+   vs Origin min(280px, 84vw). **By design** — the one geometry value
+   the two apps have never shared: Origin is a single overlay drawer
+   at every width and keeps its wider drawer; everything else about
+   the floating card (insets, radius, surface) is identical since the
+   v2.5.3 port (item 7). Listed so it is a decision, not a drift.
 
 Markup/behaviour-level differences the CSS property set does not cover
 (observed in the code; alignment belongs to the Origin side):
 
-2. Origin's chip is wrapped in `span.tb-id` (the `margin-left:auto` sits on
-   the wrapper, not on the chip/sign-in themselves) and Origin's chip is
-   presentational (no profile panel behind it).
-3. Origin @≤1024px: chip `min-width:0` and the chip name hidden (avatar
-   only); the hub keeps the name at tablet widths.
+2. Origin's signed-OUT state wraps its Sign in link in `span.tb-id`
+   (the `margin-left:auto` sits on the wrapper there); the signed-in
+   chip is a direct `button#profileChipBtn` like the hub's and opens
+   Origin's own mini-settings panel (its v2.8.8). The panels' contents
+   differ in scope — a content difference, not shell geometry.
+3. **Closed (Origin v2.8.8):** Origin's old ≤1024px chip shrink
+   (`min-width:0`) and name-hiding rules were deleted there; its chip
+   keeps the fixed slot and the name at every width, like the hub's.
 4. Origin's `.tb-menu` carries extra reset declarations (border:none,
    background:transparent, color, cursor, font-family) the hub gets from its
    global `button` rule — outside the shared property set, listed for
@@ -195,11 +258,15 @@ Markup/behaviour-level differences the CSS property set does not cover
    Recorded here as a pending alignment so the cross-page check
    documents it rather than failing silently; the badge itself is
    hub-only by design (the drawer is transient).
-6. **Pending (v2.5.0):** Origin still carries the solid v2.8.8 bar.
-   The floating-pill design is hub-only until the sibling Origin
-   build ports it: Origin has no `.tb-pill-left`, its `.topbar`
-   still has the translucent fill / bottom border / bar-level blur,
-   and its chip / session pill / Sign in pill still lack the pill
-   surface + shadow. The cross-page check (check-v250.js section F)
-   reports exactly these properties as the pending set — anything
-   beyond them is drift and fails the check.
+6. **Closed (Origin v2.8.11):** the floating-pill port landed on
+   Origin — `.tb-pill-left` exists there and the bar properties match.
+   (While it was pending, the cross-page check reported exactly those
+   properties as the pending set.)
+7. **Closed (Origin sibling build, v2.5.3):** the floating sidebar
+   ported to Origin with the identical geometry (top:62px / left:12px /
+   bottom:12px, radius 20px, pill surface, same padding) — the only
+   remaining difference is the width, which stays as item 1's
+   by-design difference. (Origin's hidden offset is
+   `translateX(calc(-100% - 48px))` against the hub's `-16px`: both
+   slide the card fully past the edge; the transform is not in the
+   shared property set.)

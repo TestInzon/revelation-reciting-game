@@ -1005,6 +1005,25 @@ async function rrgLoadAccount(user){
 }
 RRG.init = function(){
   if (RRG._started) return;
+  // v2.5.4 (preloading): a page the browser is PRERENDERING in the
+  // background must not boot Firebase yet. Everything the boot sets
+  // in motion on sign-in is a side effect — the presence set + its
+  // onDisconnect registration, the trackers backfill write, the
+  // username-claim transaction, the user listeners — and a prerender
+  // that is never activated is discarded, which fires its
+  // onDisconnect: the player would be marked offline while they are
+  // active on the page they are actually looking at, and the
+  // backfill writes would land twice. The pages paint instantly
+  // from the local cache either way (no-snapping rule), so deferring
+  // the boot until activation costs nothing visible — on
+  // prerenderingchange the real boot runs exactly as before.
+  if (document.prerendering){
+    if (!RRG._prerenderWait){
+      RRG._prerenderWait = true;
+      document.addEventListener("prerenderingchange", function(){ RRG.init(); }, { once: true });
+    }
+    return;
+  }
   RRG._started = true;
   const cfg = window.FIREBASE_CONFIG;
   if (!isFirebaseConfigured(cfg) || typeof firebase === "undefined" || !firebase.auth || !firebase.database){
@@ -1574,7 +1593,106 @@ function renderShell(){
       '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
   }
   themeInit();
+  rrgInstallPreloads();
   initProjectBackground();
+}
+
+// ── Preloading (v2.5.4 — Paul: "any way to make things preload so
+// there's no need to change page files? Currently feels clunky
+// doing so") ──
+// Page-to-page navigation used to be a full cold load every time.
+// The shell now teaches the browser to PRERENDER the other hub
+// pages before they are needed, so following a sidebar link swaps
+// in a page that has already loaded — the multi-page site feels
+// instant without becoming a single-page app (the page files stay
+// exactly as they are; this installer is the whole feature).
+//   • Browsers with Speculation Rules: a <script
+//     type="speculationrules"> (inserted here, once, from
+//     renderShell) prerenders the other four hub pages at
+//     "moderate" eagerness — the browser starts only when the
+//     player hovers / presses toward a link, never on page load —
+//     and PREFETCHES Origin (a different app on the same origin:
+//     prefetch only, never prerender).
+//   • Fallback (no Speculation Rules support): <link rel="prefetch">
+//     for the same destinations, added on the FIRST pointer
+//     interaction with a hub link — the trigger this build picked;
+//     it mirrors the moderate-intent signal instead of spending
+//     bandwidth on idle speculation.
+// Guardrails: nothing is preloaded at all on a Save-Data
+// connection or a 2g-class link (effectiveType slow-2g / 2g).
+// Account state needs no guard: every hub page resolves auth
+// client-side from the local cache and refreshes silently, so a
+// prerendered page presents exactly what a cold load would — and
+// RRG.init refuses to boot Firebase while a page is still
+// prerendering (see RRG.init), so a prerender can never write
+// presence, backfill trackers or claim a username before it is
+// activated.
+const PRELOAD_PAGES = ["index.html", "home.html", "game.html", "settings.html", "messages.html"];
+let rrgPreloadsInstalled = false;
+function rrgPreloadTargets(){
+  const self = { signin: "index.html", home: "home.html", game: "game.html",
+    settings: "settings.html", messages: "messages.html" }[rrgPageName()] || "index.html";
+  return PRELOAD_PAGES.filter(function(p){ return p !== self; });
+}
+function rrgPreloadAllowed(){
+  try {
+    const c = navigator.connection;
+    if (c){
+      if (c.saveData) return false;
+      const et = c.effectiveType || "";
+      if (et === "slow-2g" || et === "2g") return false;
+    }
+  } catch(e){}
+  return true;
+}
+function rrgInstallPreloads(){
+  if (rrgPreloadsInstalled) return;
+  rrgPreloadsInstalled = true;
+  if (!rrgPreloadAllowed()) return;
+  const targets = rrgPreloadTargets();
+  if (typeof HTMLScriptElement !== "undefined" && typeof HTMLScriptElement.supports === "function" &&
+      HTMLScriptElement.supports("speculationrules")){
+    try {
+      const s = document.createElement("script");
+      s.type = "speculationrules";
+      s.textContent = JSON.stringify({
+        prerender: [{ urls: targets, eagerness: "moderate" }],
+        prefetch: [{ urls: [READ_URL], eagerness: "moderate" }]
+      });
+      document.head.appendChild(s);
+      return;
+    } catch(e){}
+  }
+  // Fallback: prefetch on the first pointer interaction with a hub
+  // link (hover or press), then disarm — once is enough.
+  const arm = function(ev){
+    const t = ev.target;
+    const a = t && t.closest ? t.closest("a[href]") : null;
+    if (!a) return;
+    let hit = false;
+    try {
+      const href = a.getAttribute("href") || "";
+      if (href === READ_URL) hit = true;
+      else {
+        const u = new URL(href, window.location.href);
+        if (u.origin === window.location.origin &&
+            PRELOAD_PAGES.indexOf(u.pathname.split("/").pop() || "") >= 0) hit = true;
+      }
+    } catch(e){}
+    if (!hit) return;
+    document.removeEventListener("pointerover", arm, true);
+    document.removeEventListener("pointerdown", arm, true);
+    targets.concat([READ_URL]).forEach(function(href){
+      try {
+        const l = document.createElement("link");
+        l.rel = "prefetch";
+        l.href = href;
+        document.head.appendChild(l);
+      } catch(e){}
+    });
+  };
+  document.addEventListener("pointerover", arm, true);
+  document.addEventListener("pointerdown", arm, true);
 }
 
 // ── Return to Session pill (v2.2.0, item 4) ──

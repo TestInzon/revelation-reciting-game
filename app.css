@@ -55,7 +55,7 @@
 [data-theme="dark"] .tb-signin{ color:#0D141B; }
 body{ font-family:'Lexend', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background:var(--paper); color:var(--ink);
-      --cw:860px; /* content column width, used by the v2.1.0 sidebar shift */
+      --cw:860px; /* content column width (the v2.1.0 sidebar shift used it; since v2.5.3 it simply caps the centred column) */
       max-width:860px; margin:0 auto; padding:72px 16px 64px; font-size:17px; line-height:1.55; }
 body.narrow{ max-width:620px; --cw:620px; }
 header{ text-align:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
@@ -464,12 +464,22 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    the sidebar open it duplicated the top bar's mark right beside it
    (Paul: "Yes, declutter the sidebar head"). The nav now starts at
    the top of the sidebar, under its existing 14px top padding — the
-   sidebar's outer box never changes size, so nothing shifts. */
-:root{ --sbw:0px; }
-html.sb-expanded{ --sbw:236px; }
-html.sb-mini{ --sbw:70px; }
-html.sb-hidden{ --sbw:0px; }
-body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
+   sidebar's outer box never changes size, so nothing shifts.
+   v2.5.3 (Paul: "maybe the sidebar on the left can follow the popup
+   of the right pill"): the sidebar is a FLOATING CARD now, mirroring
+   the profile panel's popup (.pp-panel: top:62px, inset 12px,
+   rounded, shadowed) on the left — position:fixed at top:62px /
+   left:12px / bottom:12px, border-radius:20px, the pill surface
+   (--pill-bg + blur + border + --pill-shadow). It OVERLAYS the
+   content at every width: the old --sbw push-aside maths is gone,
+   the content column is centred on the full viewport width in every
+   sidebar state, and opening / cycling / hiding the panel never
+   moves the content by a pixel (no-snapping). The ≤899px drawer is
+   the same floating card (same insets + radius), not a flush slab. */
+/* (The --sbw variables retired in v2.5.3: nothing reserves space for
+   the sidebar any more. The html state classes below — sb-expanded /
+   sb-mini / sb-hidden, still set pre-paint by each page's bootstrap —
+   now drive only the floating panel's visibility and width.) */
 .panel[id]{ scroll-margin-top:70px; }
 /* ── Floating pill top bar (v2.5.0 — Paul, 16 Dec 2026: "make the
    whole top left (hamburger button and 13 pages project text) into
@@ -523,10 +533,16 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .tb-chip span{ transition:opacity .3s ease; }
 .tb-chip:hover{ border-color:var(--accent); background:var(--inset-2); }
 .tb-chip .avatar-img{ width:30px; height:30px; vertical-align:middle; }
-.sidebar{ position:fixed; left:0; top:54px; bottom:0; width:236px; z-index:60;
-  background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column;
-  padding:14px 10px 12px; transform:translateX(-106%);
-  transition:transform .3s ease, width .3s ease; }
+.sidebar{ position:fixed; top:62px; left:12px; bottom:12px; width:236px; z-index:60;
+  background:var(--pill-bg); border:1px solid var(--border); border-radius:20px;
+  backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
+  display:flex; flex-direction:column; padding:14px 10px 12px;
+  /* Hidden state (v2.5.3): slid fully past the left edge AND faded,
+     visibility dropped after the glide so the hidden nav can never
+     take keyboard focus. The open states below restore visibility
+     immediately. Content is never involved — the panel floats. */
+  transform:translateX(calc(-100% - 16px)); opacity:0; visibility:hidden; pointer-events:none;
+  transition:transform .3s ease, opacity .3s ease, width .3s ease, visibility 0s linear .3s; }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
 .sb-item{ display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink-mid);
   font-weight:600; font-size:.96rem; padding:9px 10px; border-radius:12px; white-space:nowrap; }
@@ -536,17 +552,24 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .sb-label{ overflow:hidden; text-overflow:ellipsis; }
 .sb-backdrop{ display:none; }
 @media (min-width:900px){
-  html.sb-expanded .sidebar, html.sb-mini .sidebar{ transform:none; }
-  html.sb-mini .sidebar{ width:70px; }
+  html.sb-expanded .sidebar, html.sb-mini .sidebar{ transform:none; opacity:1; visibility:visible;
+    pointer-events:auto; transition:transform .3s ease, opacity .3s ease, width .3s ease, visibility 0s; }
+  html.sb-mini .sidebar{ width:68px; }
   html.sb-mini .sb-label{ display:none; }
   html.sb-mini .sb-item{ justify-content:center; }
-  body{ transition:margin-left .3s ease, max-width .3s ease;
-    max-width:min(var(--cw), calc(100vw - var(--sbw) - 32px));
-    margin-left:calc(var(--sbw) + max(16px, (100vw - var(--sbw) - var(--cw)) / 2)); }
+  /* v2.5.3: the content column centres on the FULL viewport width in
+     every sidebar state — no --sbw offset, and no transition on the
+     body: the floating panel opens, cycles and hides over the
+     content without the content ever moving. */
+  body{ max-width:min(var(--cw), calc(100vw - 32px)); }
 }
 @media (max-width:899px){
-  .sidebar{ width:min(280px, 84vw); box-shadow:none; }
-  body.sb-drawer-open .sidebar{ transform:none; box-shadow:0 0 44px rgba(16,42,80,.28); }
+  /* The drawer is the same floating card (v2.5.3): same top/left/
+     bottom insets and radius — only its width is capped so the card
+     plus its 12px insets always fit a narrow screen. */
+  .sidebar{ width:min(236px, calc(100vw - 24px)); }
+  body.sb-drawer-open .sidebar{ transform:none; opacity:1; visibility:visible; pointer-events:auto;
+    transition:transform .3s ease, opacity .3s ease, width .3s ease, visibility 0s; }
   .sb-backdrop{ display:block; position:fixed; inset:0; z-index:55; background:rgba(16,24,32,.42);
     opacity:0; pointer-events:none; transition:opacity .3s ease; }
   body.sb-drawer-open .sb-backdrop{ opacity:1; pointer-events:auto; }
@@ -720,7 +743,7 @@ html.rrg-booted #homeMain.hidden{ display:block !important; }
 html.sb-mini .sb-badge{ position:absolute; top:2px; right:2px; margin:0; min-width:19px; height:19px;
   font-size:.68rem; padding:0 4px; border:2px solid var(--surface); }
 /* The Messages page is the one wide page: two panes need the room.
-   --cw drives the sidebar-shift maths, so widening is one class. */
+   --cw caps the centred column, so widening is one class. */
 body.wide{ max-width:1060px; --cw:1060px; }
 .dm-layout{ display:flex; background:var(--panel); border:1px solid var(--border);
   border-radius:20px; box-shadow:var(--shadow); overflow:hidden;
