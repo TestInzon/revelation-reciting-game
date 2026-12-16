@@ -23,6 +23,10 @@ header{ text-align:center; border-bottom:1px solid var(--border); padding-bottom
 h1{ font-weight:700; font-size:2rem; letter-spacing:-.02em; color:var(--ink); }
 h1 .gold{ color:var(--accent); }
 .tagline{ color:var(--ink-light); margin-top:5px; }
+/* Homescreen orientation line (v2.2.6): home.html's "📖 13 Pages" H1
+   is gone — it repeated a brand the top bar already carries — and its
+   tagline stays on its own as one slim, centred, muted line. */
+.home-tagline{ text-align:center; color:var(--ink-light); font-size:.93rem; margin:4px 0 18px; }
 .backlink{ display:inline-block; margin:8px 6px 0; color:var(--accent); text-decoration:none; font-size:.95rem; font-weight:600; }
 .backlink:hover{ text-decoration:underline; }
 .topnav{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
@@ -30,14 +34,17 @@ h1 .gold{ color:var(--accent); }
   border:1px solid var(--border); background:#fff; border-radius:999px; padding:5px 16px; }
 .topnav a:hover{ border-color:var(--accent); background:var(--inset-2); }
 .topnav a.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
-/* Sign-in page logo band (v2.0.4, Paul): the 13 Pages logo on a pale-blue band,
-   matching the reading page's tinted banner. Fixed height — nothing shifts. */
-.logo-band{ height:118px; display:flex; align-items:center; justify-content:center;
-  background:linear-gradient(to bottom, var(--inset), var(--inset-2));
-  border:1px solid var(--border); border-radius:20px; margin:14px 0 6px; overflow:hidden; }
-.logo-band img{ height:88px; width:auto; animation:bandfade .45s ease both; }
+/* Sign-in page logo band (v2.0.4, Paul): the 13 Pages logo lockup.
+   v2.2.6 (Paul's declutter, from his screenshot): the pale-blue tile
+   behind the logo is gone — the transparent lockup sits directly on
+   the page — and the logo itself is ~1.5× bigger (88px → 132px).
+   Heights stay fixed and the img carries its aspect-ratio, so the
+   space is reserved before the image loads — nothing shifts. */
+.logo-band{ height:160px; display:flex; align-items:center; justify-content:center;
+  margin:14px 0 6px; }
+.logo-band img{ height:132px; width:auto; aspect-ratio:1323 / 983; animation:bandfade .45s ease both; }
 @keyframes bandfade{ from{ opacity:0; } to{ opacity:1; } }
-@media (max-width:640px){ .logo-band{ height:94px; } .logo-band img{ height:68px; } }
+@media (max-width:640px){ .logo-band{ height:130px; } .logo-band img{ height:102px; } }
 .panel{ background:var(--panel); border:1px solid var(--border); border-radius:20px;
         padding:22px 24px; margin-bottom:18px; box-shadow:var(--shadow); }
 .panel h2{ font-size:1.02rem; font-weight:600; letter-spacing:-.01em; margin-bottom:12px; color:var(--ink); }
@@ -362,7 +369,12 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    so content sits where it always did — nothing snaps. Anchored
    panels get a scroll margin so #friends / #edit land below the bar.
    The sidebar's own « / Hide buttons are gone (Paul) — the top-bar
-   menu button cycles expanded → mini → hidden on its own. */
+   menu button cycles expanded → mini → hidden on its own.
+   v2.2.6: the sidebar head (logo + wordmark) is gone as well — with
+   the sidebar open it duplicated the top bar's mark right beside it
+   (Paul: "Yes, declutter the sidebar head"). The nav now starts at
+   the top of the sidebar, under its existing 14px top padding — the
+   sidebar's outer box never changes size, so nothing shifts. */
 :root{ --sbw:0px; }
 html.sb-expanded{ --sbw:236px; }
 html.sb-mini{ --sbw:70px; }
@@ -396,10 +408,6 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
   background:#fff; border-right:1px solid var(--border); display:flex; flex-direction:column;
   padding:14px 10px 12px; transform:translateX(-106%);
   transition:transform .3s ease, width .3s ease; }
-.sb-head{ display:flex; align-items:center; gap:8px; padding:2px 6px 12px; }
-.sb-logo{ height:34px; width:auto; flex:none; }
-.sb-name{ font-size:1rem; white-space:nowrap; overflow:hidden; }
-.sb-name b{ color:var(--accent); }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
 .sb-item{ display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink-mid);
   font-weight:600; font-size:.96rem; padding:9px 10px; border-radius:12px; white-space:nowrap; }
@@ -413,7 +421,6 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
   html.sb-mini .sidebar{ width:70px; }
   html.sb-mini .sb-label{ display:none; }
   html.sb-mini .sb-item{ justify-content:center; }
-  html.sb-mini .sb-head{ justify-content:center; padding-bottom:12px; }
   body{ transition:margin-left .3s ease, max-width .3s ease;
     max-width:min(var(--cw), calc(100vw - var(--sbw) - 32px));
     margin-left:calc(var(--sbw) + max(16px, (100vw - var(--sbw) - var(--cw)) / 2)); }

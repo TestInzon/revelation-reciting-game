@@ -1256,8 +1256,6 @@ function renderShell(){
     sb.innerHTML =
       '<div class="sb-backdrop" id="sbBackdrop"></div>' +
       '<aside class="sidebar" aria-label="13 Pages Project">' +
-        '<div class="sb-head"><img class="sb-logo" src="assets/logo-icon.png" alt="">' +
-          '<span class="sb-name sb-label">13 Pages <b>Project</b></span></div>' +
         '<nav class="sb-nav">' +
           item("home.html", "🏠", "Home", "home") +
           item("home.html#friends", "👥", "Friends", "friends") +
@@ -1271,6 +1269,12 @@ function renderShell(){
     // sidebar") — the top-bar menu button does everything (cycle on
     // desktop, drawer toggle on mobile). Esc closes the drawer too;
     // wired once, however often renderShell fires.
+    // v2.2.6: the sidebar head (logo + "13 Pages Project" wordmark) is
+    // gone too — with the sidebar open it duplicated the top bar's mark
+    // right beside it (Paul's screenshot: the logo four times on one
+    // screen; Paul: "Yes, declutter the sidebar head"). The head was
+    // purely presentational — no buttons or controls lived in it — and
+    // the top bar is always visible, so the nav now starts at Home.
     if (!rrgEscWired){
       rrgEscWired = true;
       document.addEventListener("keydown", function(ev){
