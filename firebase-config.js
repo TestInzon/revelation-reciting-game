@@ -1,27 +1,26 @@
 // Firebase configuration for the 13 Pages Project hub + 13 Pages Showdown.
 //
-// Project: the-13-pages-project (free Spark plan), created 16 Dec 2026
+// Project: thirteen-pages-project (free Spark plan), created 16 Dec 2026
 // under Paul's test Google account (paulinzon2@gmail.com), project name
-// "13 Pages Project", project number 364523147055. Migrated from the old
-// project revelation-reciting-game (kept intact as a fallback) so that
-// Firebase's built-in sign-in emails render %APP_NAME% from the project
-// name "13 Pages Project" instead of the old project ID. The IDs
-// "13-pages-project" and "13pages-project" were rejected by the console
-// ("Project ID must start with a lowercase letter"), hence the
-// "the-13-pages-project" ID. Realtime Database:
-// https://the-13-pages-project-default-rtdb.firebaseio.com (us-central1),
+// "13 Pages Project", project number 103761977063. Migrated from
+// the-13-pages-project (kept intact as a fallback, as is the original
+// revelation-reciting-game project) so that Firebase's built-in sign-in
+// emails read "Sign in to thirteen-pages-project" and sign off
+// "Your thirteen-pages-project team" — the wording Paul asked for.
+// Realtime Database:
+// https://thirteen-pages-project-default-rtdb.firebaseio.com (us-central1),
 // with the rules from database.rules.json published 16 Dec 2026.
 //
 // These values are public web-app identifiers, not passwords, but the
 // database security rules decide who can read and write.
 window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDFn1FaFmc5D91Hcx7qH18iKdjSsf1JX2w",
-  authDomain: "the-13-pages-project.firebaseapp.com",
-  databaseURL: "https://the-13-pages-project-default-rtdb.firebaseio.com",
-  projectId: "the-13-pages-project",
-  storageBucket: "the-13-pages-project.firebasestorage.app",
-  messagingSenderId: "364523147055",
-  appId: "1:364523147055:web:783ad07c66f9771f0bdbda"
+  apiKey: "AIzaSyD_fPo_Wf8QESt4524S4-eq5jvDh-LNSnM",
+  authDomain: "thirteen-pages-project.firebaseapp.com",
+  databaseURL: "https://thirteen-pages-project-default-rtdb.firebaseio.com",
+  projectId: "thirteen-pages-project",
+  storageBucket: "thirteen-pages-project.firebasestorage.app",
+  messagingSenderId: "103761977063",
+  appId: "1:103761977063:web:5a6e32ca23cef592194c42"
 };
 
 // Optional visitor analytics (GoatCounter).
