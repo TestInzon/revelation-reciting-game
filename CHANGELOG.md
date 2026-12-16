@@ -14,6 +14,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 📧 [2.2.3] — 2026-12-16 AEDT — "Please check your spam folder": a mini note on the sign-in screen
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Paul (16 Dec 2026): his sign-in email for paulinzon@gmail.com turned up in **Spam** — "It did come to paulinzon@gmail.com spam. Can we make a mini note on the sign in screen to please check spam."
+
+- 📧 **The note, on the email step (before sending):** a small muted line in the existing `.ob-note` style, sitting directly under the "📧 Email me a sign-in link" button: *"📧 The link is emailed from noreply@the-13-pages-project.firebaseapp.com — if it isn't in your inbox, please check your spam folder."* It is static text, always rendered — its space is part of the step's layout, so nothing shifts or snaps when the step appears.
+- 📬 **The "Check your email" step now says the same thing:** the local post-send copy did not actually mention spam (the spam wording Paul saw quoted during the sign-in diagnosis was the live page's), so an aligned note was added there too, under the sent-to line: *"📧 It comes from noreply@the-13-pages-project.firebaseapp.com — if it isn't in your inbox, please check your spam folder."* Both steps now name the same sender and give the same advice — no contradiction.
+- ✅ **Verification:** focused jsdom checks (`/tmp/rrg-test/check-v223.js`) **22/22 passed** — both notes present in the right steps with the sender address, the spam-folder wording and the 📧 emoji; both static (no `.hidden`); the note sits after the send button; every sign-in control (`emailInput`, `sendLinkBtn`, `resendBtn`, back buttons) still present and the send handler still wired; all inline scripts parse without syntax errors. The existing v2.2.2 suite still passes **67/67**. Nothing else changed.
+- 📂 **Files:** `index.html` — 20,267 bytes — SHA-256 `98645a68228df2fc…`. No CSS or JS changes (the note reuses the existing `.ob-note` style).
+
+---
+
 ## 🧭 [2.2.2] — 2026-12-16 AEDT — The top bar runs the whole way through the top (bible.com style), the sidebar loses its attached buttons, and the dot matrix gets true parallax
 
 **Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING.** Paul, after using v2.2.x live (16 Dec 2026): "Make dot matrix true parallax and not move regardless of scroll state"; "i dont think we need the attached button for closing the expanded sidebar (i took a screenshot of it)"; "I like the bible.com implementation of top bar and collapsible nav bar. that it runs whole way through the top." Companion release: the Origin test copy's v2.8.2 (the same parallax + the bar-alignment pass there).
