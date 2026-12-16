@@ -1476,29 +1476,54 @@ function rrgPageName(){
 function rrgSidebarState(){
   try {
     const v = window.localStorage.getItem(SIDEBAR_KEY);
-    if (v === "mini" || v === "hidden" || v === "expanded") return v;
+    if (v === "hidden" || v === "expanded") return v;
+    // v2.5.6: the mini state is abolished — a stored "mini" from
+    // before loads as SHOWN and is re-persisted as "expanded", so
+    // the old value never strands anyone on a state that no longer
+    // exists. Anything else unrecognised also reads as shown.
+    if (v === "mini"){
+      try { window.localStorage.setItem(SIDEBAR_KEY, "expanded"); } catch(e){}
+    }
   } catch(e){}
   return "expanded";
 }
 function rrgSetSidebar(state){
+  // Two states only since v2.5.6: shown ("expanded") or "hidden" —
+  // anything else (including a legacy "mini") normalises to shown.
+  const s = state === "hidden" ? "hidden" : "expanded";
   const el = document.documentElement;
-  el.classList.remove("sb-expanded", "sb-mini", "sb-hidden");
-  el.classList.add("sb-" + state);
-  try { window.localStorage.setItem(SIDEBAR_KEY, state); } catch(e){}
+  el.classList.remove("sb-expanded", "sb-hidden");
+  el.classList.add("sb-" + s);
+  try { window.localStorage.setItem(SIDEBAR_KEY, s); } catch(e){}
+  rrgSyncMenuAria();
+}
+function rrgSyncMenuAria(){
+  // The menu button's aria-expanded mirrors what a press would
+  // undo: on desktop, the panel's shown/hidden state; on narrow
+  // screens, the drawer's open/closed state.
+  const btn = document.getElementById("sbToggleBtn");
+  if (!btn) return;
+  let open;
+  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
+    open = document.body.classList.contains("sb-drawer-open");
+  } else {
+    open = rrgSidebarState() !== "hidden";
+  }
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 function rrgToggleSidebar(){
   // Narrow screens: the sidebar is a drawer — the top-bar button just
   // opens/closes it; the remembered desktop state is left untouched.
   if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
     document.body.classList.toggle("sb-drawer-open");
+    rrgSyncMenuAria();
     return;
   }
   // Desktop: the top-bar button is the ONLY sidebar control (v2.2.2 —
-  // the sidebar's own « and Hide buttons are gone, at Paul's word), so
-  // it cycles through all three states:
-  // expanded → mini (icons only) → hidden → expanded.
-  const cur = rrgSidebarState();
-  rrgSetSidebar(cur === "expanded" ? "mini" : cur === "mini" ? "hidden" : "expanded");
+  // the sidebar's own « and Hide buttons are gone, at Paul's word).
+  // Since v2.5.6 it is a plain show/hide toggle — the mini state it
+  // used to cycle through (expanded → mini → hidden) is abolished.
+  rrgSetSidebar(rrgSidebarState() === "hidden" ? "expanded" : "hidden");
 }
 let rrgEscWired = false;
 function renderShell(){
@@ -1518,7 +1543,7 @@ function renderShell(){
       // (.tb-pill-left) — the bar itself is transparent now and the
       // pill carries the surface (see app.css + SHELL-SPEC.md).
       '<span class="tb-pill-left">' +
-      '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar">☰</button>' +
+      '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar" aria-expanded="true">☰</button>' +
       '<a class="tb-mark" href="home.html"><img class="tb-logo" src="assets/logo-icon.png" alt="">' +
       '<span class="tb-word">13 Pages <b>Project</b></span></a>' +
       '</span>' +
@@ -1528,6 +1553,7 @@ function renderShell(){
         : (page === "signin" ? "" : '<a class="tb-signin" href="index.html">Sign in</a>'));
     const toggle = $("sbToggleBtn");
     if (toggle) toggle.addEventListener("click", rrgToggleSidebar);
+    rrgSyncMenuAria();
     const chipBtn = $("profileChipBtn");
     if (chipBtn) chipBtn.addEventListener("click", rrgToggleProfilePanel);
     rrgRenderSessionPill();
@@ -1562,8 +1588,8 @@ function renderShell(){
       "</aside>";
     // v2.2.2: the sidebar carries no buttons of its own (Paul: "i dont
     // think we need the attached button for closing the expanded
-    // sidebar") — the top-bar menu button does everything (cycle on
-    // desktop, drawer toggle on mobile). Esc closes the drawer too;
+    // sidebar") — the top-bar menu button does everything (show/hide
+    // on desktop, drawer toggle on mobile). Esc closes the drawer too;
     // wired once, however often renderShell fires.
     // v2.2.6: the sidebar head (logo + "13 Pages Project" wordmark) is
     // gone too — with the sidebar open it duplicated the top bar's mark
@@ -1574,14 +1600,14 @@ function renderShell(){
     if (!rrgEscWired){
       rrgEscWired = true;
       document.addEventListener("keydown", function(ev){
-        if (ev.key === "Escape") document.body.classList.remove("sb-drawer-open");
+        if (ev.key === "Escape"){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); }
       });
     }
     const bd = $("sbBackdrop");
-    if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); });
+    if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); });
     const navLinks = sb.querySelectorAll(".sb-item");
     for (let i = 0; i < navLinks.length; i++){
-      navLinks[i].addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); });
+      navLinks[i].addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); });
     }
   }
   const tabs = $("tabbar");

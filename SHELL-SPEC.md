@@ -93,7 +93,7 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-menu` | width / height / border-radius | 40px / 40px / 50% | same |
 | `.tb-menu` | font-size | 1.05rem | same |
 | `.tb-mark` | display / align-items / gap | flex / center / 9px | same |
-| `.tb-mark` | padding / border-radius / font-size | 4px 10px 4px 4px / 999px / 1.02rem | same |
+| `.tb-mark` | padding / border-radius / font-size | 4px 10px 4px 12px / 999px / 1.02rem | same |
 | `.tb-mark` | color | #101418 | #EAF1F8 |
 | `.tb-mark:hover` | background | #EFF5FB | #131D27 |
 | `.tb-logo` | height | 36px | 36px |
@@ -113,13 +113,15 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-session` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto (its :hover keeps the orange tint wash over the blur) | same |
 | `.tb-session` | padding / border-radius / font-size / font-weight | 6px 14px / 999px / .88rem / 700 | same |
 | `.sidebar` | position / top / left / bottom | fixed / 62px / 12px / 12px | same |
-| `.sidebar` | width | 236px expanded · 68px mini (≥900px) · min(236px, 100vw − 24px) as the ≤899px drawer | same |
+| `.sidebar` | width | 236px (≥900px) · min(236px, 100vw − 24px) as the ≤899px drawer | same |
 | `.sidebar` | border-radius | 20px | 20px |
 | `.sidebar` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.sidebar` | border | 1px solid #DCE5EE | 1px solid #263646 |
 | `.sidebar` | backdrop-filter / box-shadow | blur(6px) / the shared pill shadow | same |
 | `.sidebar` | padding | 14px 10px 12px | same |
 | `.sidebar` | z-index | 60 | 60 |
+| `.sidebar` | appearance (v2.5.6) — closed state | opacity 0; transform translateY(-6px) scale(.985); transform-origin top left; visibility hidden | same |
+| `.sidebar` | appearance — transition (closing / opening) | opacity .22s ease, transform .22s ease, visibility 0s linear .22s / opacity .22s ease, transform .22s ease, visibility 0s | same |
 | `.sb-item` | color / padding / border-radius / font-size / font-weight | #3D4C5C / 9px 10px / 12px / .96rem / 600 | #B9C9D8 / same |
 | `.sb-item.active` | background / color | #0064D1 / #FFFFFF | #4C9AFF / #FFFFFF |
 
@@ -134,8 +136,9 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   — since v2.5.3 the SAME floating card as the desktop panel (top 62px /
   left 12px / bottom 12px / radius 20px), width min(236px, 100vw − 24px),
   backdrop shown; the menu button toggles the drawer.
-- **≥900px (hub):** sidebar states cycle expanded (236px) → mini (68px, labels
-  hidden) → hidden. Since v2.5.3 the panel floats OVER the content:
+- **≥900px (hub):** the sidebar is simply shown or hidden (two states —
+  the hamburger toggles; a stored `mini` from before v2.5.6 loads as
+  shown and is re-persisted as `expanded`). Since v2.5.3 the panel floats OVER the content:
   the content column is centred on the full viewport width
   (`max-width:min(var(--cw), 100vw − 32px)`) in every state — the old
   `--sbw` push-aside offset is retired and the content never shifts.
@@ -146,9 +149,11 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
 
 ## Behaviours
 
-- **Menu button:** ≥900px cycles the sidebar expanded → mini → hidden (the
-  button is the ONLY sidebar control — no buttons inside the sidebar);
-  ≤899px toggles the drawer. Esc or a backdrop click closes the drawer;
+- **Menu button:** ≥900px shows/hides the sidebar (two states only since
+  v2.5.6 — the mini state is abolished; the button is the ONLY sidebar
+  control — no buttons inside the sidebar) and carries
+  `aria-expanded` reflecting shown/hidden (the drawer's open/closed
+  state at ≤899px); ≤899px it toggles the drawer. Esc or a backdrop click closes the drawer;
   choosing a nav link closes it too.
 - **Profile chip (hub):** opens the profile panel (mini settings) — profile
   summary + Edit profile, per-tracker switches, **Theme control (v2.3.0)**,
@@ -162,12 +167,16 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   border + shadow) and `pointer-events:auto`. Content scrolling under
   the zone shows through the gaps and stays clickable there; content
   under a pill is covered by that pill, as it was by the old bar.
-- **Floating sidebar (v2.5.3):** the sidebar is a floating card that
+- **Floating sidebar (v2.5.3; appearance v2.5.6):** the sidebar is a floating card that
   overlays the page at every width — it never reserves space, so the
-  content's box is identical in the expanded / mini / hidden states
-  and in the open / closed drawer. Hidden = slid past the left edge
-  + faded + `visibility:hidden` (after the glide), so it can never
-  take keyboard focus. The hamburger cycle is unchanged.
+  content's box is identical whether the panel is shown or hidden
+  and in the open / closed drawer. It APPEARS the way the profile
+  panel does (v2.5.6): materialising in place — opacity 0 →
+  1 and translateY(-6px) scale(.985) → none over .22s ease, anchored
+  at its top-left corner (the profile panel is anchored top right) —
+  never sliding in from the edge. Hidden = that closed state with
+  `visibility:hidden` (dropped after the fade), so it can never
+  take keyboard focus.
 - **No-snapping:** the bar zone is fixed at 54px and the body carries the matching
   top padding from first paint; the chip renders at its final size from the
   locally cached profile and refreshes silently.
@@ -227,7 +236,8 @@ multi-page; the browser does the work:
 The automated check (`check-v253.js` section F: the v2.5.0 property set
 plus the v2.5.3 sidebar geometry rows, × light/dark, variables resolved
 per side) reports exactly one difference — item 1's sidebar width —
-and fails on anything else:
+and fails on anything else. (The v2.5.6 sidebar appearance rows are
+also covered by `check-v256.js` section F — see item 9.)
 
 1. `.sidebar` width: hub 236px (drawer capped at min(236px, 100vw − 24px))
    vs Origin min(280px, 84vw). **By design** — the one geometry value
@@ -270,3 +280,21 @@ Markup/behaviour-level differences the CSS property set does not cover
    `translateX(calc(-100% - 48px))` against the hub's `-16px`: both
    slide the card fully past the edge; the transform is not in the
    shared property set.)
+8. **Closed (hub v2.5.5 / Origin v2.8.13):** the mark highlight fix —
+   `.tb-mark` padding-left went 4px → 12px on both sides so the
+   :hover highlight (the mark's background, clipped to its 999px
+   radius) fully contains the logo: on the 44px-tall mark the cap
+   radius is 22px and the 36px logo's left corners (±18px from
+   centre) need ≈9.35px of clearance; at 4px they poked ≈5.4px past
+   the highlight. Origin's v2.8.13 derived the identical 12px from
+   the same geometry before the hub value landed; the cross-page
+   check showed `.tb-mark|padding` as the difference only while the
+   two builds were in flight.
+9. **Closed (hub v2.5.6 / Origin v2.8.14):** the sidebar appearance
+   change — the panel materialises with the profile panel's fade +
+   rise/settle (.22s ease, translateY(-6px) scale(.985), anchored
+   top left) instead of sliding in from the edge, and the toggle is
+   strictly show/hide (the mini state abolished on the hub; Origin's
+   drawer never had one). Origin's v2.8.14 landed while the hub
+   build was in flight, carrying the identical appearance values,
+   so the cross-page check again reports only item 1's width.

@@ -444,8 +444,8 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 /* ── Shared shell (v2.1.0): minimal top bar + collapsible left sidebar ──
    Paul's bible.com-inspired rework: the top bar is almost abandoned —
    logo top-left, account top-right — and navigation lives in a left
-   sidebar that can be hidden, shown, or expanded. The sidebar state
-   (sb-expanded / sb-mini / sb-hidden) is set on <html> by each page's
+   sidebar that can be hidden or shown. The sidebar state
+   (sb-expanded / sb-hidden; sb-mini retired in v2.5.6) is set on <html> by each page's
    pre-paint bootstrap, so the first frame already has the final layout;
    the content margin glides when the state changes. Under 900px the
    sidebar is an overlay drawer (body.sb-drawer-open).
@@ -459,7 +459,8 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    so content sits where it always did — nothing snaps. Anchored
    panels get a scroll margin so #friends / #edit land below the bar.
    The sidebar's own « / Hide buttons are gone (Paul) — the top-bar
-   menu button cycles expanded → mini → hidden on its own.
+   menu button shows / hides it on its own (the mini state it used
+   to cycle through was retired in v2.5.6).
    v2.2.6: the sidebar head (logo + wordmark) is gone as well — with
    the sidebar open it duplicated the top bar's mark right beside it
    (Paul: "Yes, declutter the sidebar head"). The nav now starts at
@@ -473,13 +474,24 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    (--pill-bg + blur + border + --pill-shadow). It OVERLAYS the
    content at every width: the old --sbw push-aside maths is gone,
    the content column is centred on the full viewport width in every
-   sidebar state, and opening / cycling / hiding the panel never
-   moves the content by a pixel (no-snapping). The ≤899px drawer is
-   the same floating card (same insets + radius), not a flush slab. */
+   sidebar state, and opening / hiding the panel never moves the
+   content by a pixel (no-snapping). The ≤899px drawer is the same
+   floating card (same insets + radius), not a flush slab.
+   v2.5.6 (Paul: "make the top left pill's popup box appear the same
+   way as the top right pill ... and no need for the mini version of
+   the top left pill's popup, just show or hide"): TWO changes. The
+   panel now APPEARS the way the profile panel does — it materialises
+   in place with the panel's own fade + slight rise/settle
+   (translateY(-6px) scale(.985) → none, .22s ease, transform-origin
+   at its anchor corner: top left here, top right for .pp-panel),
+   instead of sliding in from the screen edge. And the mini state is
+   ABOLISHED: the hamburger is a plain show/hide toggle (html classes
+   sb-expanded / sb-hidden only); a stored "mini" from before loads
+   as shown and is re-persisted as "expanded" (see app-common.js). */
 /* (The --sbw variables retired in v2.5.3: nothing reserves space for
    the sidebar any more. The html state classes below — sb-expanded /
-   sb-mini / sb-hidden, still set pre-paint by each page's bootstrap —
-   now drive only the floating panel's visibility and width.) */
+   sb-hidden (sb-mini retired in v2.5.6), still set pre-paint by each
+   page's bootstrap — now drive only the floating panel's visibility.) */
 .panel[id]{ scroll-margin-top:70px; }
 /* ── Floating pill top bar (v2.5.0 — Paul, 16 Dec 2026: "make the
    whole top left (hamburger button and 13 pages project text) into
@@ -509,8 +521,16 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   pointer-events:auto; }
 .tb-menu{ flex:none; width:40px; height:40px; padding:0; border-radius:50%; font-size:1.05rem;
   display:flex; align-items:center; justify-content:center; }
+/* v2.5.5: padding-left 4px → 12px so the mark's :hover highlight (its
+   background, clipped to the 999px radius) fully contains the logo.
+   The mark is 44px tall, so the cap radius is 22px; the 36px-tall
+   logo's left corners sit ±18px from centre, where the cap's boundary
+   is inset 22 − √(22² − 18²) ≈ 9.35px — at 4px the corners poked
+   ≈5.4px past the highlight. 12px clears the curve by ≈2.6px.
+   Height unchanged (mark 44px, pill 50px); mirrored on Origin as
+   v2.8.13 with the same values — see SHELL-SPEC.md. */
 .tb-mark{ display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--ink);
-  font-size:1.02rem; padding:4px 10px 4px 4px; border-radius:999px; }
+  font-size:1.02rem; padding:4px 10px 4px 12px; border-radius:999px; }
 .tb-mark:hover{ background:var(--inset-2); }
 .tb-logo{ height:36px; width:auto; display:block; }
 .tb-word b{ color:var(--accent); }
@@ -537,12 +557,18 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   background:var(--pill-bg); border:1px solid var(--border); border-radius:20px;
   backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
   display:flex; flex-direction:column; padding:14px 10px 12px;
-  /* Hidden state (v2.5.3): slid fully past the left edge AND faded,
-     visibility dropped after the glide so the hidden nav can never
-     take keyboard focus. The open states below restore visibility
-     immediately. Content is never involved — the panel floats. */
-  transform:translateX(calc(-100% - 16px)); opacity:0; visibility:hidden; pointer-events:none;
-  transition:transform .3s ease, opacity .3s ease, width .3s ease, visibility 0s linear .3s; }
+  /* Appearance (v2.5.6): the panel materialises the way the profile
+     panel (.pp-panel) does — closed is opacity 0, lifted 6px and
+     scaled .985 toward its anchor corner (transform-origin: top
+     left; the profile panel's is top right), visibility dropped
+     only after the .22s fade so the hidden nav can never take
+     keyboard focus. The open states below flip it with the same
+     .22s ease. No edge slide, no width glide (the mini state is
+     gone). Content is never involved — the panel floats. */
+  opacity:0; transform:translateY(-6px) scale(.985); transform-origin:top left;
+  visibility:hidden; pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
+@media (prefers-reduced-motion: reduce){ .sidebar{ transition:none; } }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
 .sb-item{ display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink-mid);
   font-weight:600; font-size:.96rem; padding:9px 10px; border-radius:12px; white-space:nowrap; }
@@ -552,15 +578,12 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 .sb-label{ overflow:hidden; text-overflow:ellipsis; }
 .sb-backdrop{ display:none; }
 @media (min-width:900px){
-  html.sb-expanded .sidebar, html.sb-mini .sidebar{ transform:none; opacity:1; visibility:visible;
-    pointer-events:auto; transition:transform .3s ease, opacity .3s ease, width .3s ease, visibility 0s; }
-  html.sb-mini .sidebar{ width:68px; }
-  html.sb-mini .sb-label{ display:none; }
-  html.sb-mini .sb-item{ justify-content:center; }
+  html.sb-expanded .sidebar{ transform:none; opacity:1; visibility:visible;
+    pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility 0s; }
   /* v2.5.3: the content column centres on the FULL viewport width in
      every sidebar state — no --sbw offset, and no transition on the
-     body: the floating panel opens, cycles and hides over the
-     content without the content ever moving. */
+     body: the floating panel opens and hides over the content
+     without the content ever moving. */
   body{ max-width:min(var(--cw), calc(100vw - 32px)); }
 }
 @media (max-width:899px){
@@ -569,7 +592,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
      plus its 12px insets always fit a narrow screen. */
   .sidebar{ width:min(236px, calc(100vw - 24px)); }
   body.sb-drawer-open .sidebar{ transform:none; opacity:1; visibility:visible; pointer-events:auto;
-    transition:transform .3s ease, opacity .3s ease, width .3s ease, visibility 0s; }
+    transition:opacity .22s ease, transform .22s ease, visibility 0s; }
   .sb-backdrop{ display:block; position:fixed; inset:0; z-index:55; background:rgba(16,24,32,.42);
     opacity:0; pointer-events:none; transition:opacity .3s ease; }
   body.sb-drawer-open .sb-backdrop{ opacity:1; pointer-events:auto; }
@@ -733,15 +756,13 @@ html.rrg-booted #homeMain.hidden{ display:block !important; }
    so a count arriving never widens the nav item; at zero it is
    hidden, and the item's box doesn't change either way (the pill is
    the last flex child with a reserved slot via margin-left:auto —
-   hiding it leaves the label exactly where it was). In the mini
-   (icons-only) sidebar the badge rides on the icon's corner. */
+   hiding it leaves the label exactly where it was). (v2.5.6: the
+   mini sidebar's badge-on-the-icon-corner variant went away with
+   the mini state itself — this in-item pill is the only form.) */
 .sb-badge{ margin-left:auto; flex:none; min-width:22px; height:22px; padding:0 6px;
   border-radius:999px; background:var(--red); color:#fff; font-size:.76rem; font-weight:700;
   display:inline-flex; align-items:center; justify-content:center; line-height:1; }
 .sb-badge[hidden]{ display:none; }
-.sb-item{ position:relative; }
-html.sb-mini .sb-badge{ position:absolute; top:2px; right:2px; margin:0; min-width:19px; height:19px;
-  font-size:.68rem; padding:0 4px; border:2px solid var(--surface); }
 /* The Messages page is the one wide page: two panes need the room.
    --cw caps the centred column, so widening is one class. */
 body.wide{ max-width:1060px; --cw:1060px; }
