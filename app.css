@@ -13,7 +13,9 @@
   --gold:#0064D1; --gold-light:#4C9AFF; --parchment:#FFFFFF; --parchment-dark:#EAF1F8;
   --panel:#FFFFFF; --rule:#DCE5EE;
   --surface:#FFFFFF; --field-bg:#FFFFFF; --hairline:#E7EEF5;
-  --bar-bg:rgba(255,255,255,.96); --tabbar-bg:rgba(255,255,255,.97);
+  --pill-bg:rgba(255,255,255,.96);
+  --pill-shadow:0 2px 6px rgba(16,42,80,.07), 0 10px 28px rgba(16,42,80,.09);
+  --tabbar-bg:rgba(255,255,255,.97);
   --danger-tint:#FFF7F5; --danger-tint-2:#FFF4F2; --danger-border:#F3C6C0;
   --shadow:0 1px 3px rgba(16,42,80,.06), 0 8px 24px rgba(16,42,80,.06);
 }
@@ -27,7 +29,8 @@
    is adopted from Origin's proven dark theme (13pages-test):
    page #0D141B, surfaces #131D27, fields #1B2A3A, rules #263646,
    ink #EAF1F8, and the accent flipping to #4C9AFF — the shared
-   contract's dark anchors (bar rgba(19,29,39,.96) included). The
+   contract's dark anchors (the floating pills' surface
+   rgba(19,29,39,.96) included). The
    shell and core surfaces route through these variables, so this
    one block is the whole dark mode; anything still hard-coded is
    listed in SHELL-SPEC.md. */
@@ -41,7 +44,9 @@
   --gold:#4C9AFF; --gold-light:#8FC1FF; --parchment:#131D27; --parchment-dark:#1B2A3A;
   --panel:#131D27; --rule:#263646;
   --surface:#131D27; --field-bg:#1B2A3A; --hairline:#22303F;
-  --bar-bg:rgba(19,29,39,.96); --tabbar-bg:rgba(19,29,39,.97);
+  --pill-bg:rgba(19,29,39,.96);
+  --pill-shadow:0 2px 6px rgba(0,0,0,.50), 0 10px 28px rgba(0,0,0,.42);
+  --tabbar-bg:rgba(19,29,39,.97);
   --danger-tint:#2E1A17; --danger-tint-2:#331D19; --danger-border:#5C2E28;
   --shadow:0 1px 3px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
 }
@@ -466,9 +471,32 @@ html.sb-mini{ --sbw:70px; }
 html.sb-hidden{ --sbw:0px; }
 body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .panel[id]{ scroll-margin-top:70px; }
+/* ── Floating pill top bar (v2.5.0 — Paul, 16 Dec 2026: "make the
+   whole top left (hamburger button and 13 pages project text) into
+   a pill shape, and making the inbetween parts transparent so it
+   looks clean" — approved as: float BOTH sides as pills) ──
+   The bar itself is now just a fixed, transparent 54px ZONE: no
+   background, no bottom border, no blur, and pointer-events:none so
+   the gaps between the pills are truly open (the page and its dot
+   background show through, and clicks pass through the gaps). The
+   surface the bar used to carry — translucent fill, blur, border
+   colour — moved ONTO the pills: the left cluster (menu + mark) is
+   one pill (.tb-pill-left), and on the right the Return to Session
+   pill, the profile chip and the Sign in pill each float as their
+   own pill with the same treatment (the Sign in pill keeps its
+   accent fill — its identity — and gains the shared pill shadow).
+   The reserved zone is UNCHANGED: still 54px tall, same horizontal
+   padding, the sidebar still hangs below it, body top padding is
+   untouched — nothing on any page moves by a pixel (no-snapping
+   rule). Pill surface routes through --pill-bg / --pill-shadow,
+   defined in both themes above. SHELL-SPEC.md carries the spec. */
 .topbar{ position:fixed; top:0; left:0; right:0; z-index:70; display:flex; align-items:center; gap:10px;
-  height:54px; padding:0 14px; margin:0; background:var(--bar-bg);
-  border-bottom:1px solid var(--border); backdrop-filter:blur(6px); }
+  height:54px; padding:0 14px; margin:0; background:transparent;
+  pointer-events:none; }
+.tb-pill-left{ flex:none; display:flex; align-items:center; gap:4px;
+  padding:3px 12px 3px 4px; border-radius:999px; background:var(--pill-bg);
+  border:1px solid var(--border); backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
+  pointer-events:auto; }
 .tb-menu{ flex:none; width:40px; height:40px; padding:0; border-radius:50%; font-size:1.05rem;
   display:flex; align-items:center; justify-content:center; }
 .tb-mark{ display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--ink);
@@ -477,11 +505,17 @@ body.in-round{ --sbw:0px; } /* an active round reclaims the whole width */
 .tb-logo{ height:36px; width:auto; display:block; }
 .tb-word b{ color:var(--accent); }
 .tb-signin{ margin-left:auto; text-decoration:none; color:#fff; background:var(--accent);
-  font-weight:600; font-size:.93rem; padding:8px 18px; border-radius:999px; }
+  font-weight:600; font-size:.93rem; padding:8px 18px; border-radius:999px;
+  /* v2.5.0: a floating pill in its own right — the accent fill is
+     its identity, so it takes the shared pill shadow (no surface
+     fill / blur of its own) and re-enables pointer events inside
+     the bar's click-through gaps. */
+  box-shadow:var(--pill-shadow); pointer-events:auto; }
 .tb-signin:hover{ background:var(--accent-hover); }
 .tb-chip{ margin-left:auto; display:flex; align-items:center; gap:8px; text-decoration:none;
   color:var(--ink); font-weight:600; font-size:.93rem; padding:4px 12px 4px 5px;
-  border:1px solid var(--border); border-radius:999px; background:var(--surface);
+  border:1px solid var(--border); border-radius:999px; background:var(--pill-bg);
+  backdrop-filter:blur(6px); box-shadow:var(--pill-shadow); pointer-events:auto;
   /* Fixed slot from first paint (v2.0.4, no-snapping rule): the chip is
      rendered at its final size immediately — from the cached profile if
      Firebase hasn't answered yet — and its contents crossfade in. */
@@ -562,7 +596,8 @@ body.in-round .roundbar{ display:flex; }
    the bar's flex row (fixed height, right-anchored chip), so the pill
    fading in never moves anything. */
 .tb-session-slot{ display:flex; align-items:center; min-height:34px; }
-.tb-session{ border:1.5px solid #E8590C; color:#E8590C; background:transparent;
+.tb-session{ border:1.5px solid #E8590C; color:#E8590C; background:var(--pill-bg);
+  backdrop-filter:blur(6px); box-shadow:var(--pill-shadow); pointer-events:auto;
   text-decoration:none; font-weight:700; font-size:.88rem; white-space:nowrap;
   padding:6px 14px; border-radius:999px; animation:sessionIn .3s ease both; }
 .tb-session:hover{ background:rgba(232,89,12,.08); }

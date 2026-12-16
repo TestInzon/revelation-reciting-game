@@ -1,11 +1,19 @@
 # 13 Pages Project — Shared Shell Spec (top bar)
 
-**The one spec for the Project's top bar** (v2.3.0, 16 Dec 2026 — Paul's standing
+**The one spec for the Project's top bar** (v2.5.0, 16 Dec 2026 — Paul's standing
 rule after the Origin titlebar drift: shared components are defined ONCE here,
 ports copy values **verbatim** — no token remapping, no "equivalent"
 substitutions — and an automated cross-page check
-(`/tmp/rrg-test/check-v230.js`, section F) extracts both implementations and
+(`/tmp/rrg-test/check-v250.js`, section F) extracts both implementations and
 fails loudly on any difference in the shared property set below).
+
+**v2.5.0 — the floating pill bar.** The bar is no longer a solid strip:
+the `.topbar` container is a transparent, click-through 54px zone, and
+the surface lives on floating pills inside it — one pill on the left
+carrying the menu button + mark, and the session pill / profile chip /
+Sign in pill each floating as their own pill on the right. The reserved
+zone (54px, same padding, sidebar still hanging below it) is unchanged,
+so no page layout moves. Geometry and values are in the table below.
 
 Implementations of this spec:
 
@@ -20,12 +28,13 @@ Implementations of this spec:
 
 ## Markup order (bar contents, left → right)
 
-1. `button.tb-menu#sbToggleBtn` — "☰", `aria-label="Show or hide the sidebar"`.
-2. `a.tb-mark` → hub home — `img.tb-logo` (`assets/logo-icon.png`, alt "")
-   + `span.tb-word` = `13 Pages <b>Project</b>`.
-3. `span.tb-session-slot#tbSessionSlot` — the Return to Session pill slot;
+1. `span.tb-pill-left` — the floating left pill (v2.5.0), containing:
+   - `button.tb-menu#sbToggleBtn` — "☰", `aria-label="Show or hide the sidebar"`.
+   - `a.tb-mark` → hub home — `img.tb-logo` (`assets/logo-icon.png`, alt "")
+     + `span.tb-word` = `13 Pages <b>Project</b>`.
+2. `span.tb-session-slot#tbSessionSlot` — the Return to Session pill slot;
    **always present** (empty when no pill) so the pill fading in moves nothing.
-4. Right side, pushed by `margin-left:auto`:
+3. Right side, pushed by `margin-left:auto`, each a floating pill:
    - signed in / guest identity known: `button.tb-chip#profileChipBtn`
      (avatar img 30px + name span), `aria-haspopup="dialog"`;
    - otherwise (and not on the sign-in page): `a.tb-signin` "Sign in" → sign-in page.
@@ -58,9 +67,18 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.topbar` | z-index | 70 | 70 |
 | `.topbar` | display / align-items / gap | flex / center / 10px | same |
 | `.topbar` | height / padding / margin | 54px / 0 14px / 0 | same |
-| `.topbar` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
-| `.topbar` | border-bottom | 1px solid #DCE5EE | 1px solid #263646 |
-| `.topbar` | backdrop-filter | blur(6px) | blur(6px) |
+| `.topbar` | background | transparent | transparent |
+| `.topbar` | border-bottom | none | none |
+| `.topbar` | backdrop-filter | none | none |
+| `.topbar` | pointer-events | none (gaps are open: background shows through, clicks pass through) | same |
+| `.tb-pill-left` | display / align-items / gap / flex | flex / center / 4px / none | same |
+| `.tb-pill-left` | padding / border-radius | 3px 12px 3px 4px / 999px | same |
+| `.tb-pill-left` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
+| `.tb-pill-left` | border | 1px solid #DCE5EE | 1px solid #263646 |
+| `.tb-pill-left` | backdrop-filter | blur(6px) | blur(6px) |
+| `.tb-pill-left` | box-shadow | 0 2px 6px rgba(16,42,80,.07), 0 10px 28px rgba(16,42,80,.09) | 0 2px 6px rgba(0,0,0,.50), 0 10px 28px rgba(0,0,0,.42) |
+| `.tb-pill-left` | pointer-events | auto | auto |
+| `.tb-pill-left` | resulting height | 50px (mark 44px + 3px + 3px padding), centred in the 54px zone | same |
 | `.tb-menu` | width / height / border-radius | 40px / 40px / 50% | same |
 | `.tb-menu` | font-size | 1.05rem | same |
 | `.tb-mark` | display / align-items / gap | flex / center / 9px | same |
@@ -72,12 +90,16 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-signin` | background | #0064D1 | #4C9AFF |
 | `.tb-signin` | color | #FFFFFF | #0D141B |
 | `.tb-signin` | padding / border-radius / font-size / font-weight | 8px 18px / 999px / .93rem / 600 | same |
-| `.tb-chip` | background | #FFFFFF | #131D27 |
+| `.tb-signin` | box-shadow / pointer-events | the shared pill shadow (above) / auto — the accent fill stays; no surface fill or blur of its own | same |
+| `.tb-chip` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
+| `.tb-chip` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto | same |
 | `.tb-chip` | border | 1px solid #DCE5EE | 1px solid #263646 |
 | `.tb-chip` | padding / border-radius / font-size / font-weight | 4px 12px 4px 5px / 999px / .93rem / 600 | same |
 | `.tb-chip` | min-width / min-height | 132px / 40px (fixed slot from first paint) | same |
 | `.tb-chip .avatar-img` | width / height | 30px / 30px | same |
 | `.tb-session` | border / color | 1.5px solid #E8590C / #E8590C | same |
+| `.tb-session` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
+| `.tb-session` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto (its :hover keeps the orange tint wash over the blur) | same |
 | `.tb-session` | padding / border-radius / font-size / font-weight | 6px 14px / 999px / .88rem / 700 | same |
 | `.sidebar` | background | #FFFFFF | #131D27 |
 | `.sidebar` | border-right | 1px solid #DCE5EE | 1px solid #263646 |
@@ -90,7 +112,8 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
 ## Breakpoints
 
 - **≤560px:** `.topbar` padding 0 8px, gap 6px; `.tb-word` hidden (the logo
-  mark alone carries the brand); `.tb-session` font-size .8rem, padding 5px 10px.
+  mark alone carries the brand — the left pill shrinks to menu + logo);
+  `.tb-session` font-size .8rem, padding 5px 10px.
 - **≤899px (hub):** sidebar is an overlay drawer (`body.sb-drawer-open`),
   width min(280px, 84vw), backdrop shown; the menu button toggles the drawer.
 - **≥900px (hub):** sidebar states cycle expanded (236px) → mini (70px, labels
@@ -111,7 +134,12 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   never moves.
 - **Return to Session pill:** shows in its reserved slot on every page except
   Showdown itself, only while a session flag exists.
-- **No-snapping:** the bar is fixed at 54px and the body carries the matching
+- **Floating pills (v2.5.0):** the bar container carries no surface and
+  no pointer events; each pill carries its own surface (fill + blur +
+  border + shadow) and `pointer-events:auto`. Content scrolling under
+  the zone shows through the gaps and stays clickable there; content
+  under a pill is covered by that pill, as it was by the old bar.
+- **No-snapping:** the bar zone is fixed at 54px and the body carries the matching
   top padding from first paint; the chip renders at its final size from the
   locally cached profile and refreshes silently.
 
@@ -133,15 +161,16 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   (`themeSegHTML()` / `.theme-seg` styles). There is **no** theme control in
   Origin's toolbar (Paul: take it away from there) — Origin follows the
   shared preference.
-- Dark anchors: bar background rgba(19,29,39,.96); accent #4C9AFF;
+- Dark anchors: pill surface rgba(19,29,39,.96); accent #4C9AFF;
   page background #0D141B; surfaces #131D27; fields #1B2A3A; rules #263646;
   ink #EAF1F8 (adopted from Origin's existing dark theme).
 
 ## Known differences (from the cross-page check, 16 Dec 2026)
 
-The automated check (`check-v230.js` section F: 37 properties × light/dark =
-74 comparisons, variables resolved per side) found exactly **one** property
-difference:
+The automated check (`check-v250.js` section F: 82 properties × light/dark =
+164 comparisons, variables resolved per side) reports exactly the
+differences listed below as items 1 and 6 — the by-design sidebar width
+and the pending Origin pill port — and fails on anything else:
 
 1. `.sidebar` width: hub 236px vs Origin min(280px, 84vw) — the hub's ≥900px
    push-aside sidebar vs Origin's overlay drawer at every width. **By design**
@@ -166,3 +195,11 @@ Markup/behaviour-level differences the CSS property set does not cover
    Recorded here as a pending alignment so the cross-page check
    documents it rather than failing silently; the badge itself is
    hub-only by design (the drawer is transient).
+6. **Pending (v2.5.0):** Origin still carries the solid v2.8.8 bar.
+   The floating-pill design is hub-only until the sibling Origin
+   build ports it: Origin has no `.tb-pill-left`, its `.topbar`
+   still has the translucent fill / bottom border / bar-level blur,
+   and its chip / session pill / Sign in pill still lack the pill
+   surface + shadow. The cross-page check (check-v250.js section F)
+   reports exactly these properties as the pending set — anything
+   beyond them is drift and fails the check.

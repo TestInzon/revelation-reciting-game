@@ -1495,9 +1495,14 @@ function renderShell(){
   if (bar){
     bar.className = "topbar";
     bar.innerHTML =
+      // v2.5.0: the menu button + mark travel inside ONE floating pill
+      // (.tb-pill-left) — the bar itself is transparent now and the
+      // pill carries the surface (see app.css + SHELL-SPEC.md).
+      '<span class="tb-pill-left">' +
       '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar">☰</button>' +
       '<a class="tb-mark" href="home.html"><img class="tb-logo" src="assets/logo-icon.png" alt="">' +
       '<span class="tb-word">13 Pages <b>Project</b></span></a>' +
+      '</span>' +
       '<span class="tb-session-slot" id="tbSessionSlot"></span>' +
       (hasId
         ? '<button type="button" class="tb-chip" id="profileChipBtn" aria-haspopup="dialog" aria-expanded="false">' + avatarHTML({ avatarId: chipAv }) + "<span>" + escapeHTML(chipName) + "</span></button>"
