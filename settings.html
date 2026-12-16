@@ -98,6 +98,16 @@
   <p class="note" id="privacyStatus"></p>
 </div>
 
+<div class="panel" id="messagesPanel">
+  <h2>💬 Messages</h2>
+  <p class="note" style="font-style:normal;">The little red count that sits on the Messages item in the sidebar (and in 13 Pages Origin's menu) when friends have written to you. Turning it off only hides the count — your unread messages are still counted underneath, and the true total comes back the moment you turn it on again. If you're signed in, your choice is saved to your account and follows you; as a guest it lives on this device.</p>
+  <div class="setting-row">
+    <div class="setting-text"><b>💬 Messages badge</b><span>Show the unread count on the Messages item.</span></div>
+    <label class="switch-row"><input type="checkbox" id="setShowMsgBadge"> On</label>
+  </div>
+  <p class="note" id="msgBadgeStatus"></p>
+</div>
+
 <div class="panel" id="accountPanel">
   <h2>👤 Account</h2>
   <p class="note hidden" id="acctOffNote">Accounts are unavailable right now — your music and privacy settings above still work on this device.</p>
@@ -274,6 +284,16 @@ async function saveTrackerToggle(){
 }
 $("setShowVerses").addEventListener("change", saveTrackerToggle);
 $("setShowWords").addEventListener("change", saveTrackerToggle);
+function renderMsgBadgeSetting(){
+  if (document.activeElement !== $("setShowMsgBadge")) $("setShowMsgBadge").checked = RRG.msgBadgePref();
+}
+$("setShowMsgBadge").addEventListener("change", function(){
+  const on = $("setShowMsgBadge").checked;
+  RRG.setMsgBadge(on);
+  $("msgBadgeStatus").textContent = on
+    ? "✅ Saved — the unread count will show on the Messages item."
+    : "✅ Saved — the badge is hidden. Your unread messages are still being counted.";
+});
 $("signOutBtn").addEventListener("click", async function(){
   await RRG.signOut();
   rrgGo("index.html");
@@ -320,9 +340,10 @@ document.addEventListener("click", function(ev){
 });
 renderShell();
 renderMusicSettings();
+renderMsgBadgeSetting();
 initAnalytics();
 RRG.init();
-RRG.onChange(function(){ renderShell(); renderAccount(); renderPrivacy(); });
+RRG.onChange(function(){ renderShell(); renderAccount(); renderPrivacy(); renderMsgBadgeSetting(); });
 </script>
 </body>
 </html>

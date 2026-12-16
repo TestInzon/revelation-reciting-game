@@ -3,6 +3,15 @@
    game.html (the game) and settings.html. Extracted from the v1.2.0
    single-page theme and extended for the multi-page site. */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Scrollbars (v2.5.7, audit D19 — Origin was ahead: it styled its
+   scrollbars and the hub left the browser default). Ported verbatim
+   from Origin (13pages-test): 8px, track var(--parchment), thumb
+   var(--rule) at radius 4px. The hub's variables resolve to the same
+   surface/rule tones (#FFFFFF / #131D27 track, #DCE5EE / #263646
+   thumb). */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--parchment); }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; }
 :root{
   --paper:#F7FAFC; --paper-2:#EFF5FB; --ink:#101418; --ink-mid:#3D4C5C; --ink-light:#5B6B7B;
   --border:#DCE5EE; --border-strong:#C9D6E4; --inset:#EAF1F8; --inset-2:#EFF5FB;
@@ -519,8 +528,18 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   padding:3px 12px 3px 4px; border-radius:999px; background:var(--pill-bg);
   border:1px solid var(--border); backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
   pointer-events:auto; }
+/* v2.5.7 (audit D1): the menu button's surface is declared HERE, on
+   the shell part itself — it used to be painted only by the global
+   `button` rule below, which is exactly how it drifted from Origin's
+   explicit values. These are the values the cascade already resolved
+   to (background var(--field-bg): #FFFFFF / #1B2A3A; border
+   var(--border-strong): #C9D6E4 / #354B63), now explicit so the
+   shell contract test can pin them and no global rule can quietly
+   repaint a shell part again. The global rule's :hover still
+   applies on top, as before. */
 .tb-menu{ flex:none; width:40px; height:40px; padding:0; border-radius:50%; font-size:1.05rem;
-  display:flex; align-items:center; justify-content:center; }
+  display:flex; align-items:center; justify-content:center;
+  background:var(--field-bg); border:1px solid var(--border-strong); }
 /* v2.5.5: padding-left 4px → 12px so the mark's :hover highlight (its
    background, clipped to the 999px radius) fully contains the logo.
    The mark is 44px tall, so the cap radius is 22px; the 36px-tall

@@ -3,10 +3,13 @@
 **The one spec for the Project's top bar** (v2.5.0, 16 Dec 2026 — Paul's standing
 rule after the Origin titlebar drift: shared components are defined ONCE here,
 ports copy values **verbatim** — no token remapping, no "equivalent"
-substitutions — and an automated cross-page check
-(`/tmp/rrg-test/check-v253.js`, section F; it extends the v2.5.0
-suite) extracts both implementations and
-fails loudly on any difference in the shared property set below).
+substitutions — and automated checks extract both implementations
+and fail loudly on any difference in the shared property set below:
+the cross-page CSS check (`/tmp/rrg-test/check-v253.js`, section F)
+and, since v2.5.7, the shell contract test
+(`/tmp/rrg-test/check-shell-contract.js`), which additionally
+asserts the contract's content, structure and behaviour layers —
+see "Shell contract — content & behaviour" below.
 
 **v2.5.0 — the floating pill bar.** The bar is no longer a solid strip:
 the `.topbar` container is a transparent, click-through 54px zone, and
@@ -51,7 +54,7 @@ Implementations of this spec:
    - otherwise (and not on the sign-in page): `a.tb-signin` "Sign in" → sign-in page.
 
 Sidebar markup (hub `renderShell()`): `div.sb-backdrop#sbBackdrop` +
-`aside.sidebar` → `nav.sb-nav` with six `a.sb-item` in this order:
+`aside.sidebar#projSidebar` → `nav.sb-nav` with six `a.sb-item` in this order:
 🏠 Home · 👥 Friends · 💬 Messages · 📖 13 Pages Origin · 🎮 13 Pages Showdown · ⚙️ Settings
 (each = `span.sb-icon` + `span.sb-label`). **No sidebar head/logo block**
 (v2.2.6 declutter — the bar carries the brand).
@@ -62,10 +65,22 @@ count across all conversations (from the `dms/<convKey>/meta` unread
 counts, via the `users/<uid>/dmIndex` listeners in `app-common.js`).
 Hidden at zero; capped display "99+"; a fixed-size pill
 (min-width 22px, height 22px) so a count arriving never changes the
-item's box. On the mini sidebar it rides the icon's top-right corner
-(absolute, 19px, surface-coloured ring). On Origin's overlay drawer
-the badge is meaningless (drawer is transient), but the Messages
-LINK belongs there too — see Known differences, item 5.
+item's box. (The mini sidebar's corner variant went away with the
+mini state in v2.5.6 — this in-item pill is the only form.)
+
+**Badge visibility setting (v2.5.7 — Paul, 16 Dec 2026: the badge is
+wanted, "but can be disabled in the big settings"):** the preference
+**`showMsgBadge`**, default ON, lives in the big Settings page only
+(💬 Messages panel — never in the profile panel). Storage mirrors the
+theme pref exactly: localStorage `tp_msg_badge` ("on" | "off";
+unset = on) on the device, synced for signed-in players through
+Firebase **`users/<uid>/prefs/showMsgBadge`** (boolean; the account
+value wins on sign-in and is mirrored locally; a change writes
+both). OFF hides the badge on the hub sidebar AND in Origin's
+drawer (the shared pref is the contract); the unread counting
+underneath never stops, so re-enabling shows the true total at
+once. Paul also ruled the Messages LINK and the badge both belong
+in Origin's drawer — see Known differences, item 5.
 
 ## Exact CSS values — shared property set
 
@@ -92,6 +107,7 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-pill-left` | resulting height | 50px (mark 44px + 3px + 3px padding), centred in the 54px zone | same |
 | `.tb-menu` | width / height / border-radius | 40px / 40px / 50% | same |
 | `.tb-menu` | font-size | 1.05rem | same |
+| `.tb-menu` | background / border (v2.5.7, audit D1) | #FFFFFF / 1px solid #C9D6E4 | #1B2A3A / 1px solid #354B63 |
 | `.tb-mark` | display / align-items / gap | flex / center / 9px | same |
 | `.tb-mark` | padding / border-radius / font-size | 4px 10px 4px 12px / 999px / 1.02rem | same |
 | `.tb-mark` | color | #101418 | #EAF1F8 |
@@ -124,6 +140,33 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.sidebar` | appearance — transition (closing / opening) | opacity .22s ease, transform .22s ease, visibility 0s linear .22s / opacity .22s ease, transform .22s ease, visibility 0s | same |
 | `.sb-item` | color / padding / border-radius / font-size / font-weight | #3D4C5C / 9px 10px / 12px / .96rem / 600 | #B9C9D8 / same |
 | `.sb-item.active` | background / color | #0064D1 / #FFFFFF | #4C9AFF / #FFFFFF |
+
+**Extended shared rows (v2.5.7 — the audit's missing set; asserted by
+`check-shell-contract.js` section A):**
+
+| Selector | Property | Light | Dark |
+|---|---|---|---|
+| `.tb-signin:hover` | background | #0053AE | #8FC1FF |
+| `.sb-item:hover` | background / color | #EFF5FB / #101418 | #131D27 / #EAF1F8 |
+| `.tb-chip:hover` | background | #EFF5FB | #131D27 |
+| `.sb-badge` | margin-left / min-width / height / padding | auto / 22px / 22px / 0 6px | same |
+| `.sb-badge` | background / color / font-size / font-weight / radius | #D92D20 / #FFFFFF / .76rem / 700 / 999px | #F97066 / #FFFFFF / same |
+| `.sb-badge[hidden]` | display | none | none |
+| `.pp-panel` | position / top / right / z-index / width | fixed / 62px / 12px / 80 / min(332px, 100vw − 24px) | same |
+| `.pp-panel` | background / border / radius / padding | #FFFFFF / 1px solid #DCE5EE / 18px / 16px | #131D27 / 1px solid #263646 / same |
+| `.pp-panel` | box-shadow | 0 22px 48px rgba(16,42,80,.20) | same |
+| `.pp-panel` | closed state / transition | opacity 0; translateY(-6px) scale(.985); origin top right; visibility hidden / opacity .22s ease, transform .22s ease, visibility 0s linear .22s | same |
+| `.pp-section` | border-top | 1px solid #E7EEF5 | 1px solid #22303F |
+| `.pp-action` | background / border / radius / padding | #EFF5FB / 1px solid #DCE5EE / 12px / 9px 12px | #131D27 / 1px solid #263646 / same |
+| `.pp-action:hover` | background / border-color | #EAF1F8 / #0064D1 | #1B2A3A / #4C9AFF |
+| `.pp-action.pp-danger` | color | #D92D20 | #F97066 |
+| `.theme-seg` | background / border / radius / padding | #EAF1F8 / 1px solid #DCE5EE / 999px / 4px | #1B2A3A / 1px solid #263646 / same |
+| `.theme-seg-btn` | font-size / padding / color | .92rem / 6px 16px / #3D4C5C | same / same / #B9C9D8 |
+| `.theme-seg-btn.on` | background / border-color / color | #0064D1 / #0064D1 / #FFFFFF | #4C9AFF / #4C9AFF / #0D141B |
+| `::-webkit-scrollbar` | width | 8px | 8px |
+| `::-webkit-scrollbar-track` | background | #FFFFFF | #131D27 |
+| `::-webkit-scrollbar-thumb` | background / border-radius | #DCE5EE / 4px | #263646 / 4px |
+| `button:focus-visible`, `a:focus-visible` | outline / outline-offset | 2px solid #0064D1 / -2px | 2px solid #4C9AFF / -2px |
 
 Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
 
@@ -180,6 +223,60 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
 - **No-snapping:** the bar zone is fixed at 54px and the body carries the matching
   top padding from first paint; the chip renders at its final size from the
   locally cached profile and refreshes silently.
+
+## Shell contract — content & behaviour (v2.5.7)
+
+The CSS table above is only one layer of the contract. The
+16 Dec 2026 audit (`SHELL-DIFF-AUDIT-2026-12-16.md`) found 22
+drifts the property check could not see — content, structure and
+behaviour. Those are contract too, and
+`/tmp/rrg-test/check-shell-contract.js` asserts all of it (the
+prevention Paul asked for: "how can we prevent this mistake from
+next time?"):
+
+- **Nav list (both popups):** exactly six items, in this order, with
+  these hrefs — 🏠 Home → `home.html` · 👥 Friends →
+  `home.html#friends` · 💬 Messages → `messages.html` (carrying
+  `span.sb-badge#sbMsgBadge`) · 📖 13 Pages Origin → the Origin URL ·
+  🎮 13 Pages Showdown → `game.html` · ⚙️ Settings → `settings.html`.
+  Each item is `span.sb-icon` + `span.sb-label`.
+- **Active item:** the current page's item carries `.active` AND
+  `aria-current="page"` — exactly one per nav. Friends is active in
+  the Home page's `#friends` state; Home is active in every other
+  Home state. (Before v2.5.7 the Friends key matched no page and
+  could never light — audit D9.)
+- **Menu button ARIA:** `aria-label="Show or hide the sidebar"`,
+  `aria-controls="projSidebar"` (the aside's id on both sides), and
+  `aria-expanded` INITIALISED to the true state at render — the
+  drawer's open class at ≤899px, the remembered sidebar state on
+  desktop — then kept in sync on every toggle/close path (D3).
+- **Sidebar persistence:** `localStorage rrgSidebar`, values
+  `"expanded" | "hidden"` (a legacy `"mini"` loads as shown and is
+  re-persisted), applied pre-paint by the identical snippet in
+  every hub page. Origin's drawer remembers nothing (D7 — the
+  recorded consequence of its by-design always-overlay drawer, B-2;
+  the difference is now a stated contract, not an accident).
+- **Profile panel contents:** profile head → ✏️ Edit profile →
+  📊 Personal trackers switches → 🌗 Theme (the shared `.theme-seg`)
+  → 🎵 Music (Showdown page only) → 👤 Account (guest: sign-in link
+  + Leave guest mode; signed-in: Sign out / Add-switch / All
+  settings / Delete account). Paul ruled 16 Dec 2026 (~10:14 PM):
+  **Origin mirrors this full panel** (sibling build). The panel is
+  `role="dialog"` with `aria-label="Profile and mini settings"`
+  (D17 — Origin's label, adopted on the hub in v2.5.7).
+- **Drawer closes:** Esc, backdrop click and nav-link click all
+  close the drawer and re-sync `aria-expanded`, on both sides.
+- **Hub scaffolding:** every hub page carries `<div id="topbar">`,
+  `<div id="sidebar">`, `<div id="tabbar">` and
+  `<canvas id="projBg">`, plus the two pre-paint snippets (theme,
+  sidebar state) byte-identical across all five pages. Page-specific
+  extra snippets (index's routing, home's boot-data) are per-page
+  design, recorded here so they are not re-flagged (D24). The
+  Messages page's missing `#tabbar` was D23 — closed in v2.5.7.
+- **A shell part owns its paint:** no shell element may rely on a
+  global element rule for a contract property (D1's lesson — the
+  contract test proves `.tb-menu` resolves identically with the
+  global `button` paint stripped).
 
 ## Theme contract (v2.3.0)
 
@@ -249,25 +346,35 @@ also covered by `check-v256.js` section F — see item 9.)
 Markup/behaviour-level differences the CSS property set does not cover
 (observed in the code; alignment belongs to the Origin side):
 
-2. Origin's signed-OUT state wraps its Sign in link in `span.tb-id`
-   (the `margin-left:auto` sits on the wrapper there); the signed-in
-   chip is a direct `button#profileChipBtn` like the hub's and opens
-   Origin's own mini-settings panel (its v2.8.8). The panels' contents
-   differ in scope — a content difference, not shell geometry.
+2. **Corrected (audit D10, v2.5.7):** this item previously claimed
+   Origin's signed-in chip is "a direct `button#profileChipBtn` like
+   the hub's" — the code contradicts it: on Origin BOTH states live
+   inside `span.tb-id#projId` (the `margin-left:auto` sits on the
+   wrapper; `setChip()` appends the chip inside it). The hub's chip
+   and Sign-in are direct children of `.topbar`. Dropping Origin's
+   wrapper is an Origin-side alignment (sibling build). The panels'
+   contents difference (D12) is settled by Paul's 16 Dec ruling:
+   Origin mirrors the hub's full panel.
 3. **Closed (Origin v2.8.8):** Origin's old ≤1024px chip shrink
    (`min-width:0`) and name-hiding rules were deleted there; its chip
    keeps the fixed slot and the name at every width, like the hub's.
-4. Origin's `.tb-menu` carries extra reset declarations (border:none,
-   background:transparent, color, cursor, font-family) the hub gets from its
-   global `button` rule — outside the shared property set, listed for
-   completeness.
-5. **Pending (v2.4.0):** the hub sidebar has a sixth item, 💬 Messages
-   (with the unread badge). Origin's drawer still has the five v2.8.x
-   items — the Messages link (pointing at the hub's `messages.html`)
-   is to be mirrored into Origin's drawer in a later Origin version.
-   Recorded here as a pending alignment so the cross-page check
-   documents it rather than failing silently; the badge itself is
-   hub-only by design (the drawer is transient).
+4. **Hub side closed (v2.5.7, audit D1):** the hub's `.tb-menu` now
+   declares its own background/border (the values the global `button`
+   rule used to lend it), and both are contract rows. Origin's
+   `.tb-menu` carries its own explicit values — whose DARK surface
+   (#131D27 / #263646) still differs from the hub's (#1B2A3A /
+   #354B63): that remainder is an Origin-side alignment for the
+   sibling build (the audit flagged Origin's value as arguably the
+   more consistent one; the hub keeps its long-standing rendered
+   values as canonical until Paul picks).
+5. **Ruled by Paul (16 Dec 2026, ~10:14 PM AEDT); hub side closed
+   (v2.5.7), Origin mirror pending (sibling build):** Origin's drawer
+   gains the sixth item, 💬 Messages (pointing at the hub's
+   `messages.html`), WITH the unread badge — the earlier "the badge
+   itself is hub-only by design" line is superseded: Paul ruled the
+   badge is wanted on both, "but can be disabled in the big
+   settings" (the `showMsgBadge` preference above, whose hub side —
+   Settings toggle, storage, badge wiring — landed in v2.5.7).
 6. **Closed (Origin v2.8.11):** the floating-pill port landed on
    Origin — `.tb-pill-left` exists there and the bar properties match.
    (While it was pending, the cross-page check reported exactly those

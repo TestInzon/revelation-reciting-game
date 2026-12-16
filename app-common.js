@@ -713,9 +713,46 @@ function rrgAttachUserListeners(){
   rrgListen(db.ref("users/" + uid + "/prefs/theme"), function(snapshot){
     rrgThemeAdoptAccount(snapshot.val());
   });
+  // Messages badge preference (v2.5.7): same prefs node, same
+  // pattern — the account's stored value wins on sign-in and is
+  // mirrored into localStorage (see rrgMsgBadgeAdoptAccount).
+  rrgListen(db.ref("users/" + uid + "/prefs/showMsgBadge"), function(snapshot){
+    rrgMsgBadgeAdoptAccount(snapshot.val());
+  });
   // Direct messages (v2.4.0): the dmIndex listener drives the
   // per-conversation meta listeners behind the sidebar unread badge.
   rrgDmAttachIndex();
+}
+// ── Messages badge preference (v2.5.7 — Paul, 16 Dec 2026: the
+// unread badge is wanted, "but can be disabled in the big settings") ──
+// showMsgBadge, default ON. One preference, two stores, exactly like
+// the theme pref above: the device mirror is localStorage
+// tp_msg_badge ("on" | "off"; unset = on), and signed-in players
+// sync through Firebase users/<uid>/prefs/showMsgBadge (a boolean) —
+// the account value wins on sign-in and is mirrored locally, and
+// changing the setting writes both. The toggle itself lives ONLY in
+// the big Settings page (Paul's words), never in the profile panel.
+// OFF hides the badge — on this sidebar and, through the shared
+// pref, in Origin's drawer — while the unread counting underneath
+// never stops, so switching it back on shows the true total at once.
+const MSG_BADGE_KEY = "tp_msg_badge";
+function msgBadgePref(){ return lsGet(MSG_BADGE_KEY) !== "off"; }
+RRG.msgBadgePref = msgBadgePref;
+RRG.setMsgBadge = function(on){
+  lsSet(MSG_BADGE_KEY, on ? "on" : "off");
+  rrgRenderDmBadge();
+  if (RRG.user && RRG._db){
+    try { RRG._db.ref("users/" + RRG.user.uid + "/prefs/showMsgBadge").set(!!on); } catch(e){}
+  }
+  return true;
+};
+// The account's stored value wins on sign-in (the prefs listener in
+// rrgAttachUserListeners feeds values through here). A non-boolean
+// (nothing stored yet) leaves the device preference untouched.
+function rrgMsgBadgeAdoptAccount(value){
+  if (typeof value !== "boolean") return;
+  lsSet(MSG_BADGE_KEY, value ? "on" : "off");
+  rrgRenderDmBadge();
 }
 // ── Direct messages (v2.4.0 — Paul, 16 Dec 2026: "definitely only
 // between friends", and the messages live in "a Messages TAB within
@@ -774,7 +811,9 @@ function rrgRenderDmBadge(){
   if (!badge) return;
   const total = RRG.dmUnreadTotal || 0;
   badge.textContent = total > 99 ? "99+" : String(total);
-  badge.hidden = total <= 0;
+  // v2.5.7: the badge also hides while Paul's showMsgBadge setting
+  // is off — the count itself keeps updating underneath either way.
+  badge.hidden = !msgBadgePref() || total <= 0;
 }
 function rrgDmSyncMetaListeners(index){
   const db = RRG._db;
@@ -1497,19 +1536,23 @@ function rrgSetSidebar(state){
   try { window.localStorage.setItem(SIDEBAR_KEY, s); } catch(e){}
   rrgSyncMenuAria();
 }
+function rrgMenuOpenNow(){
+  // The one answer to "is the left popup open right now": on narrow
+  // screens, the drawer's open class; on desktop, the remembered
+  // sidebar state. Used for the button's initial aria-expanded
+  // (v2.5.7, audit D3) and by every sync after it.
+  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
+    return document.body.classList.contains("sb-drawer-open");
+  }
+  return rrgSidebarState() !== "hidden";
+}
 function rrgSyncMenuAria(){
   // The menu button's aria-expanded mirrors what a press would
   // undo: on desktop, the panel's shown/hidden state; on narrow
   // screens, the drawer's open/closed state.
   const btn = document.getElementById("sbToggleBtn");
   if (!btn) return;
-  let open;
-  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches){
-    open = document.body.classList.contains("sb-drawer-open");
-  } else {
-    open = rrgSidebarState() !== "hidden";
-  }
-  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.setAttribute("aria-expanded", rrgMenuOpenNow() ? "true" : "false");
 }
 function rrgToggleSidebar(){
   // Narrow screens: the sidebar is a drawer — the top-bar button just
@@ -1543,7 +1586,13 @@ function renderShell(){
       // (.tb-pill-left) — the bar itself is transparent now and the
       // pill carries the surface (see app.css + SHELL-SPEC.md).
       '<span class="tb-pill-left">' +
-      '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar" aria-expanded="true">☰</button>' +
+      // v2.5.7 (audit D3): one ARIA contract with Origin — the button
+      // names the sidebar it controls (aria-controls="projSidebar",
+      // the aside's id below) and its aria-expanded is INITIALISED
+      // to the true state (the drawer's open class at ≤899px, the
+      // remembered sidebar state on desktop), not a hard-coded
+      // placeholder that a later sync has to correct.
+      '<button type="button" class="tb-menu" id="sbToggleBtn" aria-label="Show or hide the sidebar" aria-controls="projSidebar" aria-expanded="' + (rrgMenuOpenNow() ? "true" : "false") + '">☰</button>' +
       '<a class="tb-mark" href="home.html"><img class="tb-logo" src="assets/logo-icon.png" alt="">' +
       '<span class="tb-word">13 Pages <b>Project</b></span></a>' +
       '</span>' +
@@ -1567,16 +1616,28 @@ function renderShell(){
       // the sidebar on every RRG change, so the badge is written
       // from the live total here; rrgRenderDmBadge also updates it
       // in place the moment a meta lands.
+      // v2.5.7: the badge is also hidden while the showMsgBadge
+      // setting (Settings page) is off — see msgBadgePref.
       const badge = key === "messages"
-        ? '<span class="sb-badge" id="sbMsgBadge"' + ((RRG.dmUnreadTotal || 0) > 0 ? "" : " hidden") + ">" +
+        ? '<span class="sb-badge" id="sbMsgBadge"' + (msgBadgePref() && (RRG.dmUnreadTotal || 0) > 0 ? "" : " hidden") + ">" +
           ((RRG.dmUnreadTotal || 0) > 99 ? "99+" : String(RRG.dmUnreadTotal || 0)) + "</span>"
         : "";
-      return '<a class="sb-item' + (page === key ? " active" : "") + '" href="' + href + '">' +
+      // v2.5.7 (audit D9): one active-state rule with Origin — the
+      // active item carries aria-current="page", and the Friends
+      // item CAN be active: it is the Home page in its #friends
+      // state (its old key matched no page name, so it never lit).
+      // Home is active on the Home page in every other state.
+      const friendsHere = page === "home" && window.location.hash === "#friends";
+      const active = key === "friends" ? friendsHere : (key === "home" ? (page === "home" && !friendsHere) : page === key);
+      return '<a class="sb-item' + (active ? " active" : "") + '" href="' + href + '"' + (active ? ' aria-current="page"' : "") + ">" +
         '<span class="sb-icon">' + icon + '</span><span class="sb-label">' + label + "</span>" + badge + "</a>";
     };
     sb.innerHTML =
       '<div class="sb-backdrop" id="sbBackdrop"></div>' +
-      '<aside class="sidebar" aria-label="13 Pages Project">' +
+      // v2.5.7 (audit D8/D3): the aside carries Origin's id,
+      // projSidebar — the menu button's aria-controls names it, and
+      // both sides now expose the same DOM hook to the contract test.
+      '<aside class="sidebar" id="projSidebar" aria-label="13 Pages Project">' +
         '<nav class="sb-nav">' +
           item("home.html", "🏠", "Home", "home") +
           item("home.html#friends", "👥", "Friends", "friends") +
@@ -1602,6 +1663,11 @@ function renderShell(){
       document.addEventListener("keydown", function(ev){
         if (ev.key === "Escape"){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); }
       });
+      // v2.5.7 (audit D9): the Friends item's active state lives in
+      // the URL hash (home.html#friends), and following that link
+      // from the Home page itself changes only the hash — re-render
+      // the shell so the highlight (and aria-current) follows.
+      window.addEventListener("hashchange", function(){ renderShell(); });
     }
     const bd = $("sbBackdrop");
     if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); });
@@ -1758,7 +1824,9 @@ function rrgEnsureProfilePanel(){
   panel.id = "profilePanelPop";
   panel.className = "pp-panel";
   panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-label", "Profile and settings");
+  // v2.5.7 (audit D17): Origin's label, adopted — the panel is the
+  // profile AND the mini settings on both sides now.
+  panel.setAttribute("aria-label", "Profile and mini settings");
   document.body.appendChild(panel);
   if (!profilePanelWired){
     profilePanelWired = true;
