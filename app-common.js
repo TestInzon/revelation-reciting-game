@@ -1702,11 +1702,20 @@ function renderShell(){
 //     type="speculationrules"> (inserted here, once, from
 //     renderShell) prerenders the other four hub pages at
 //     "moderate" eagerness — the browser starts only when the
-//     player hovers / presses toward a link, never on page load —
-//     and PREFETCHES Origin (a different app on the same origin:
-//     prefetch only, never prerender).
+//     player hovers / presses toward a link, never on page load.
+//     Since v2.5.8 it ALSO prerenders Origin (a different app on
+//     the same origin): Paul felt the asymmetry — hub pages swapped
+//     in instantly while Origin, merely prefetched, still loaded
+//     cold. Prerendering Origin is safe only because Origin
+//     v2.8.16 carries the same gate this app has (its boot defers
+//     while document.prerendering, mirroring RRG.init below), so a
+//     prerendered-but-never-opened Origin can never write presence
+//     or counters either. The two versions deploy together, Origin
+//     first — do not ship this prerender rule without Origin's
+//     gate already live.
 //   • Fallback (no Speculation Rules support): <link rel="prefetch">
-//     for the same destinations, added on the FIRST pointer
+//     for the same destinations (Origin included, as a prefetch —
+//     the fallback has no prerender), added on the FIRST pointer
 //     interaction with a hub link — the trigger this build picked;
 //     it mirrors the moderate-intent signal instead of spending
 //     bandwidth on idle speculation.
@@ -1748,8 +1757,10 @@ function rrgInstallPreloads(){
       const s = document.createElement("script");
       s.type = "speculationrules";
       s.textContent = JSON.stringify({
-        prerender: [{ urls: targets, eagerness: "moderate" }],
-        prefetch: [{ urls: [READ_URL], eagerness: "moderate" }]
+        // v2.5.8: Origin joins the hub pages in the prerender list
+        // (was prefetch-only until Origin v2.8.16 added its
+        // prerender safety gate — see the block comment above).
+        prerender: [{ urls: targets.concat([READ_URL]), eagerness: "moderate" }]
       });
       document.head.appendChild(s);
       return;

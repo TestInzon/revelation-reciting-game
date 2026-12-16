@@ -312,11 +312,15 @@ multi-page; the browser does the work:
 - **Speculation Rules** (browsers that support them): one
   dynamically inserted `<script type="speculationrules">` —
   `prerender` the other four hub pages at **moderate** eagerness
-  (intent only: hover/press — nothing is fetched on page load),
-  `prefetch` the Origin URL (different app: prefetch, never
-  prerender).
+  (intent only: hover/press — nothing is fetched on page load).
+  Since **v2.5.8** the Origin URL is in the prerender list too
+  (Paul: going to Origin still felt clunky while it was only
+  prefetched); that is safe because Origin v2.8.16 defers its own
+  boot while `document.prerendering`, the same gate as `RRG.init`
+  below. The two versions deploy together, Origin first.
 - **Fallback** (no Speculation Rules): `<link rel="prefetch">` for
-  the same destinations, added on the **first pointer interaction
+  the same destinations (Origin as a prefetch — the fallback has no
+  prerender), added on the **first pointer interaction
   with a hub link** (the chosen trigger — intent, not idle).
 - **Guardrails:** no preloading at all when
   `navigator.connection.saveData` is set or `effectiveType` is
