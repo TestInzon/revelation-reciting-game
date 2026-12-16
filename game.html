@@ -316,11 +316,20 @@ function gradeRecitation(targetTokens, saidTokens, mode){
 // placeholder values, multiplayer stays off and shows a friendly notice.
 const MP_MAX_PLAYERS = 10;
 const MP_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+// v2.5.2 (Paul): a lobby that never starts a game closes itself
+// after 30 minutes. The deadline lives in the room record
+// (lobbyExpiresAt) so every client agrees on it; a player joining
+// restarts it, leaving does not, and starting the game clears it.
+// The timer is invisible — nothing in the lobby UI changes.
+const MP_LOBBY_TTL_MS = 30 * 60 * 1000;
+const MP_LOBBY_TIMEOUT_MESSAGE = "This lobby closed — no game was started within 30 minutes.";
+function mpLobbyDeadline(){ return Date.now() + MP_LOBBY_TTL_MS; }
 let mpState = {
   enabled: false, db: null, roomRef: null, roomCode: "", playerId: "",
   playerName: "", isHost: false, active: false, room: null, submitted: false,
   playingRound: null, lobbyRound: null, appliedPassageKey: "",
-  roundStartedAt: 0, finishRequestedRound: null, leaving: false
+  roundStartedAt: 0, finishRequestedRound: null, leaving: false,
+  lobbyTimer: null
 };
 function isFirebaseConfigured(cfg){
   if (!cfg) return false;
@@ -464,8 +473,51 @@ function mpRegisterDisconnect(){
     }
   } catch(e){}
 }
+function mpClearLobbyTimer(){
+  if (mpState.lobbyTimer){ clearTimeout(mpState.lobbyTimer); mpState.lobbyTimer = null; }
+}
+// Arms (or clears) the invisible lobby-deadline watch for the room
+// just rendered. Only the host's client ever closes the room — every
+// other client simply reacts to the "closed" status through the room
+// listener, exactly as it reacts to the host leaving today.
+function mpArmLobbyTimer(room){
+  mpClearLobbyTimer();
+  if (!room || room.status !== "lobby" || !room.lobbyExpiresAt) return;
+  if (!mpState.isHost) return;
+  const delay = room.lobbyExpiresAt - Date.now();
+  if (delay <= 0){ mpExpireLobby(); return; }
+  mpState.lobbyTimer = setTimeout(function(){
+    mpState.lobbyTimer = null;
+    if (mpState.active && mpState.room && mpState.room.status === "lobby") mpExpireLobby();
+  }, delay + 250);
+}
+// Closes an expired lobby. The status flip is a transaction guarded
+// on "still in the lobby AND the deadline has really passed", so a
+// join that refreshed the deadline first — or another host tab that
+// fired first — makes this a no-op: the close can only happen once.
+async function mpExpireLobby(){
+  if (!mpState.roomRef || !mpState.isHost) return;
+  const ref = mpState.roomRef;
+  let closed = null;
+  try {
+    const result = await ref.transaction(function(room){
+      if (!room || room.status !== "lobby") return;
+      if (!room.lobbyExpiresAt || Date.now() < room.lobbyExpiresAt) return;
+      room.status = "closed";
+      room.closeReason = "lobby-timeout";
+      return room;
+    });
+    if (result && result.committed && result.snapshot) closed = result.snapshot.val();
+  } catch(e){}
+  if (closed && closed.status === "closed"){
+    // Give every client a moment to receive the closed status (and
+    // its reason) before the room node disappears for good.
+    setTimeout(function(){ ref.remove().catch(function(){}); }, 5000);
+  }
+}
 function mpRenderRoom(room){
   mpState.room = room;
+  mpArmLobbyTimer(room);
   musicOnRoomUpdate(room);
   chatOnRoomUpdate(room);
   const players = mpPlayerEntries(room);
@@ -566,6 +618,7 @@ function mpResetLocal(message){
   mpState.submitted = false; mpState.playingRound = null; mpState.lobbyRound = null;
   mpState.appliedPassageKey = ""; mpState.roundStartedAt = 0;
   mpState.finishRequestedRound = null; mpState.leaving = false;
+  mpClearLobbyTimer();
   rrgSessionClear();
   mpSetPassageLocked(false);
   chatDetach();
@@ -583,7 +636,18 @@ function mpOnRoomValue(snapshot){
     if (!mpState.leaving) mpResetLocal("The host closed this room, so the match has ended. Solo play is available as normal.");
     return;
   }
-  mpRenderRoom(snapshot.val());
+  const room = snapshot.val();
+  if (room && room.status === "closed"){
+    // v2.5.2: a room closed by the lobby deadline says so honestly;
+    // any other close reads as the host closing the room, as before.
+    if (!mpState.leaving){
+      mpResetLocal(room.closeReason === "lobby-timeout"
+        ? MP_LOBBY_TIMEOUT_MESSAGE
+        : "The host closed this room, so the match has ended. Solo play is available as normal.");
+    }
+    return;
+  }
+  mpRenderRoom(room);
 }
 function mpAttachRoom(ref, code, isHost, name){
   mpState.roomRef = ref; mpState.roomCode = code; mpState.isHost = isHost;
@@ -619,6 +683,7 @@ async function mpCreateRoom(){
     const ref = mpState.db.ref("rooms/" + code);
     const room = {
       createdAt: Date.now(), hostId: playerId, status: "lobby", round: 1,
+      lobbyExpiresAt: mpLobbyDeadline(),
       passage: passageData,
       players: {}, submissions: {}
     };
@@ -650,6 +715,7 @@ async function mpJoinRoom(){
     const snapshot = await ref.once("value");
     if (!snapshot.exists()){ mpSetStatus("That room code was not found. Check the code and try again."); return; }
     const room = snapshot.val();
+    if (room.status === "closed"){ mpSetStatus(MP_LOBBY_TIMEOUT_MESSAGE); return; }
     if (room.status !== "lobby"){ mpSetStatus("That match has already started, so new players can’t join this round."); return; }
     if (Object.keys(room.players || {}).length >= MP_MAX_PLAYERS){
       mpSetStatus("That room is full — it already has 10 players. Ask the host to create a new match.");
@@ -665,6 +731,26 @@ async function mpJoinRoom(){
     });
     if (!result || !result.committed){
       mpSetStatus("That room is full — it already has 10 players. Ask the host to create a new match.");
+      return;
+    }
+    // v2.5.2: joining restarts the lobby's invisible 30-minute
+    // deadline. The reset is a transaction guarded on the room still
+    // being in its lobby — if the deadline fired while this join was
+    // in flight, the reset aborts and the join backs out instead of
+    // seating a player in a closed room.
+    let resetFailed = false, roomAfterReset = null;
+    try {
+      const reset = await ref.transaction(function(current){
+        if (!current || current.status !== "lobby") return;
+        current.lobbyExpiresAt = mpLobbyDeadline();
+        return current;
+      });
+      if (reset && reset.snapshot) roomAfterReset = reset.snapshot.val();
+      else resetFailed = true;
+    } catch(e){ resetFailed = true; }
+    if (!resetFailed && (!roomAfterReset || roomAfterReset.status !== "lobby")){
+      try { await ref.child("players/" + playerId).remove(); } catch(e){}
+      mpSetStatus(MP_LOBBY_TIMEOUT_MESSAGE);
       return;
     }
     mpState.playerId = playerId;
@@ -690,13 +776,13 @@ async function mpStartMatch(){
     return;
   }
   try {
-    await mpState.roomRef.update({ status: "playing", startedAt: Date.now(), submissions: null });
+    await mpState.roomRef.update({ status: "playing", startedAt: Date.now(), submissions: null, lobbyExpiresAt: null });
   } catch(e){ mpSetGameStatus("The match could not be started. Please check your connection and try again."); }
 }
 async function mpRematch(){
   if (!mpState.roomRef || !mpState.room || !mpState.isHost) return;
   const nextRound = (mpState.room.round || 1) + 1;
-  const updates = { status: "lobby", round: nextRound, startedAt: null, submissions: null };
+  const updates = { status: "lobby", round: nextRound, startedAt: null, submissions: null, lobbyExpiresAt: mpLobbyDeadline() };
   Object.keys(mpState.room.players || {}).forEach(function(id){
     updates["players/" + id + "/ready"] = false;
     updates["players/" + id + "/submitted"] = false;
