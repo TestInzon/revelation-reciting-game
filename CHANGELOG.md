@@ -14,9 +14,44 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow 
 
 ---
 
+## 📏 [2.5.9] — 2026-12-16 AEDT — Even spacing, sitewide: one 4/8/12/16 system for the whole shell family
+
+**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING (16 Dec 2026, ~11:44 PM AEDT).** Paul (16 Dec 2026, ~11:44 PM AEDT, with a screenshot of the homepage with the sidebar open): *"Is there a way to make the padding here more appealing and even?"* — then, when the sidebar + left pill fix was proposed (~11:46 PM AEDT): *"Yes whatever you suggest, let's do it sitewide for these elements."* So the discipline below covers the **whole shell family** — sidebar, every top-bar pill, the profile panel, the theme control, and the shell-rendered mobile tab bar. Page-content cards and page-specific layouts are untouched. He was right about the screenshot, literally: the sidebar panel's padding was **14px top / 10px sides / 12px bottom**, and in the top-left pill the hamburger disc sat **5px** from the edge while the wordmark floated **23px** from its edge.
+
+- 🎚️ **The system (`app.css` only — every hub page gets it through the shared shell):** one scale, **4 / 8 / 12 / 16**. Panels are even on all four sides; rows inside them step by 12s and 8s; every pill's two end spaces are balanced as a matched pair; heights and behaviours are unchanged everywhere (left pill still 50px, chip slot still 132×40 fixed, floating geometry 62/12/12 radius 20 untouched).
+- 📐 **Before → after:**
+
+  | Element | Before | After |
+  |---|---|---|
+  | Sidebar panel padding | 14px 10px 12px (uneven) | **16px all sides** |
+  | Sidebar item padding / icon→text gap | 9px 10px / 11px | **8px 12px / 12px** |
+  | Sidebar label inset from card edge | 20px | **28px** (= profile panel's action-text inset: 16 + 12 — one rhythm across both popups) |
+  | Left pill padding | 3px 12px 3px 4px | **3px 2px 3px 12px** |
+  | Left pill end spaces (disc inset / wordmark→edge) | 5px / 23px | **13px / 13px** (the mark's own 10px right padding is pinned by the v2.5.5 containment and does not move) |
+  | Chip padding → end spaces (avatar / name) | 4px 12px 4px 5px → 6px / 13px | **4px 10px → 11px / 11px** |
+  | Sign-in pill padding | 8px 18px | **8px 16px** |
+  | Return to Session padding | 6px 14px (≤560px: 5px 10px) | **8px 16px** (≤560px: **4px 12px**) — its ends now match Sign-in's |
+  | Top-bar frame padding / gap | 0 14px / 10px (≤560px: 0 8px / 6px) | **0 12px / 12px** (≤560px: **0 12px / 8px**) — the pills' edges now align with the panels' 12px screen insets |
+  | Profile panel padding | 16px | 16px (already even — now the head of the scale) |
+  | Panel head gap / margin | 11px / 10px | **12px / 12px** |
+  | Panel section padding-top / margin-top | 10px / 12px | **12px / 12px** |
+  | Panel section-title margin | 7px | **8px** |
+  | Panel action rows padding / margin-top | 9px 12px / 6px | **8px 12px / 8px** |
+  | Panel music-row gap | 9px | **12px** (icon+text rows are 12 everywhere) |
+  | Theme segmented buttons padding | 6px 16px (panel: 6px 0) | **8px 16px** (panel: **8px 0**) |
+  | Tab bar (≤560px) padding / item padding / item gap | 6px 8px (+safe-area) / 4px 0 2px / 1px | **8px 8px (+safe-area) / 4px 0 / 2px** — item padding symmetric; body clearance 86px → **92px** to match the ~5px taller bar |
+  | Audited, already even, unchanged | — | `.pp-panel` 16px, `.theme-seg` 4px/4px, `.pp-switch` 4px 0, `.sb-nav` gap 4px, `.sb-icon` 24px |
+
+- 🛡️ **The v2.5.5 highlight fix is intact:** `.tb-mark` is untouched (4px 10px 4px 12px), so the hover highlight still fully contains the logo — `check-v255.js` **53 passed, 0 failed**, every containment assertion green (left clearance still exactly 2.65px; the ≤560px logo-only right corners still inside). Two of that suite's pins asserted the pill's OLD horizontal padding as a "footprint unchanged" guard from its own version; they now carry the new value with a v2.5.9 note — the vertical footprint they exist to guard (3px/3px, 50px pill) is unchanged and still asserted in the same suite.
+- 📐 **Spec + contract:** `SHELL-SPEC.md` updates every changed row, gains the new spacing rows (`.sb-nav`, `.sb-icon`, panel rhythm, tab bar) and a **"Spacing system (v2.5.9)"** section recording the scale, the matched pairs and the shared 28px text inset. `check-shell-contract.js` grows to **645 passed, 0 failed**: section A rows updated + added for every changed property, new **section A2** pinning the ≤560px media spacing (tab bar, small-screen bar/session) that section A's extractor can't see, and new **section F** verifying the spacing **per page** — computed paddings from the real `renderShell()` on all five hub pages, identical everywhere.
+- ✅ **Regressions:** `check-v258.js` **52/52** (baseline). `check-v256.js` **84 passed, 1 failed — exactly its pre-build baseline**: the one failure is section F's cross-page list naming `.sidebar|padding` beside the by-design width. It already failed before this build (Origin's drawer padding, a uniform 12px, had drifted from the hub's uneven 14/10/12); the hub now carries the new contract value 16px and the item closes when Origin's sibling build (**v2.8.17**, same work round) mirrors it. Everything else in v256 — appearance parity, two-state toggle, mini migration, badge — is green. All pages + `app-common.js` parse (contract section P).
+- 📂 **Files:** `app.css` — 60,059 bytes — SHA-256 `a06b93f69614…` (the spacing system, shell rules only); `SHELL-SPEC.md` — 28,472 bytes — SHA-256 `9626a56867c3…` (rows + spacing-system section); `CHANGELOG.md` (this entry). No page file and no JS changed — the shell carries it to every page.
+
+---
+
 ## 🚀 [2.5.8] — 2026-12-16 AEDT — Going to Origin prerenders too: no more clunky hop from the hub pages
 
-**Status: 🏗️ BUILT LOCALLY — DEPLOYMENT PENDING (16 Dec 2026, ~10:36 PM AEDT).** ⚠️ **Deploy order: AFTER Origin v2.8.16** — the two versions deploy together, Origin first (see the safety note below). Paul (16 Dec 2026, ~10:36 PM AEDT): *"Only going to Origin from the other pages it still feels clunky… make the continuation not janky through preloading like we did the other one."* The asymmetry he felt was real and deliberate until now: since v2.5.4 the hub pages **prerender** each other (a fully loaded page swaps in instantly), while Origin — a different app on the same origin — was only **prefetched** (its HTML downloaded, but still parsed, booted and painted cold on arrival).
+**Status: 🚀 DEPLOYED + VERIFIED LIVE on Test (16 Dec 2026) (16 Dec 2026, ~10:36 PM AEDT).** ⚠️ **Deploy order: AFTER Origin v2.8.16** — the two versions deploy together, Origin first (see the safety note below). Paul (16 Dec 2026, ~10:36 PM AEDT): *"Only going to Origin from the other pages it still feels clunky… make the continuation not janky through preloading like we did the other one."* The asymmetry he felt was real and deliberate until now: since v2.5.4 the hub pages **prerender** each other (a fully loaded page swaps in instantly), while Origin — a different app on the same origin — was only **prefetched** (its HTML downloaded, but still parsed, booted and painted cold on arrival).
 
 - ⚡ **Origin joins the prerender list (`app-common.js`, `rrgInstallPreloads()`):** the Speculation Rules JSON now prerenders `targets.concat([READ_URL])` — the other four hub pages **plus** `https://testinzon.github.io/13pages-test/` — at the same **moderate** eagerness (intent only: hover/press, never on page load). The old `prefetch: [Origin]` rule is gone; Origin now appears in no prefetch list on the rules path.
 - 🛡️ **Why this is safe now:** prerendering runs the target page's scripts in the background, so a prerendered-but-never-opened page must never write anything. The hub has gated its own boot since v2.5.4 (`RRG.init()` defers while `document.prerendering`); **Origin v2.8.16 adds the matching gate on its side** (deferred Firebase boot while prerendering, mirroring the hub's pattern), so a discarded Origin prerender can no more write presence or counters than a hub one. That gate is the precondition for this rule — hence the deploy order above, also recorded in the code comment at the installer.

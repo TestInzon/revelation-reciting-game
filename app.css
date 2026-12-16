@@ -521,11 +521,28 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    untouched — nothing on any page moves by a pixel (no-snapping
    rule). Pill surface routes through --pill-bg / --pill-shadow,
    defined in both themes above. SHELL-SPEC.md carries the spec. */
-.topbar{ position:fixed; top:0; left:0; right:0; z-index:70; display:flex; align-items:center; gap:10px;
-  height:54px; padding:0 14px; margin:0; background:transparent;
+.topbar{ position:fixed; top:0; left:0; right:0; z-index:70; display:flex; align-items:center; gap:12px;
+  height:54px; padding:0 12px; margin:0; background:transparent;
   pointer-events:none; }
+/* v2.5.9 (Paul: "make the padding here more appealing and even",
+   then "let's do it sitewide for these elements"): ONE spacing
+   system for the whole shell family, on a 4 / 8 / 12 / 16 scale —
+   panel padding identical on all sides, item rows on the same
+   rhythm, and every pill's two end spaces balanced as a matched
+   pair. The bar's own padding is 12px so the pills' outer edges
+   align with the floating panels' 12px screen insets (sidebar
+   left:12px, profile panel right:12px). SHELL-SPEC.md carries the
+   table; check-shell-contract.js pins every value.
+   The left pill's end spaces are a matched pair at 13px: the
+   hamburger disc sits 1px border + 12px padding from the pill's
+   left edge, and the wordmark sits the mark's 10px right padding
+   (pinned by the v2.5.5 highlight containment — it does not move)
+   + 2px + 1px border from the right edge. (Before v2.5.9 the pair
+   was 5px against 23px — the disc nearly touched the edge while
+   the wordmark floated in space.) Vertical padding is untouched:
+   the pill is still 50px tall. */
 .tb-pill-left{ flex:none; display:flex; align-items:center; gap:4px;
-  padding:3px 12px 3px 4px; border-radius:999px; background:var(--pill-bg);
+  padding:3px 2px 3px 12px; border-radius:999px; background:var(--pill-bg);
   border:1px solid var(--border); backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
   pointer-events:auto; }
 /* v2.5.7 (audit D1): the menu button's surface is declared HERE, on
@@ -554,7 +571,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 .tb-logo{ height:36px; width:auto; display:block; }
 .tb-word b{ color:var(--accent); }
 .tb-signin{ margin-left:auto; text-decoration:none; color:#fff; background:var(--accent);
-  font-weight:600; font-size:.93rem; padding:8px 18px; border-radius:999px;
+  font-weight:600; font-size:.93rem; padding:8px 16px; border-radius:999px;
   /* v2.5.0: a floating pill in its own right — the accent fill is
      its identity, so it takes the shared pill shadow (no surface
      fill / blur of its own) and re-enables pointer events inside
@@ -562,7 +579,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   box-shadow:var(--pill-shadow); pointer-events:auto; }
 .tb-signin:hover{ background:var(--accent-hover); }
 .tb-chip{ margin-left:auto; display:flex; align-items:center; gap:8px; text-decoration:none;
-  color:var(--ink); font-weight:600; font-size:.93rem; padding:4px 12px 4px 5px;
+  color:var(--ink); font-weight:600; font-size:.93rem; padding:4px 10px;
   border:1px solid var(--border); border-radius:999px; background:var(--pill-bg);
   backdrop-filter:blur(6px); box-shadow:var(--pill-shadow); pointer-events:auto;
   /* Fixed slot from first paint (v2.0.4, no-snapping rule): the chip is
@@ -575,7 +592,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 .sidebar{ position:fixed; top:62px; left:12px; bottom:12px; width:236px; z-index:60;
   background:var(--pill-bg); border:1px solid var(--border); border-radius:20px;
   backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
-  display:flex; flex-direction:column; padding:14px 10px 12px;
+  display:flex; flex-direction:column; padding:16px;
   /* Appearance (v2.5.6): the panel materialises the way the profile
      panel (.pp-panel) does — closed is opacity 0, lifted 6px and
      scaled .985 toward its anchor corner (transform-origin: top
@@ -583,14 +600,23 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
      only after the .22s fade so the hidden nav can never take
      keyboard focus. The open states below flip it with the same
      .22s ease. No edge slide, no width glide (the mini state is
-     gone). Content is never involved — the panel floats. */
+     gone). Content is never involved — the panel floats.
+     v2.5.9 spacing: the padding is 16px on ALL FOUR sides (it was
+     14/10/12 — visibly uneven in Paul's screenshot). 16 is the top
+     step of the shell's 4/8/12/16 scale and, with the items'
+     12px horizontal padding, puts every label 28px from the
+     card's edge — the same text inset as the profile panel's
+     action rows (16 + 12), so the two popups share one rhythm.
+     Items: padding 8px 12px (was 9px 10px), icon-to-text gap
+     12px (was 11px); the badge's right inset inside an item is
+     the same 12px as the icon's left inset. */
   opacity:0; transform:translateY(-6px) scale(.985); transform-origin:top left;
   visibility:hidden; pointer-events:none;
   transition:opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
 @media (prefers-reduced-motion: reduce){ .sidebar{ transition:none; } }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
-.sb-item{ display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink-mid);
-  font-weight:600; font-size:.96rem; padding:9px 10px; border-radius:12px; white-space:nowrap; }
+.sb-item{ display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink-mid);
+  font-weight:600; font-size:.96rem; padding:8px 12px; border-radius:12px; white-space:nowrap; }
 .sb-item:hover{ background:var(--inset-2); color:var(--ink); }
 .sb-item.active{ background:var(--accent); color:#fff; }
 .sb-icon{ flex:none; width:24px; text-align:center; font-size:1.08rem; }
@@ -626,16 +652,16 @@ body.in-round .sidebar, body.in-round .sb-backdrop{ display:none !important; }
 body.in-round .topbar, body.in-round .tabbar{ display:none !important; }
 body.in-round .roundbar{ display:flex; }
 @media (max-width:560px){
-  .topbar{ padding:0 8px; gap:6px; }
+  .topbar{ padding:0 12px; gap:8px; }
   .tb-word{ display:none; } /* the logo mark alone carries the brand on small screens */
   .tabbar{ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
     background:var(--tabbar-bg); border-top:1px solid var(--border);
-    padding:6px 8px calc(6px + env(safe-area-inset-bottom)); }
-  .tabbar a{ flex:1; display:flex; flex-direction:column; align-items:center; gap:1px;
-    text-decoration:none; color:var(--ink-light); font-size:1.15rem; padding:4px 0 2px; border-radius:12px; }
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .tabbar a{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    text-decoration:none; color:var(--ink-light); font-size:1.15rem; padding:4px 0; border-radius:12px; }
   .tabbar a span{ font-size:.68rem; font-weight:600; }
   .tabbar a.active{ color:var(--accent); background:var(--inset-2); }
-  body{ padding-bottom:86px; }
+  body{ padding-bottom:92px; }
 }
 
 /* ── 13 Pages Project background (shared pattern, adopted v2.1.0;
@@ -664,16 +690,22 @@ body.in-round .roundbar{ display:flex; }
 .tb-session{ border:1.5px solid #E8590C; color:#E8590C; background:var(--pill-bg);
   backdrop-filter:blur(6px); box-shadow:var(--pill-shadow); pointer-events:auto;
   text-decoration:none; font-weight:700; font-size:.88rem; white-space:nowrap;
-  padding:6px 14px; border-radius:999px; animation:sessionIn .3s ease both; }
+  padding:8px 16px; border-radius:999px; animation:sessionIn .3s ease both; }
 .tb-session:hover{ background:rgba(232,89,12,.08); }
 @keyframes sessionIn{ from{ opacity:0; } to{ opacity:1; } }
-@media (max-width:560px){ .tb-session{ font-size:.8rem; padding:5px 10px; } }
+@media (max-width:560px){ .tb-session{ font-size:.8rem; padding:4px 12px; } }
 
 /* ── Profile panel (v2.2.0, items 11+12) ──
    The chip at top right expands into this overlay panel — a tight
    version of Settings (profile, tracker switches, account), anchored
    under the chip. Overlay positioning: the page layout never moves.
-   Opens with a quick fade + slight rise (~220ms). */
+   Opens with a quick fade + slight rise (~220ms).
+   v2.5.9 spacing: the panel's 16px padding was already even and
+   now heads the shell's spacing scale; inside it, everything
+   steps by 12s and 8s — head gap 12 (was 11), head margin and
+   section rhythm 12/12 (section padding-top was 10), section
+   title margin 8 (was 7), action rows 8px 12px with 8px tops
+   (were 9px 12px / 6px), music row gap 12 (was 9). */
 .pp-panel{ position:fixed; top:62px; right:12px; z-index:80; width:min(332px, calc(100vw - 24px));
   background:var(--surface); border:1px solid var(--border); border-radius:18px;
   box-shadow:0 22px 48px rgba(16,42,80,.20); padding:16px;
@@ -683,21 +715,21 @@ body.in-round .roundbar{ display:flex; }
 .pp-panel.pp-open{ opacity:1; transform:none; pointer-events:auto; visibility:visible;
   transition:opacity .22s ease, transform .22s ease, visibility 0s; }
 @media (prefers-reduced-motion: reduce){ .pp-panel{ transition:none; } }
-.pp-head{ display:flex; align-items:center; gap:11px; margin-bottom:10px; }
+.pp-head{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .pp-head .avatar-img{ width:46px; height:46px; }
 .pp-head-main{ flex:1; min-width:0; }
 .pp-head-main b{ font-size:1.05rem; }
-.pp-section{ border-top:1px solid var(--hairline); padding-top:10px; margin-top:12px; }
+.pp-section{ border-top:1px solid var(--hairline); padding-top:12px; margin-top:12px; }
 .pp-section-title{ font-size:.76rem; font-weight:700; text-transform:uppercase;
-  letter-spacing:.07em; color:var(--ink-light); margin-bottom:7px; }
+  letter-spacing:.07em; color:var(--ink-light); margin-bottom:8px; }
 .pp-switch{ display:flex; padding:4px 0; font-size:.95rem; }
-.pp-action{ display:block; width:100%; text-align:left; margin-top:6px;
+.pp-action{ display:block; width:100%; text-align:left; margin-top:8px;
   background:var(--inset-2); border:1px solid var(--border); border-radius:12px;
-  padding:9px 12px; font-size:.95rem; font-weight:600; color:var(--ink);
+  padding:8px 12px; font-size:.95rem; font-weight:600; color:var(--ink);
   text-decoration:none; cursor:pointer; font-family:inherit; }
 .pp-action:hover{ border-color:var(--accent); background:var(--inset); color:var(--ink); }
 .pp-action.pp-danger{ color:var(--red); }
-.pp-music-row{ display:flex; align-items:center; gap:9px; font-size:.95rem; }
+.pp-music-row{ display:flex; align-items:center; gap:12px; font-size:.95rem; }
 .pp-music-row .track-sub{ flex:1; }
 
 /* ── Theme control (v2.3.0) ──
@@ -709,11 +741,11 @@ body.in-round .roundbar{ display:flex; }
 .theme-seg{ display:inline-flex; gap:4px; background:var(--inset); border:1px solid var(--border);
   border-radius:999px; padding:4px; }
 .theme-seg-btn{ border:1px solid transparent; background:transparent; color:var(--ink-mid);
-  padding:6px 16px; font-size:.92rem; }
+  padding:8px 16px; font-size:.92rem; }
 .theme-seg-btn.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
 [data-theme="dark"] .theme-seg-btn.on{ color:#0D141B; }
 .pp-theme .theme-seg{ display:flex; }
-.pp-theme .theme-seg-btn{ flex:1; padding:6px 0; }
+.pp-theme .theme-seg-btn{ flex:1; padding:8px 0; }
 
 /* ── Showdown invites (v2.2.0, item 7) ── */
 .invite-card{ display:flex; align-items:center; gap:12px; background:var(--accent-tint);

@@ -91,14 +91,14 @@ Resolved values (variables resolved; light / dark). Dark is
 |---|---|---|---|
 | `.topbar` | position / top / left / right | fixed / 0 / 0 / 0 | same |
 | `.topbar` | z-index | 70 | 70 |
-| `.topbar` | display / align-items / gap | flex / center / 10px | same |
-| `.topbar` | height / padding / margin | 54px / 0 14px / 0 | same |
+| `.topbar` | display / align-items / gap | flex / center / 12px | same |
+| `.topbar` | height / padding / margin | 54px / 0 12px / 0 | same |
 | `.topbar` | background | transparent | transparent |
 | `.topbar` | border-bottom | none | none |
 | `.topbar` | backdrop-filter | none | none |
 | `.topbar` | pointer-events | none (gaps are open: background shows through, clicks pass through) | same |
 | `.tb-pill-left` | display / align-items / gap / flex | flex / center / 4px / none | same |
-| `.tb-pill-left` | padding / border-radius | 3px 12px 3px 4px / 999px | same |
+| `.tb-pill-left` | padding / border-radius | 3px 2px 3px 12px / 999px | same |
 | `.tb-pill-left` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.tb-pill-left` | border | 1px solid #DCE5EE | 1px solid #263646 |
 | `.tb-pill-left` | backdrop-filter | blur(6px) | blur(6px) |
@@ -116,29 +116,29 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-word b` | color | #0064D1 | #4C9AFF |
 | `.tb-signin` | background | #0064D1 | #4C9AFF |
 | `.tb-signin` | color | #FFFFFF | #0D141B |
-| `.tb-signin` | padding / border-radius / font-size / font-weight | 8px 18px / 999px / .93rem / 600 | same |
+| `.tb-signin` | padding / border-radius / font-size / font-weight | 8px 16px / 999px / .93rem / 600 | same |
 | `.tb-signin` | box-shadow / pointer-events | the shared pill shadow (above) / auto — the accent fill stays; no surface fill or blur of its own | same |
 | `.tb-chip` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.tb-chip` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto | same |
 | `.tb-chip` | border | 1px solid #DCE5EE | 1px solid #263646 |
-| `.tb-chip` | padding / border-radius / font-size / font-weight | 4px 12px 4px 5px / 999px / .93rem / 600 | same |
+| `.tb-chip` | padding / border-radius / font-size / font-weight | 4px 10px / 999px / .93rem / 600 | same |
 | `.tb-chip` | min-width / min-height | 132px / 40px (fixed slot from first paint) | same |
 | `.tb-chip .avatar-img` | width / height | 30px / 30px | same |
 | `.tb-session` | border / color | 1.5px solid #E8590C / #E8590C | same |
 | `.tb-session` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.tb-session` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto (its :hover keeps the orange tint wash over the blur) | same |
-| `.tb-session` | padding / border-radius / font-size / font-weight | 6px 14px / 999px / .88rem / 700 | same |
+| `.tb-session` | padding / border-radius / font-size / font-weight | 8px 16px / 999px / .88rem / 700 | same |
 | `.sidebar` | position / top / left / bottom | fixed / 62px / 12px / 12px | same |
 | `.sidebar` | width | 236px (≥900px) · min(236px, 100vw − 24px) as the ≤899px drawer | same |
 | `.sidebar` | border-radius | 20px | 20px |
 | `.sidebar` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.sidebar` | border | 1px solid #DCE5EE | 1px solid #263646 |
 | `.sidebar` | backdrop-filter / box-shadow | blur(6px) / the shared pill shadow | same |
-| `.sidebar` | padding | 14px 10px 12px | same |
+| `.sidebar` | padding | 16px | same |
 | `.sidebar` | z-index | 60 | 60 |
 | `.sidebar` | appearance (v2.5.6) — closed state | opacity 0; transform translateY(-6px) scale(.985); transform-origin top left; visibility hidden | same |
 | `.sidebar` | appearance — transition (closing / opening) | opacity .22s ease, transform .22s ease, visibility 0s linear .22s / opacity .22s ease, transform .22s ease, visibility 0s | same |
-| `.sb-item` | color / padding / border-radius / font-size / font-weight | #3D4C5C / 9px 10px / 12px / .96rem / 600 | #B9C9D8 / same |
+| `.sb-item` | color / gap / padding / border-radius / font-size / font-weight | #3D4C5C / 12px / 8px 12px / 12px / .96rem / 600 | #B9C9D8 / same |
 | `.sb-item.active` | background / color | #0064D1 / #FFFFFF | #4C9AFF / #FFFFFF |
 
 **Extended shared rows (v2.5.7 — the audit's missing set; asserted by
@@ -157,24 +157,69 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.pp-panel` | box-shadow | 0 22px 48px rgba(16,42,80,.20) | same |
 | `.pp-panel` | closed state / transition | opacity 0; translateY(-6px) scale(.985); origin top right; visibility hidden / opacity .22s ease, transform .22s ease, visibility 0s linear .22s | same |
 | `.pp-section` | border-top | 1px solid #E7EEF5 | 1px solid #22303F |
-| `.pp-action` | background / border / radius / padding | #EFF5FB / 1px solid #DCE5EE / 12px / 9px 12px | #131D27 / 1px solid #263646 / same |
+| `.pp-action` | background / border / radius / padding | #EFF5FB / 1px solid #DCE5EE / 12px / 8px 12px | #131D27 / 1px solid #263646 / same |
 | `.pp-action:hover` | background / border-color | #EAF1F8 / #0064D1 | #1B2A3A / #4C9AFF |
 | `.pp-action.pp-danger` | color | #D92D20 | #F97066 |
+| `.sb-nav` | gap | 4px | same |
+| `.sb-icon` | width | 24px | same |
+| `.pp-head` | gap / margin-bottom | 12px / 12px | same |
+| `.pp-section` | padding-top / margin-top | 12px / 12px | same |
+| `.pp-section-title` | margin-bottom | 8px | same |
+| `.pp-switch` | padding | 4px 0 | same |
+| `.pp-action` | margin-top | 8px | same |
+| `.pp-music-row` | gap | 12px | same |
+| `.pp-theme .theme-seg-btn` | padding | 8px 0 | same |
+| `.tabbar` (≤560px, shell-rendered) | padding | 8px 8px calc(8px + env(safe-area-inset-bottom)) | same |
+| `.tabbar a` (≤560px) | padding / gap | 4px 0 / 2px | same |
 | `.theme-seg` | background / border / radius / padding | #EAF1F8 / 1px solid #DCE5EE / 999px / 4px | #1B2A3A / 1px solid #263646 / same |
-| `.theme-seg-btn` | font-size / padding / color | .92rem / 6px 16px / #3D4C5C | same / same / #B9C9D8 |
+| `.theme-seg-btn` | font-size / padding / color | .92rem / 8px 16px / #3D4C5C | same / same / #B9C9D8 |
 | `.theme-seg-btn.on` | background / border-color / color | #0064D1 / #0064D1 / #FFFFFF | #4C9AFF / #4C9AFF / #0D141B |
 | `::-webkit-scrollbar` | width | 8px | 8px |
 | `::-webkit-scrollbar-track` | background | #FFFFFF | #131D27 |
 | `::-webkit-scrollbar-thumb` | background / border-radius | #DCE5EE / 4px | #263646 / 4px |
 | `button:focus-visible`, `a:focus-visible` | outline / outline-offset | 2px solid #0064D1 / -2px | 2px solid #4C9AFF / -2px |
 
+## Spacing system (v2.5.9 — Paul: "make the padding here more appealing and even", then "let's do it sitewide for these elements")
+
+One scale for the whole shell family — **4 / 8 / 12 / 16** — applied
+to every shell element, not just the sidebar Paul screenshotted:
+
+- **Panels are even on all four sides:** sidebar 16px (was
+  14/10/12), profile panel 16px (already was). Inside them,
+  everything steps by 12s and 8s: sidebar items 8px 12px with a
+  12px icon-to-text gap and a 4px item gap; panel sections breathe
+  12/12, action rows are 8px 12px with 8px tops.
+- **One text inset across both popups:** panel padding 16 + row
+  padding 12 = **28px** from the card's edge to the text — the
+  sidebar's labels and the profile panel's action rows line up on
+  the same inset, and inside a sidebar item the badge's right
+  inset (12px) matches the icon's left inset (12px).
+- **Pill end spaces are matched pairs:** left pill **13px / 13px**
+  (disc inset = 1px border + 12px; wordmark = the mark's pinned
+  10px right padding + 2px + 1px border — the pair was 5px against
+  23px before), chip **11px / 11px** (was 6px against 13px), the
+  text pills (Sign-in, Return to Session) **16px** ends. Pill
+  heights do not change: left pill 50px, chip slot 132×40 fixed.
+- **Edges line up:** the bar's padding is 12px, so the pills'
+  outer edges align with the floating panels' 12px screen insets.
+- The mobile tab bar (shell-rendered) joins the system at ≤560px:
+  bar padding 8px (+ safe-area), items 4px 0 with a 2px gap.
+- Audited and already even, so unchanged: `.pp-panel` padding
+  16px, `.theme-seg` padding/gap 4px/4px, `.pp-switch` padding
+  4px 0, `.sb-nav` gap 4px, `.sb-icon` width 24px.
+- Origin mirrors these values in its v2.8.17 (same work round);
+  until it lands, the cross-page check names the spacing rows as
+  the in-flight set.
+
 Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
 
 ## Breakpoints
 
-- **≤560px:** `.topbar` padding 0 8px, gap 6px; `.tb-word` hidden (the logo
+- **≤560px:** `.topbar` padding 0 12px, gap 8px; `.tb-word` hidden (the logo
   mark alone carries the brand — the left pill shrinks to menu + logo);
-  `.tb-session` font-size .8rem, padding 5px 10px.
+  `.tb-session` font-size .8rem, padding 4px 12px; the shell-rendered
+  `.tabbar` shows with the v2.5.9 spacing above (body padding-bottom
+  92px clears it).
 - **≤899px (hub):** sidebar is an overlay drawer (`body.sb-drawer-open`)
   — since v2.5.3 the SAME floating card as the desktop panel (top 62px /
   left 12px / bottom 12px / radius 20px), width min(236px, 100vw − 24px),
