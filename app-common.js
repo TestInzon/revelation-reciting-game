@@ -534,8 +534,10 @@ const RRG = {
   available: false, ready: false, user: null, profile: null, stats: null,
   saveError: "",
   friends: {}, friendInfo: {}, invites: {},
+  dmUnreadTotal: 0,
   _auth: null, _db: null, _started: false,
-  _cbs: [], _listeners: [], _friendRefs: {}, _presenceRef: null
+  _cbs: [], _listeners: [], _friendRefs: {}, _presenceRef: null,
+  _dmRefs: {}, _dmMetas: {}
 };
 function rrgEmit(){
   rrgCacheAccount();
@@ -630,6 +632,7 @@ function rrgDetachUserListeners(){
     try { refs.trackersRef.off("value", refs.trackersCb); } catch(e){}
   });
   RRG._friendRefs = {};
+  rrgDmDetach();
 }
 function rrgSyncFriendListeners(){
   const db = RRG._db;
@@ -710,7 +713,164 @@ function rrgAttachUserListeners(){
   rrgListen(db.ref("users/" + uid + "/prefs/theme"), function(snapshot){
     rrgThemeAdoptAccount(snapshot.val());
   });
+  // Direct messages (v2.4.0): the dmIndex listener drives the
+  // per-conversation meta listeners behind the sidebar unread badge.
+  rrgDmAttachIndex();
 }
+// ── Direct messages (v2.4.0 — Paul, 16 Dec 2026: "definitely only
+// between friends", and the messages live in "a Messages TAB within
+// the navigation bar kind of like how they do it in discord"; brought
+// forward the same evening: "That's also work on the direct
+// messaging system for friends") ──
+// This reverses the v2.0.0 "lobby chat only — no private DMs" line,
+// on Paul's word, with his two settled design points: friends ONLY,
+// and a Messages tab in the sidebar, Discord-style (conversation
+// list + open thread). Data model (RTDB, project
+// thirteen-pages-project):
+//   dms/<convKey>/meta      { participants: {uidA: true, uidB: true},
+//                             lastText, lastTs,
+//                             unread: {uidA: n, uidB: n} }
+//   dms/<convKey>/messages/<pushId>  { from, text, ts }
+// convKey = the two uids sorted and joined with "__" — one
+// conversation per pair, derivable by either side with no lookup.
+// A per-user index (users/<uid>/dmIndex/<convKey> = true) says
+// which conversations are mine; this module listens to the index
+// and to every conversation's meta, so the sidebar unread badge
+// and the Messages page stay live on every page. Sending is gated
+// three ways here (and again by the database rules): signed in, a
+// confirmed friend (users/<uid>/friends), and the shared
+// profanity/slander filter — the same guard as names, descriptions
+// and lobby chat. If a friendship ends, the thread stays readable
+// but the composer closes (the Messages page shows the note);
+// history is never deleted. In-app only: no push notifications.
+const DM_MAX_LEN = 1000;
+function dmConvKey(uidA, uidB){
+  return [String(uidA), String(uidB)].sort().join("__");
+}
+function dmOtherUid(convKey, myUid){
+  const parts = String(convKey || "").split("__");
+  if (parts.length !== 2) return "";
+  if (parts[0] === myUid) return parts[1];
+  if (parts[1] === myUid) return parts[0];
+  return "";
+}
+function dmIsFriend(friendUid){
+  return !!(RRG.user && friendUid && RRG.friends && RRG.friends[friendUid]);
+}
+function rrgDmRecount(){
+  let total = 0;
+  if (RRG.user){
+    const uid = RRG.user.uid;
+    Object.keys(RRG._dmMetas).forEach(function(key){
+      const meta = RRG._dmMetas[key];
+      if (meta && meta.unread && typeof meta.unread[uid] === "number") total += meta.unread[uid];
+    });
+  }
+  RRG.dmUnreadTotal = total;
+  return total;
+}
+function rrgRenderDmBadge(){
+  const badge = $("sbMsgBadge");
+  if (!badge) return;
+  const total = RRG.dmUnreadTotal || 0;
+  badge.textContent = total > 99 ? "99+" : String(total);
+  badge.hidden = total <= 0;
+}
+function rrgDmSyncMetaListeners(index){
+  const db = RRG._db;
+  if (!db || !RRG.user) return;
+  const wanted = index || {};
+  Object.keys(RRG._dmRefs).forEach(function(key){
+    if (!wanted[key]){
+      try { RRG._dmRefs[key].ref.off("value", RRG._dmRefs[key].cb); } catch(e){}
+      delete RRG._dmRefs[key];
+      delete RRG._dmMetas[key];
+    }
+  });
+  Object.keys(wanted).forEach(function(key){
+    if (RRG._dmRefs[key]) return;
+    const ref = db.ref("dms/" + key + "/meta");
+    const cb = function(snapshot){
+      RRG._dmMetas[key] = snapshot.val() || null;
+      rrgDmRecount();
+      rrgRenderDmBadge();
+      rrgEmit();
+    };
+    RRG._dmRefs[key] = { ref: ref, cb: cb };
+    ref.on("value", cb, function(){});
+  });
+  rrgDmRecount();
+  rrgRenderDmBadge();
+}
+function rrgDmAttachIndex(){
+  if (!RRG.user || !RRG._db) return;
+  rrgListen(RRG._db.ref("users/" + RRG.user.uid + "/dmIndex"), function(snapshot){
+    rrgDmSyncMetaListeners(snapshot.val() || {});
+  });
+}
+function rrgDmDetach(){
+  Object.keys(RRG._dmRefs).forEach(function(key){
+    try { RRG._dmRefs[key].ref.off("value", RRG._dmRefs[key].cb); } catch(e){}
+  });
+  RRG._dmRefs = {};
+  RRG._dmMetas = {};
+  RRG.dmUnreadTotal = 0;
+  rrgRenderDmBadge();
+}
+// Send one direct message. Returns { ok, msg?, key? } and never
+// throws. The whole send is ONE root update — meta (preview +
+// unread maths), the message itself, and both sides' dmIndex
+// entries land together or not at all. The sender's own unread
+// for the conversation zeroes: replying means you've seen it.
+RRG.dmSend = async function(friendUid, rawText){
+  if (!RRG.user || !RRG._db) return { ok: false, msg: "Sign in first, then you can message friends." };
+  if (!dmIsFriend(friendUid)) return { ok: false, msg: "You can only message people on your friends list." };
+  const text = String(rawText || "").trim().replace(/\s+/g, " ").slice(0, DM_MAX_LEN);
+  if (!text) return { ok: false, msg: "Write a message first." };
+  if (containsProfanity(text)) return { ok: false, msg: "That message isn't allowed — please reword it." };
+  const me = RRG.user.uid;
+  const key = dmConvKey(me, friendUid);
+  const db = RRG._db;
+  const now = firebase.database.ServerValue.TIMESTAMP;
+  const meta = RRG._dmMetas[key] || null;
+  const theirUnread = (meta && meta.unread && typeof meta.unread[friendUid] === "number") ? meta.unread[friendUid] : 0;
+  const participants = {};
+  participants[me] = true;
+  participants[friendUid] = true;
+  const unread = {};
+  unread[me] = 0;
+  unread[friendUid] = theirUnread + 1;
+  const msgRef = db.ref("dms/" + key + "/messages").push();
+  const updates = {};
+  updates["dms/" + key + "/meta"] = { participants: participants, lastText: text, lastTs: now, unread: unread };
+  updates["dms/" + key + "/messages/" + msgRef.key] = { from: me, text: text, ts: now };
+  updates["users/" + me + "/dmIndex/" + key] = true;
+  updates["users/" + friendUid + "/dmIndex/" + key] = true;
+  try {
+    await db.ref().update(updates);
+    return { ok: true, key: key };
+  } catch(e){
+    return { ok: false, msg: "That message couldn't be sent just then. Please check your connection and try again." };
+  }
+};
+// Zero my unread count for one conversation (opening the thread,
+// and again whenever a message lands while it's open). A no-op
+// when it's already zero, so it never writes pointlessly.
+RRG.dmMarkRead = function(convKey){
+  if (!RRG.user || !RRG._db || !convKey) return;
+  const me = RRG.user.uid;
+  const meta = RRG._dmMetas[convKey];
+  if (!meta || !meta.unread || !meta.unread[me]) return;
+  try {
+    const p = RRG._db.ref("dms/" + convKey + "/meta/unread/" + me).set(0);
+    if (p && p.catch) p.catch(function(){});
+  } catch(e){}
+};
+// Exposed for the Messages page (and the test harness).
+RRG.dmConvKey = dmConvKey;
+RRG.dmOtherUid = dmOtherUid;
+RRG.dmIsFriend = dmIsFriend;
+
 // ── Project theme (v2.3.0 — Paul: "make the dark mode part of the
 // settings and mini settings", "and take it away from the 13 pages
 // origin toolbar") ──
@@ -1289,6 +1449,7 @@ function rrgSessionClear(){ rrgSessionSet(null); }
 function rrgPageName(){
   const p = window.location.pathname || "";
   if (/game\.html$/.test(p)) return "game";
+  if (/messages\.html$/.test(p)) return "messages";
   if (/settings\.html$/.test(p)) return "settings";
   if (/home\.html$/.test(p)) return "home";
   return "signin";
@@ -1351,8 +1512,17 @@ function renderShell(){
   const sb = $("sidebar");
   if (sb){
     const item = function(href, icon, label, key){
+      // v2.4.0: the Messages item carries the unread badge (total
+      // across conversations, hidden at zero). renderShell rebuilds
+      // the sidebar on every RRG change, so the badge is written
+      // from the live total here; rrgRenderDmBadge also updates it
+      // in place the moment a meta lands.
+      const badge = key === "messages"
+        ? '<span class="sb-badge" id="sbMsgBadge"' + ((RRG.dmUnreadTotal || 0) > 0 ? "" : " hidden") + ">" +
+          ((RRG.dmUnreadTotal || 0) > 99 ? "99+" : String(RRG.dmUnreadTotal || 0)) + "</span>"
+        : "";
       return '<a class="sb-item' + (page === key ? " active" : "") + '" href="' + href + '">' +
-        '<span class="sb-icon">' + icon + '</span><span class="sb-label">' + label + "</span></a>";
+        '<span class="sb-icon">' + icon + '</span><span class="sb-label">' + label + "</span>" + badge + "</a>";
     };
     sb.innerHTML =
       '<div class="sb-backdrop" id="sbBackdrop"></div>' +
@@ -1360,6 +1530,7 @@ function renderShell(){
         '<nav class="sb-nav">' +
           item("home.html", "🏠", "Home", "home") +
           item("home.html#friends", "👥", "Friends", "friends") +
+          item("messages.html", "💬", "Messages", "messages") +
           item(READ_URL, "📖", "13 Pages Origin", "read") +
           item("game.html", "🎮", "13 Pages Showdown", "game") +
           item("settings.html", "⚙️", "Settings", "settings") +
