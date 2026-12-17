@@ -125,7 +125,11 @@ h1 .gold{ color:var(--accent); }
    line, so the word is underneath and blue by construction, not by
    one property surviving. check-v231.js asserts the COMPUTED styles
    (real cascade), not the rule text, and includes the stripped-CSS
-   negative control that reproduces the live failure. */
+   negative control that reproduces the live failure.
+   v2.5.17: home.html carries this same variant with the word
+   "Home" under the lockup (Paul, 17 Dec 2026) — the rules below
+   are the ONE shared set for both pages; there is no home-only
+   copy of any band rule. */
 .logo-band.with-word{ display:flex; flex-direction:column; align-items:center; justify-content:center; height:188px; }
 .logo-band-word{ display:block; width:100%; text-align:center; margin-top:4px; font-size:1.08rem; font-weight:600;
   letter-spacing:.42em; text-indent:.42em; color:var(--gold); line-height:1.3;

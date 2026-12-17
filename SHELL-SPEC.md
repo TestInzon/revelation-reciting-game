@@ -451,6 +451,34 @@ the custom scrollbar is **8px** wide and `html` carries
 and the right-anchored chip's x — cannot depend on whether the page
 under it happens to scroll.
 
+## Hero band (family pattern — sign-in v2.2.6, Showdown v2.2.9, Home v2.5.17)
+
+The hero band is a page-content element, not part of the top-bar
+shell, but it is a **family pattern**: one shared markup shape and
+one shared rule set in `app.css`, used by every page that carries
+it — never a per-page copy.
+
+- **Markup:** `<div class="logo-band with-word">` holding the
+  `assets/logo-full.png` lockup (`width="1323" height="983"`, alt
+  "13 Pages — Alpha and Omega over an open book") and a
+  `<span class="logo-band-word">` carrying the page's word. The
+  page's `.home-tagline` follows verbatim as the slim line under
+  the band. The sign-in page (index.html) uses the plain
+  `.logo-band` — the bare lockup, no word.
+- **Geometry (locked, from the shared rules):** logo **132px**
+  tall (**102px** at ≤640px); `.with-word` band height **188px**
+  (**156px** at ≤640px); word set in `var(--gold)` (Muse blue),
+  Lexend 600, **1.08rem** (0.98rem small), letter-spacing .42em.
+  The band height is locked and the img carries its dimensions +
+  aspect-ratio, so the space is reserved before the image loads —
+  **nothing shifts** (no-snapping rule).
+- **Pages:** index.html — bare lockup (v2.2.6); game.html —
+  "Showdown" (v2.2.9); home.html — "Home" (**v2.5.17**, Paul,
+  17 Dec 2026: *"Add the hero logo to Home, with "Home" under
+  it"* — Home was the only page in the family without the band).
+  13 Pages Origin carries its own band with "Origin" (its v2.8.7)
+  in the Origin repo, same pattern.
+
 ## Known differences (from the cross-page check, 16 Dec 2026)
 
 The automated check (`check-v253.js` section F: the v2.5.0 property set
