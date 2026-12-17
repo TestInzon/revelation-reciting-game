@@ -36,7 +36,6 @@ html{ scrollbar-gutter: stable; }
   --surface:#FFFFFF; --field-bg:#FFFFFF; --hairline:#E7EEF5;
   --pill-bg:rgba(255,255,255,.96);
   --pill-shadow:0 2px 6px rgba(16,42,80,.07), 0 10px 28px rgba(16,42,80,.09);
-  --tabbar-bg:rgba(255,255,255,.97);
   --danger-tint:#FFF7F5; --danger-tint-2:#FFF4F2; --danger-border:#F3C6C0;
   --shadow:0 1px 3px rgba(16,42,80,.06), 0 8px 24px rgba(16,42,80,.06);
 }
@@ -67,7 +66,6 @@ html{ scrollbar-gutter: stable; }
   --surface:#131D27; --field-bg:#1B2A3A; --hairline:#22303F;
   --pill-bg:rgba(19,29,39,.96);
   --pill-shadow:0 2px 6px rgba(0,0,0,.50), 0 10px 28px rgba(0,0,0,.42);
-  --tabbar-bg:rgba(19,29,39,.97);
   --danger-tint:#2E1A17; --danger-tint-2:#331D19; --danger-border:#5C2E28;
   --shadow:0 1px 3px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
 }
@@ -473,7 +471,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
    v2.2.2 (Paul: "I like the bible.com implementation of top bar and
    collapsible nav bar. that it runs whole way through the top"): the
    bar is now FIXED across the FULL viewport width at the very top,
-   above the sidebar in z-order (bar 70 > sidebar 60 > backdrop 55);
+   above the sidebar in z-order (bar 70 > sidebar 60; profile panel 80);
    the sidebar starts BELOW the bar (top:54px) and slides/collapses in
    the space under it. The body's top padding (72px; 68px on small
    screens) reserves exactly the bar's 54px + the old 18px/14px gap,
@@ -632,6 +630,13 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   visibility:hidden; pointer-events:none;
   transition:opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
 @media (prefers-reduced-motion: reduce){ .sidebar{ transition:none; } }
+/* v2.5.15: while the shell re-syncs a stale painted sidebar state
+   on pageshow (rrgResyncSidebarOnShow in app-common.js), the
+   correction must not ANIMATE — the panel was never "opened" by
+   the user on this page; it is being set right, so it appears in
+   its corrected state outright. The class lives on <html> only
+   for the duration of that one re-application. */
+html.sb-resync .sidebar{ transition:none !important; }
 .sb-nav{ display:flex; flex-direction:column; gap:4px; }
 .sb-item{ display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink-mid);
   font-weight:600; font-size:.96rem; padding:8px 12px; border-radius:12px; white-space:nowrap; }
@@ -639,7 +644,14 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 .sb-item.active{ background:var(--accent); color:#fff; }
 .sb-icon{ flex:none; width:24px; text-align:center; font-size:1.08rem; }
 .sb-label{ overflow:hidden; text-overflow:ellipsis; }
-.sb-backdrop{ display:none; }
+/* v2.5.14: there are NO .sb-backdrop rules any more — the element
+   and the page dim behind the menu card are deleted at every width
+   (Paul, 17 Dec 2026, 2:41 PM AEDT: "the grey tint that encompasses
+   the page once that top left pill is selected"). Origin deleted
+   its backdrop in its v2.8.20; the hub's ≤899px dim was the last
+   one in the Project. Closing the drawer by tapping elsewhere is
+   the shell's observing pointerdown handler now (app-common.js),
+   which never swallows the tap. */
 @media (min-width:900px){
   html.sb-expanded .sidebar{ transform:none; opacity:1; visibility:visible;
     pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility 0s; }
@@ -656,30 +668,23 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   .sidebar{ width:min(280px, calc(100vw - 24px)); }
   body.sb-drawer-open .sidebar{ transform:none; opacity:1; visibility:visible; pointer-events:auto;
     transition:opacity .22s ease, transform .22s ease, visibility 0s; }
-  .sb-backdrop{ display:block; position:fixed; inset:0; z-index:55; background:rgba(16,24,32,.42);
-    opacity:0; pointer-events:none; transition:opacity .3s ease; }
-  body.sb-drawer-open .sb-backdrop{ opacity:1; pointer-events:auto; }
 }
-body.in-round .sidebar, body.in-round .sb-backdrop{ display:none !important; }
-.tabbar{ display:none; }
+body.in-round .sidebar{ display:none !important; }
 .roundbar{ display:none; align-items:center; gap:12px; height:54px; padding:0 14px;
   position:fixed; top:0; left:0; right:0; z-index:70; margin:0;
   background:var(--surface); border-bottom:1px solid var(--border); }
 .roundbar .round-label{ flex:1; font-weight:600; font-size:.97rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .roundbar .round-exit{ flex:none; width:38px; height:38px; padding:0; border-radius:50%; font-size:1rem; }
-body.in-round .topbar, body.in-round .tabbar{ display:none !important; }
+body.in-round .topbar{ display:none !important; }
 body.in-round .roundbar{ display:flex; }
 @media (max-width:560px){
   .topbar{ padding:0 12px; gap:8px; }
   .tb-word{ display:none; } /* the logo mark alone carries the brand on small screens */
-  .tabbar{ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
-    background:var(--tabbar-bg); border-top:1px solid var(--border);
-    padding:8px 8px calc(8px + env(safe-area-inset-bottom)); }
-  .tabbar a{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
-    text-decoration:none; color:var(--ink-light); font-size:1.15rem; padding:4px 0; border-radius:12px; }
-  .tabbar a span{ font-size:.68rem; font-weight:600; }
-  .tabbar a.active{ color:var(--accent); background:var(--inset-2); }
-  body{ padding-bottom:92px; }
+  /* v2.5.13: the ≤560px bottom tab bar (Home / Read / Play) is gone
+     entirely — Paul: "remove the Home Read Play bar at the bottom
+     globally" (17 Dec 2026) — and with it the body padding-bottom:92px
+     that existed only to clear it; the base 64px bottom padding now
+     applies at this width like every other. */
 }
 
 /* ── 13 Pages Project background (shared pattern, adopted v2.1.0;

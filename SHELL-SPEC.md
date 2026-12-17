@@ -53,11 +53,12 @@ Implementations of this spec:
      (avatar img 30px + name span), `aria-haspopup="dialog"`;
    - otherwise (and not on the sign-in page): `a.tb-signin` "Sign in" → sign-in page.
 
-Sidebar markup (hub `renderShell()`): `div.sb-backdrop#sbBackdrop` +
-`aside.sidebar#projSidebar` → `nav.sb-nav` with six `a.sb-item` in this order:
+Sidebar markup (hub `renderShell()`): `aside.sidebar#projSidebar` → `nav.sb-nav` with six `a.sb-item` in this order:
 🏠 Home · 👥 Friends · 💬 Messages · 📖 13 Pages Origin · 🎮 13 Pages Showdown · ⚙️ Settings
 (each = `span.sb-icon` + `span.sb-label`). **No sidebar head/logo block**
-(v2.2.6 declutter — the bar carries the brand).
+(v2.2.6 declutter — the bar carries the brand). **No backdrop element**
+(v2.5.14 — the dim behind the card is deleted at every width; see
+Behaviours, "Outside press closes the menu card").
 
 **Messages unread badge (v2.4.0):** the Messages item additionally
 carries `span.sb-badge#sbMsgBadge` — the total unread direct-message
@@ -169,8 +170,6 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.pp-action` | margin-top | 8px | same |
 | `.pp-music-row` | gap | 12px | same |
 | `.pp-theme .theme-seg-btn` | padding | 8px 0 | same |
-| `.tabbar` (≤560px, shell-rendered) | padding | 8px 8px calc(8px + env(safe-area-inset-bottom)) | same |
-| `.tabbar a` (≤560px) | padding / gap | 4px 0 / 2px | same |
 | `.theme-seg` | background / border / radius / padding | #EAF1F8 / 1px solid #DCE5EE / 999px / 4px | #1B2A3A / 1px solid #263646 / same |
 | `.theme-seg-btn` | font-size / padding / color | .92rem / 8px 16px / #3D4C5C | same / same / #B9C9D8 |
 | `.theme-seg-btn.on` | background / border-color / color | #0064D1 / #0064D1 / #FFFFFF | #4C9AFF / #4C9AFF / #0D141B |
@@ -202,8 +201,13 @@ to every shell element, not just the sidebar Paul screenshotted:
   heights do not change: left pill 50px, chip slot 132×40 fixed.
 - **Edges line up:** the bar's padding is 12px, so the pills'
   outer edges align with the floating panels' 12px screen insets.
-- The mobile tab bar (shell-rendered) joins the system at ≤560px:
-  bar padding 8px (+ safe-area), items 4px 0 with a 2px gap.
+- The mobile tab bar (shell-rendered) joined the system at ≤560px
+  while it existed (bar padding 8px + safe-area, items 4px 0 with a
+  2px gap). **Removed entirely in v2.5.13** (Paul, 17 Dec 2026:
+  "remove the Home Read Play bar at the bottom globally") — the
+  rows above went with it, and the ≤560px body padding-bottom:92px
+  that existed only to clear it is gone; the sidebar is the way
+  around at every width.
 - Audited and already even, so unchanged: `.pp-panel` padding
   16px, `.theme-seg` padding/gap 4px/4px, `.pp-switch` padding
   4px 0, `.sb-nav` gap 4px, `.sb-icon` width 24px.
@@ -211,19 +215,22 @@ to every shell element, not just the sidebar Paul screenshotted:
   until it lands, the cross-page check names the spacing rows as
   the in-flight set.
 
-Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
+Z-order: top bar 70 > sidebar 60 (profile panel 80). (Until v2.5.14
+a backdrop sat at 55; the element and its layer went together.)
 
 ## Breakpoints
 
 - **≤560px:** `.topbar` padding 0 12px, gap 8px; `.tb-word` hidden (the logo
   mark alone carries the brand — the left pill shrinks to menu + logo);
-  `.tb-session` font-size .8rem, padding 4px 12px; the shell-rendered
-  `.tabbar` shows with the v2.5.9 spacing above (body padding-bottom
-  92px clears it).
+  `.tb-session` font-size .8rem, padding 4px 12px. (Until v2.5.13 a
+  shell-rendered bottom tab bar showed at this width, with body
+  padding-bottom 92px clearing it; both are removed — the base 64px
+  bottom padding applies here like everywhere.)
 - **≤899px (hub):** sidebar is an overlay drawer (`body.sb-drawer-open`)
   — since v2.5.3 the SAME floating card as the desktop panel (top 62px /
-  left 12px / bottom 12px / radius 20px), width min(280px, 100vw − 24px),
-  backdrop shown; the menu button toggles the drawer.
+  left 12px / bottom 12px / radius 20px), width min(280px, 100vw − 24px);
+  **no backdrop and no page dim at this width either (v2.5.14)**; the
+  menu button toggles the drawer, and an outside press closes it.
 - **≥900px (hub):** the sidebar is simply shown or hidden (two states —
   the hamburger toggles; a stored `mini` from before v2.5.6 loads as
   shown and is re-persisted as `expanded`). Since v2.5.3 the panel floats OVER the content:
@@ -241,9 +248,26 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   v2.5.6 — the mini state is abolished; the button is the ONLY sidebar
   control — no buttons inside the sidebar) and carries
   `aria-expanded` reflecting shown/hidden (the drawer's open/closed
-  state at ≤899px); ≤899px it toggles the drawer. Esc or a backdrop click closes the drawer;
+  state at ≤899px); ≤899px it toggles the drawer. Esc or an outside press closes the drawer;
   choosing a nav link closes it too.
-- **Outside click closes the menu card (v2.5.12 — Paul, 17 Dec 2026, voice call: he likes that Origin's card, and the profile pill's card, disappear when he clicks away, and asked for it on Home, Friends, Messages, Showdown and Settings):** on desktop (≥900px), when the sidebar is shown, a press anywhere outside the card (and not on the menu button) closes it — through the same `rrgSetSidebar` state path as the hamburger, so the stored state (`rrgSidebar`) follows the visible state and the card stays closed on the next page load. The mechanism mirrors the profile panel's outside-click close (a once-wired document `pointerdown`); the event is never swallowed — the clicked element still receives its click normally. Clicks inside the card never close it. At ≤899px nothing changes: the drawer keeps its backdrop path.
+- **Outside press closes the menu card — at every width, and nothing dims (v2.5.12 desktop; v2.5.14 unified — Paul, 17 Dec 2026, voice call: he likes that Origin's card, and the profile pill's card, disappear when he clicks away, and asked for it on Home, Friends, Messages, Showdown and Settings; clarified 17 Dec 2026, 2:41 PM AEDT: "the grey tint that encompasses the page once that top left pill is selected"):** when the menu is open, a press anywhere outside the card — and outside the top bar and the profile panel, which sit above where the backdrop used to be — closes it, through the same `rrgSetSidebar` state path as the hamburger, so the stored state (`rrgSidebar`) follows the visible state and the card stays closed on the next page load. The mechanism is the shell's once-wired observing document `pointerdown` (`rrgSidebarOutsideDown`); the event is never swallowed — the clicked element still receives its click normally. Presses inside the card never close it. **There is no backdrop and no page dim at any width:** Origin deleted its backdrop in its v2.8.20 and the hub's ≤899px dim was the last one standing; v2.5.14 deletes the hub's backdrop element, its CSS and its click handler, and this handler — which already closed the desktop card — is now the tap-to-close at ≤899px too (asking `rrgMenuOpenNow()`, the one open-answer for both widths, and closing through `rrgSetSidebar`, which also clears the drawer's body class). The difference Origin's v2.8.20 changelog flagged ("Origin dims at no width, the hub dims at ≤899") is **RESOLVED: neither side dims anywhere**.
+- **Shell state re-sync on pageshow (v2.5.15):** the sidebar state a hub
+  page PAINTS is only as fresh as the moment its copy was created —
+  and hub pages are preloaded (prerendered) copies of each other, so a
+  copy activated later can arrive wearing the state the key held when
+  the copy was made, not the state it holds now (the intermittent
+  Origin→hub "menu arrived closed" failures of 17 Dec 2026, with the
+  key itself probed "expanded" throughout). On every hub page the
+  shell therefore re-syncs on **`pageshow`** — the event that fires
+  for a normal load, a prerender activation and a back/forward-cache
+  restore alike — and, belt-and-braces, on **`prerenderingchange`**
+  (which this codebase already listens for in `RRG.init`'s boot
+  gate): the painted state is compared with the live
+  `rrgSidebarState()`, a match is a pure no-op, and a mismatch is
+  re-applied through `rrgSetSidebar` with the panel's transition
+  suppressed (`html.sb-resync`), so the correction never replays
+  the opening fade. A preloaded copy can no longer show a stale
+  menu state.
 - **Profile chip (hub):** opens the profile panel (mini settings) — profile
   summary + Edit profile, per-tracker switches, **Theme control (v2.3.0)**,
   music block on the Showdown page only, account actions. Closes on outside
@@ -299,7 +323,10 @@ next time?"):
 - **Sidebar persistence:** `localStorage rrgSidebar`, values
   `"expanded" | "hidden"` (a legacy `"mini"` loads as shown and is
   re-persisted), applied pre-paint by the identical snippet in
-  every hub page. Origin's drawer remembers nothing (D7 — the
+  every hub page. Since **v2.5.15** the applied state is also
+  re-synced from the live key on every `pageshow` (see Behaviours),
+  so a state baked into a preloaded copy cannot survive being
+  shown. Origin's drawer remembers nothing (D7 — the
   recorded consequence of its by-design always-overlay drawer, B-2;
   the difference is now a stated contract, not an accident).
 - **Profile panel contents:** profile head → ✏️ Edit profile →
@@ -310,15 +337,20 @@ next time?"):
   **Origin mirrors this full panel** (sibling build). The panel is
   `role="dialog"` with `aria-label="Profile and mini settings"`
   (D17 — Origin's label, adopted on the hub in v2.5.7).
-- **Drawer closes:** Esc, backdrop click and nav-link click all
+- **Drawer closes:** Esc, outside press and nav-link click all
   close the drawer and re-sync `aria-expanded`, on both sides.
+  (Until hub v2.5.14 the hub's third path was a backdrop click;
+  the backdrop is deleted — see Behaviours.)
 - **Hub scaffolding:** every hub page carries `<div id="topbar">`,
-  `<div id="sidebar">`, `<div id="tabbar">` and
+  `<div id="sidebar">` and
   `<canvas id="projBg">`, plus the two pre-paint snippets (theme,
   sidebar state) byte-identical across all five pages. Page-specific
   extra snippets (index's routing, home's boot-data) are per-page
   design, recorded here so they are not re-flagged (D24). The
-  Messages page's missing `#tabbar` was D23 — closed in v2.5.7.
+  Messages page's missing `#tabbar` was D23 — closed in v2.5.7;
+  the `#tabbar` placeholder itself was retired on all five pages in
+  v2.5.13, when the bottom tab bar was removed, so scaffold parity
+  is now the three elements above.
 - **A shell part owns its paint:** no shell element may rely on a
   global element rule for a contract property (D1's lesson — the
   contract test proves `.tb-menu` resolves identically with the
@@ -377,6 +409,11 @@ multi-page; the browser does the work:
   presence, register `onDisconnect`, backfill trackers or claim a
   username before activation (a discarded prerender's disconnect
   would mark the player offline while they are active elsewhere).
+  One state DOES go stale in a preloaded copy — the painted
+  sidebar state, baked in when the copy was created — and since
+  **v2.5.15** the shell closes that class at show time: the
+  `pageshow` re-sync (see Behaviours) re-reads the live key on
+  activation, so the copy can only ever show the current state.
 
 ## Rendered geometry — verify after any shell change (v2.5.10)
 
@@ -500,3 +537,15 @@ Markup/behaviour-level differences the CSS property set does not cover
    drawer never had one). Origin's v2.8.14 landed while the hub
    build was in flight, carrying the identical appearance values,
    so the cross-page check again reports only item 1's width.
+10. **Closed — resolved (hub v2.5.14, 17 Dec 2026):** the page dim
+    behind the menu card. Origin deleted its backdrop at every
+    width in its v2.8.20, and its changelog flagged the remainder —
+    "Origin dims at no width, the hub dims at ≤899px" — as a
+    deliberate difference to record here. Paul then named the dim
+    itself as the thing he wanted gone (17 Dec 2026, 2:41 PM AEDT:
+    "the grey tint that encompasses the page once that top left
+    pill is selected"), and with his standing rule that change
+    comments apply to mobile AND desktop unless specified, hub
+    v2.5.14 deleted the hub's backdrop element, CSS and click
+    handler at every width, unifying the outside-press close
+    across widths. **Current state: neither side dims anywhere.**

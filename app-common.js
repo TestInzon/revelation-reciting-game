@@ -1533,6 +1533,13 @@ function rrgSetSidebar(state){
   const el = document.documentElement;
   el.classList.remove("sb-expanded", "sb-hidden");
   el.classList.add("sb-" + s);
+  // v2.5.14: "hidden" also closes the ≤899px drawer. The drawer is
+  // body-class driven (sb-drawer-open) while the desktop panel is
+  // html-class driven; since v2.5.14 ONE outside-press handler closes
+  // the menu at every width through this path, so this path must
+  // clear both representations of "open" or a narrow-screen close
+  // would write the key and leave the drawer standing.
+  if (s === "hidden" && document.body) document.body.classList.remove("sb-drawer-open");
   try { window.localStorage.setItem(SIDEBAR_KEY, s); } catch(e){}
   rrgSyncMenuAria();
 }
@@ -1580,18 +1587,79 @@ function rrgSidebarOutsideDown(ev){
   // once-wired document pointerdown that never touches the event —
   // no preventDefault, no stopPropagation — so the press still
   // lands on whatever he clicked (a link, a button, a verse
-  // control) exactly as before. Narrow screens return at once: the
-  // ≤899px drawer keeps its backdrop path, untouched.
-  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) return;
-  if (rrgSidebarState() === "hidden") return;
+  // control) exactly as before.
+  // v2.5.14 (Paul, 17 Dec 2026, 2:41 PM AEDT, clarifying his "blank
+  // tint on pill selection"): "the grey tint that encompasses the
+  // page once that top left pill is selected" — the backdrop dim.
+  // Origin deleted its backdrop at every width in its v2.8.20; the
+  // hub still dimmed behind its drawer at ≤899px, and the backdrop
+  // element was the ≤899px tap-to-close. With Paul's standing rule
+  // (change comments apply to mobile AND desktop unless specified)
+  // the hub now matches Origin exactly: there is NO backdrop at any
+  // width, and this handler is the tap-to-close at ≤899px too — it
+  // no longer returns on narrow screens. One coherent behaviour at
+  // every width: a press outside the menu card (and outside the
+  // top bar / profile panel, which sit above where the backdrop
+  // used to be) closes the menu, and the press is never swallowed,
+  // so the thing he tapped still activates. "Is it open" is asked
+  // of rrgMenuOpenNow() — the one answer for both widths (the
+  // drawer's body class at ≤899px, the remembered state on
+  // desktop) — and the close goes through the hamburger's own
+  // state path (rrgSetSidebar), which since this version also
+  // clears the drawer's body class, so the stored state follows
+  // the visible state and the card does not reappear on the next
+  // page load.
+  if (!rrgMenuOpenNow()) return;
   const t = ev && ev.target;
   if (!t || !t.closest) return;
-  if (t.closest("#projSidebar")) return; // inside the card — not an outside click
-  if (t.closest("#sbToggleBtn")) return; // the hamburger toggles it itself
-  // Close through the hamburger's own state path (rrgSetSidebar),
-  // so the stored state follows the visible state and the card
-  // does not reappear on the next page load.
+  if (t.closest("#projSidebar")) return; // inside the card — not an outside press
+  if (t.closest(".topbar")) return; // the bar's own controls (hamburger, chip) run their own handlers
+  if (t.closest("#sbToggleBtn")) return; // the hamburger toggles it itself (inside .topbar, named for clarity)
+  if (t.closest(".pp-panel")) return; // the profile panel sits above the menu; interacting with it is not an outside press
+  if (t.closest("#profilePanelPop")) return;
   rrgSetSidebar("hidden");
+}
+let rrgPageshowWired = false;
+function rrgResyncSidebarOnShow(){
+  // v2.5.15: re-sync the painted sidebar state from the LIVE key
+  // every time a hub page is SHOWN. Live checks on 17 Dec 2026
+  // repeatedly showed the hub arriving with its menu CLOSED after
+  // Paul left Origin with the menu open — while a probe page read
+  // the saved key ("rrgSidebar") as "expanded" throughout in a run
+  // where the same hop worked. The failure is intermittent, and
+  // the consistent explanation is a stale PRELOADED copy of the
+  // page: hub pages prerender each other (v2.5.4/v2.5.8), a
+  // prerendered copy paints its sidebar state from the key as it
+  // stood when the copy was CREATED (the pre-paint snippet runs
+  // then, and renderShell syncs its aria then), and if the key
+  // changed in between — Paul opening the menu on the page he was
+  // actually looking at — the activated copy arrived wearing the
+  // old state, with nothing anywhere that re-read the key. This
+  // handler is that re-read, on the one event that fires for
+  // every kind of showing: a normal load, a prerender activation
+  // and a back/forward-cache restore all fire pageshow. (The
+  // codebase also listens for prerenderingchange — RRG.init's
+  // boot gate — so the same handler is registered there too;
+  // whichever fires second finds the state already matching and
+  // does nothing.)
+  // It is a pure re-sync: the painted state is compared with
+  // rrgSidebarState() and, if they already match, the handler
+  // does NOTHING at all — no write, no aria churn, no animation.
+  // If they differ, the correction goes through the existing
+  // apply path (rrgSetSidebar — the only writes are the ones that
+  // path already makes) with the panel's transition suppressed
+  // for the duration: the panel was never "opened" on this page,
+  // it is being set right, so it must not re-fade into place.
+  const s = rrgSidebarState();
+  const el = document.documentElement;
+  const expanded = el.classList.contains("sb-expanded");
+  const hidden = el.classList.contains("sb-hidden");
+  const current = expanded && !hidden ? "expanded" : (hidden && !expanded ? "hidden" : null);
+  if (current === s) return;
+  el.classList.add("sb-resync");
+  rrgSetSidebar(s);
+  void el.offsetWidth; // settle the suppressed application before the class lifts
+  el.classList.remove("sb-resync");
 }
 let rrgEscWired = false;
 function renderShell(){
@@ -1658,7 +1726,10 @@ function renderShell(){
         '<span class="sb-icon">' + icon + '</span><span class="sb-label">' + label + "</span>" + badge + "</a>";
     };
     sb.innerHTML =
-      '<div class="sb-backdrop" id="sbBackdrop"></div>' +
+      // v2.5.14: there is no sb-backdrop element any more — the dim
+      // is deleted at every width (Paul, 17 Dec 2026, 2:41 PM AEDT;
+      // Origin's v2.8.20 pattern). The ≤899px tap-to-close it used
+      // to provide is rrgSidebarOutsideDown's job now.
       // v2.5.7 (audit D8/D3): the aside carries Origin's id,
       // projSidebar — the menu button's aria-controls names it, and
       // both sides now expose the same DOM hook to the contract test.
@@ -1694,30 +1765,41 @@ function renderShell(){
       // the shell so the highlight (and aria-current) follows.
       window.addEventListener("hashchange", function(){ renderShell(); });
     }
-    // v2.5.12: the outside-click close (rrgSidebarOutsideDown) —
+    // v2.5.12: the outside-press close (rrgSidebarOutsideDown) —
     // wired once, however often renderShell fires, so re-renders
     // never stack a second listener. A prerendered copy of the page
     // cannot be pressed before activation, and if the prerender is
     // discarded its document (and this listener) dies with it.
+    // v2.5.14: this is now the close path at EVERY width — the
+    // backdrop element and its click handler that used to stand
+    // below are deleted with the dim itself.
     if (!rrgSbOutsideWired){
       rrgSbOutsideWired = true;
       document.addEventListener("pointerdown", rrgSidebarOutsideDown);
     }
-    const bd = $("sbBackdrop");
-    if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); });
+    // v2.5.15: the pageshow re-sync (rrgResyncSidebarOnShow) —
+    // wired once, however often renderShell fires. Registered
+    // here, during the page's own boot, it is always in place
+    // before the page can be shown: on a normal load pageshow
+    // follows the load event, and on a prerendered copy this boot
+    // ran in the background, so the listener is waiting when the
+    // activation fires pageshow (and prerenderingchange).
+    if (!rrgPageshowWired){
+      rrgPageshowWired = true;
+      window.addEventListener("pageshow", rrgResyncSidebarOnShow);
+      document.addEventListener("prerenderingchange", rrgResyncSidebarOnShow);
+    }
     const navLinks = sb.querySelectorAll(".sb-item");
     for (let i = 0; i < navLinks.length; i++){
       navLinks[i].addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); });
     }
   }
-  const tabs = $("tabbar");
-  if (tabs){
-    tabs.className = "tabbar";
-    tabs.innerHTML =
-      '<a href="home.html" class="' + (page === "home" ? "active" : "") + '">🏠<span>Home</span></a>' +
-      '<a href="' + READ_URL + '">📖<span>Read</span></a>' +
-      '<a href="game.html" class="' + (page === "game" ? "active" : "") + '">🎮<span>Play</span></a>';
-  }
+  // v2.5.13 (Paul, 17 Dec 2026, 2:31 PM AEDT): "remove the Home Read
+  // Play bar at the bottom globally" — the shell-rendered bottom tab
+  // bar that used to be filled in here is removed entirely, at every
+  // width (Paul's standing rule the same minute: his change comments
+  // apply to mobile AND desktop unless specified). The sidebar is
+  // the way around now; the pages' #tabbar placeholders went with it.
   themeInit();
   rrgInstallPreloads();
   initProjectBackground();
