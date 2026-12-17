@@ -129,7 +129,7 @@ Resolved values (variables resolved; light / dark). Dark is
 | `.tb-session` | backdrop-filter / box-shadow / pointer-events | blur(6px) / the shared pill shadow / auto (its :hover keeps the orange tint wash over the blur) | same |
 | `.tb-session` | padding / border-radius / font-size / font-weight | 8px 16px / 999px / .88rem / 700 | same |
 | `.sidebar` | position / top / left / bottom | fixed / 62px / 12px / 12px | same |
-| `.sidebar` | width | 236px (≥900px) · min(236px, 100vw − 24px) as the ≤899px drawer | same |
+| `.sidebar` | width | 280px (≥900px) · min(280px, 100vw − 24px) as the ≤899px drawer | same |
 | `.sidebar` | border-radius | 20px | 20px |
 | `.sidebar` | background | rgba(255,255,255,.96) | rgba(19,29,39,.96) |
 | `.sidebar` | border | 1px solid #DCE5EE | 1px solid #263646 |
@@ -222,7 +222,7 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   92px clears it).
 - **≤899px (hub):** sidebar is an overlay drawer (`body.sb-drawer-open`)
   — since v2.5.3 the SAME floating card as the desktop panel (top 62px /
-  left 12px / bottom 12px / radius 20px), width min(236px, 100vw − 24px),
+  left 12px / bottom 12px / radius 20px), width min(280px, 100vw − 24px),
   backdrop shown; the menu button toggles the drawer.
 - **≥900px (hub):** the sidebar is simply shown or hidden (two states —
   the hamburger toggles; a stored `mini` from before v2.5.6 loads as
@@ -396,7 +396,7 @@ viewport for every page in one comparison):
 | Element | Reference rect |
 |---|---|
 | Left pill (`.tb-pill-left`) | **286×50 @ (13, 2)** |
-| Sidebar panel (`.sidebar`, open) | **x 13, y 65, width 234** (border-box; 236 declared − borders) |
+| Sidebar panel (`.sidebar`, open) | **x 13, y 65, width 278** (border-box; 280 declared − borders) |
 | Profile chip (`.tb-chip`) | **147×38**, same x on all five pages |
 | Sidebar item (`.sb-item`) | **43 high** (computed 42.78px — fractional; integer readings of 42 or 43 are both the same height) |
 | Top-bar gap | **13** |
@@ -421,14 +421,21 @@ per side) reports no standing differences and fails on anything new.
 (The v2.5.6 sidebar appearance rows are
 also covered by `check-v256.js` section F — see item 9.)
 
-1. **Closed (Origin v2.8.18, 17 Dec 2026):** `.sidebar` width — was
-   hub 236px vs Origin min(280px, 84vw), long listed as "by design".
-   Paul's screenshots of 17 Dec 2026 showed the difference plainly
-   (Origin's labels fit; the hub's truncate), and his standing rule of
-   the same day — common elements equal on all pages, no visible
-   by-design carve-outs for shared geometry — retired it. Origin now
-   uses the hub's exact form: `width: 236px`, capped at
-   `min(236px, calc(100vw - 24px))` at ≤899px.
+1. **Closed — converged at 280px (hub v2.5.11, 17 Dec 2026):**
+   `.sidebar` width — was hub 236px vs Origin min(280px, 84vw), long
+   listed as "by design". Paul's screenshots of 17 Dec 2026 showed
+   the difference plainly (Origin's labels fit; the hub's truncate),
+   and his standing rule of the same day — common elements equal on
+   all pages, no visible by-design carve-outs for shared geometry —
+   retired it. The pair first converged at the hub's 236px (Origin
+   v2.8.18 with hub v2.5.10; rendered measurement verified equal).
+   **Paul then superseded the direction (17 Dec 2026, 11:14 AM
+   AEDT): "Widen both popups so no label truncates"** — at 236px
+   the hub ellipsised "13 Pages Showdown", so both popups now sit
+   at **280px**. Current state: the hub declares `width: 280px`,
+   capped at `min(280px, calc(100vw - 24px))` at ≤899px (hub
+   v2.5.11); Origin's matching move back to 280px is its own next
+   build. No label truncates at 280px on either side.
 
 Markup/behaviour-level differences the CSS property set does not cover
 (observed in the code; alignment belongs to the Origin side):

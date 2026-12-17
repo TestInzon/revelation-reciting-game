@@ -601,7 +601,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
 .tb-chip span{ transition:opacity .3s ease; }
 .tb-chip:hover{ border-color:var(--accent); background:var(--inset-2); }
 .tb-chip .avatar-img{ width:30px; height:30px; vertical-align:middle; }
-.sidebar{ position:fixed; top:62px; left:12px; bottom:12px; width:236px; z-index:60;
+.sidebar{ position:fixed; top:62px; left:12px; bottom:12px; width:280px; z-index:60;
   background:var(--pill-bg); border:1px solid var(--border); border-radius:20px;
   backdrop-filter:blur(6px); box-shadow:var(--pill-shadow);
   display:flex; flex-direction:column; padding:16px;
@@ -621,7 +621,13 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
      action rows (16 + 12), so the two popups share one rhythm.
      Items: padding 8px 12px (was 9px 10px), icon-to-text gap
      12px (was 11px); the badge's right inset inside an item is
-     the same 12px as the icon's left inset. */
+     the same 12px as the icon's left inset.
+     v2.5.11 (Paul, 17 Dec 2026, 11:14 AM): width 236px → 280px.
+     Paul chose to widen BOTH popups to Origin's old width so no
+     label truncates: at 236px a label had 144px and "13 Pages
+     Showdown" ellipsised; at 280px it has 188px and fits (see
+     CHANGELOG v2.5.11 for the fit arithmetic). The ≤899px drawer
+     cap below follows: min(280px, calc(100vw - 24px)). */
   opacity:0; transform:translateY(-6px) scale(.985); transform-origin:top left;
   visibility:hidden; pointer-events:none;
   transition:opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
@@ -647,7 +653,7 @@ input[type="text"].confirm-input{ letter-spacing:.1em; text-transform:uppercase;
   /* The drawer is the same floating card (v2.5.3): same top/left/
      bottom insets and radius — only its width is capped so the card
      plus its 12px insets always fit a narrow screen. */
-  .sidebar{ width:min(236px, calc(100vw - 24px)); }
+  .sidebar{ width:min(280px, calc(100vw - 24px)); }
   body.sb-drawer-open .sidebar{ transform:none; opacity:1; visibility:visible; pointer-events:auto;
     transition:opacity .22s ease, transform .22s ease, visibility 0s; }
   .sb-backdrop{ display:block; position:fixed; inset:0; z-index:55; background:rgba(16,24,32,.42);
