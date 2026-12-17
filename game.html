@@ -241,8 +241,22 @@ function normWord(w){
   return w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 function tokeniseWords(text){
-  return text.split(/\s+/).map(function(w){ return { raw: w, norm: normWord(w) }; })
-    .filter(function(t){ return t.norm.length > 0; });
+  // v2.5.18 (Paul, 17 Dec 2026 — standing rule): a word counts as
+  // correct as long as it is included in what is written, so a
+  // dash-joined token counts as its separate words — "saw—that" in
+  // the text is the two words "saw" + "that", and a player who
+  // writes "saw that" has them both. The split happens here, in the
+  // ONE tokeniser, so it applies to both sides (the passage and the
+  // player's typing/speech transcript) and to every counter fed by
+  // these tokens. Split characters: hyphen-minus, en dash, em dash.
+  const tokens = [];
+  text.split(/\s+/).forEach(function(w){
+    w.split(/[-–—]+/).forEach(function(part){
+      const t = { raw: part, norm: normWord(part) };
+      if (t.norm.length > 0) tokens.push(t);
+    });
+  });
+  return tokens;
 }
 function lev(a, b){
   const n = a.length, m = b.length;
