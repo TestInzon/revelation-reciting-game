@@ -243,6 +243,7 @@ Z-order: top bar 70 > sidebar 60 > backdrop 55 (profile panel 80).
   `aria-expanded` reflecting shown/hidden (the drawer's open/closed
   state at ≤899px); ≤899px it toggles the drawer. Esc or a backdrop click closes the drawer;
   choosing a nav link closes it too.
+- **Outside click closes the menu card (v2.5.12 — Paul, 17 Dec 2026, voice call: he likes that Origin's card, and the profile pill's card, disappear when he clicks away, and asked for it on Home, Friends, Messages, Showdown and Settings):** on desktop (≥900px), when the sidebar is shown, a press anywhere outside the card (and not on the menu button) closes it — through the same `rrgSetSidebar` state path as the hamburger, so the stored state (`rrgSidebar`) follows the visible state and the card stays closed on the next page load. The mechanism mirrors the profile panel's outside-click close (a once-wired document `pointerdown`); the event is never swallowed — the clicked element still receives its click normally. Clicks inside the card never close it. At ≤899px nothing changes: the drawer keeps its backdrop path.
 - **Profile chip (hub):** opens the profile panel (mini settings) — profile
   summary + Edit profile, per-tracker switches, **Theme control (v2.3.0)**,
   music block on the Showdown page only, account actions. Closes on outside

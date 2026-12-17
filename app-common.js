@@ -1568,6 +1568,31 @@ function rrgToggleSidebar(){
   // used to cycle through (expanded → mini → hidden) is abolished.
   rrgSetSidebar(rrgSidebarState() === "hidden" ? "expanded" : "hidden");
 }
+let rrgSbOutsideWired = false;
+function rrgSidebarOutsideDown(ev){
+  // v2.5.12 (Paul, 17 Dec 2026, voice call): he likes that Origin's
+  // menu card — and the profile pill's card — disappear when he
+  // clicks away from them, and asked for the same on every hub page
+  // (Home, Friends, Messages, Showdown, Settings — one shell, so one
+  // handler covers all five). On desktop the sidebar used to stay
+  // open until the hamburger toggled it; now an outside press closes
+  // it. The mechanism mirrors the profile panel's exactly: a
+  // once-wired document pointerdown that never touches the event —
+  // no preventDefault, no stopPropagation — so the press still
+  // lands on whatever he clicked (a link, a button, a verse
+  // control) exactly as before. Narrow screens return at once: the
+  // ≤899px drawer keeps its backdrop path, untouched.
+  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) return;
+  if (rrgSidebarState() === "hidden") return;
+  const t = ev && ev.target;
+  if (!t || !t.closest) return;
+  if (t.closest("#projSidebar")) return; // inside the card — not an outside click
+  if (t.closest("#sbToggleBtn")) return; // the hamburger toggles it itself
+  // Close through the hamburger's own state path (rrgSetSidebar),
+  // so the stored state follows the visible state and the card
+  // does not reappear on the next page load.
+  rrgSetSidebar("hidden");
+}
 let rrgEscWired = false;
 function renderShell(){
   const page = rrgPageName();
@@ -1668,6 +1693,15 @@ function renderShell(){
       // from the Home page itself changes only the hash — re-render
       // the shell so the highlight (and aria-current) follows.
       window.addEventListener("hashchange", function(){ renderShell(); });
+    }
+    // v2.5.12: the outside-click close (rrgSidebarOutsideDown) —
+    // wired once, however often renderShell fires, so re-renders
+    // never stack a second listener. A prerendered copy of the page
+    // cannot be pressed before activation, and if the prerender is
+    // discarded its document (and this listener) dies with it.
+    if (!rrgSbOutsideWired){
+      rrgSbOutsideWired = true;
+      document.addEventListener("pointerdown", rrgSidebarOutsideDown);
     }
     const bd = $("sbBackdrop");
     if (bd) bd.addEventListener("click", function(){ document.body.classList.remove("sb-drawer-open"); rrgSyncMenuAria(); });
