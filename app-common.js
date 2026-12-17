@@ -1304,7 +1304,161 @@ RRG.completeEmailLink = async function(){
   lsSet("rrgSignInEmail", "");
   return true;
 };
+// ── Google sign-in (v2.5.16 — Paul, 17 Dec 2026) ──
+// A second way in beside the email link, added after the 16–17 Dec
+// lockout: the sign-in emails landed in spam, the retries tripped
+// Firebase's send limit, and sends were refused outright. Google
+// sign-in has no email to send and nothing to throttle. It hands off
+// to the EXACT same post-sign-in path as every other method —
+// onAuthStateChanged → rrgLoadAccount → the page's route() — so there
+// is no parallel logic anywhere: a Google user with a complete
+// profile goes home, a Google user without one gets the same
+// name + character flow an email user gets (that flow keys off
+// "signed in but no profile", never off how the player arrived).
+//
+// The account-exists case is the one that needs care. The project
+// keeps Firebase's "one account per email" ON, and Paul's real
+// account is an email-link account — so his first Google attempt
+// answers auth/account-exists-with-different-credential. The Google
+// credential from that error is stashed (below); the sign-in page
+// explains the situation and sends him an email link instead; and
+// the moment that email-link sign-in completes, the stash is linked
+// onto the SAME account with linkWithCredential. His uid — and
+// therefore his profile, stats, friends and name claim — never
+// changes, and from then on either way in works. Linking is a
+// courtesy, never a gate: any failure is reported and entry proceeds.
+const GOOGLE_LINK_KEY = "rrgPendingGoogleLink";
+const GOOGLE_REDIRECT_KEY = "rrgGoogleRedirect";
+// Set by RRG.consumePendingGoogleLink: "" | "linked" | "failed".
+RRG.googleLinkNote = "";
+RRG.stashPendingGoogleLink = function(error){
+  // The pending credential rides on the error: credentialFromError
+  // is the canonical extraction, error.credential the legacy shape.
+  // Only the rebuildable parts are stashed (the two OAuth tokens);
+  // the credential itself is rebuilt at link time.
+  let credential = null;
+  try {
+    if (firebase.auth && firebase.auth.GoogleAuthProvider && firebase.auth.GoogleAuthProvider.credentialFromError){
+      credential = firebase.auth.GoogleAuthProvider.credentialFromError(error);
+    }
+  } catch(e){}
+  if (!credential && error && error.credential) credential = error.credential;
+  const email = (error && error.email) ||
+    (error && error.customData && error.customData.email) || "";
+  const data = {
+    email: email,
+    idToken: credential && credential.idToken ? String(credential.idToken) : "",
+    accessToken: credential && credential.accessToken ? String(credential.accessToken) : ""
+  };
+  try { lsSet(GOOGLE_LINK_KEY, JSON.stringify(data)); } catch(e){}
+  return email;
+};
+RRG.pendingGoogleLink = function(){
+  try {
+    const raw = lsGet(GOOGLE_LINK_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data && (data.idToken || data.accessToken) ? data : null;
+  } catch(e){ return null; }
+};
+RRG.clearPendingGoogleLink = function(){
+  try { lsSet(GOOGLE_LINK_KEY, ""); } catch(e){}
+};
+RRG.pendingGoogleCredential = function(stash){
+  if (!stash || (!stash.idToken && !stash.accessToken)) return null;
+  try {
+    return firebase.auth.GoogleAuthProvider.credential(
+      stash.idToken || null, stash.accessToken || null);
+  } catch(e){ return null; }
+};
+RRG.signInWithGoogle = async function(){
+  if (!RRG._auth) return { status: "error", message: "Accounts are unavailable right now." };
+  const provider = new firebase.auth.GoogleAuthProvider();
+  // Paul has more than one Google account; always offer the chooser.
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    await RRG._auth.signInWithPopup(provider);
+    // Success needs nothing here: onAuthStateChanged loads the
+    // account and the page routes — the same path as an email link.
+    return { status: "signed-in" };
+  } catch(e){
+    const code = e && e.code ? e.code : "";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"){
+      // The player changed their mind — stay quiet, no error banner.
+      return { status: "cancelled" };
+    }
+    if (code === "auth/account-exists-with-different-credential"){
+      const email = RRG.stashPendingGoogleLink(e);
+      return { status: "account-exists", email: email };
+    }
+    if (code === "auth/popup-blocked"){
+      // Fall back to the full-page redirect; the result (or the
+      // account-exists error) is picked up by resolveGoogleRedirect
+      // when the browser comes back to the sign-in page.
+      try { lsSet(GOOGLE_REDIRECT_KEY, "1"); } catch(e2){}
+      try {
+        await RRG._auth.signInWithRedirect(provider);
+        return { status: "redirect" };
+      } catch(e3){
+        try { lsSet(GOOGLE_REDIRECT_KEY, ""); } catch(e4){}
+        return { status: "error", message: "Google sign-in didn't work just then. Please try again, or use an email link." };
+      }
+    }
+    return { status: "error", message: "Google sign-in didn't work just then. Please try again, or use an email link." };
+  }
+};
+RRG.resolveGoogleRedirect = async function(){
+  // Called by the sign-in page on load. Only runs when a redirect
+  // fallback is actually outstanding (the flag set in
+  // signInWithGoogle), so ordinary loads pay nothing. A successful
+  // redirect sign-in needs no handling — onAuthStateChanged routes
+  // it — but an account-exists refusal ONLY surfaces here.
+  if (!RRG._auth || !RRG._auth.getRedirectResult) return null;
+  let flagged = "";
+  try { flagged = lsGet(GOOGLE_REDIRECT_KEY) || ""; } catch(e){}
+  if (!flagged) return null;
+  try { lsSet(GOOGLE_REDIRECT_KEY, ""); } catch(e){}
+  try {
+    const result = await RRG._auth.getRedirectResult();
+    return result && result.user ? "signed-in" : null;
+  } catch(e){
+    if (e && e.code === "auth/account-exists-with-different-credential"){
+      RRG.stashPendingGoogleLink(e);
+      return "account-exists";
+    }
+    return "error";
+  }
+};
+RRG.consumePendingGoogleLink = async function(){
+  // After an email-link sign-in completes: if a Google credential is
+  // stashed, link it onto this (same) account. The stash is cleared
+  // in every terminal case — linked, failed, or unusable — so a
+  // stale stash can never retry-loop; it is KEPT only when nobody is
+  // signed in yet, for the sign-in that is still to come.
+  const stash = RRG.pendingGoogleLink();
+  if (!stash) return "none";
+  const user = RRG._auth && RRG._auth.currentUser;
+  if (!user) return "none";
+  RRG.clearPendingGoogleLink();
+  const credential = RRG.pendingGoogleCredential(stash);
+  if (!credential){
+    RRG.googleLinkNote = "failed";
+    return "failed";
+  }
+  try {
+    await user.linkWithCredential(credential);
+    RRG.googleLinkNote = "linked";
+    return "linked";
+  } catch(e){
+    // credential-already-in-use, provider-already-linked,
+    // requires-recent-login… all land here: the player is signed in
+    // regardless, and the page tells them Google wasn't connected.
+    RRG.googleLinkNote = "failed";
+    return "failed";
+  }
+};
 RRG.signOut = async function(){
+  RRG.clearPendingGoogleLink();
   if (!RRG._auth) return;
   try {
     if (RRG._presenceRef) await RRG._presenceRef.update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
