@@ -433,11 +433,11 @@ viewport for every page in one comparison):
 
 | Element | Reference rect |
 |---|---|
-| Left pill (`.tb-pill-left`) | **286×50 @ (13, 2)** |
-| Sidebar panel (`.sidebar`, open) | **x 13, y 65, width 278** (border-box; 280 declared − borders) |
+| Left pill (`.tb-pill-left`) | **288×50 @ (13, 2)** (width reconciled 17 Dec 2026 to check-rendered-geometry measurements — border-box 288.13; was: screenshot-derived v2.5.10 value 286) |
+| Sidebar panel (`.sidebar`, open) | **x 13, y 62, width 278** (border-box; 280 declared − borders) (y reconciled 17 Dec 2026 to check-rendered-geometry measurements — the CSS declares `top: 62px`; was: screenshot-derived v2.5.10 value 65) |
 | Profile chip (`.tb-chip`) | **147×38**, same x on all five pages |
 | Sidebar item (`.sb-item`) | **43 high** (computed 42.78px — fractional; integer readings of 42 or 43 are both the same height) |
-| Top-bar gap | **13** |
+| Top-bar gap | **9** (reconciled 17 Dec 2026 to check-rendered-geometry measurements; was: screenshot-derived v2.5.10 value 13) |
 
 Verify after ANY shell change, on the live pages: open the popup on
 index / home / game / settings / messages and compare these rects
@@ -450,6 +450,73 @@ the custom scrollbar is **8px** wide and `html` carries
 `scrollbar-gutter: stable` (v2.5.10), so the fixed top bar's width —
 and the right-anchored chip's x — cannot depend on whether the page
 under it happens to scroll.
+
+### Rendered geometry gate (automated, local — added 17 Dec 2026)
+
+The manual measurement above is now an automated gate:
+**`tests/check-rendered-geometry.js`** (hub repo). Run it with
+`node tests/check-rendered-geometry.js`. It renders every page of
+both sites LOCALLY in headless Chromium (the machine's
+`/opt/meta-chromium` build, driven over the DevTools protocol —
+no npm dependencies), at this section's reference viewport
+**1920×959**, as a guest, and measures the rendered boxes of the
+topbar, left pill, hamburger, mark, chip, sidebar + first item
+(open) and profile panel (open). Pages load from `file://` (this
+Chromium build blocks loopback HTTP with Local Network Access
+checks); the real Firebase SDK and real Lexend are fetched by
+Node and fulfilled into the page via CDP Fetch interception, and
+Firebase's endpoints are failed fast so the apps settle on their
+designed offline-guest path.
+
+**This gate is part of the definition of done for any shell
+change, run before deployment alongside check-shell-contract.js.**
+Tolerance is ±2px, cross-page spread and against the reference
+table above. A green code-level suite never overrules a red row
+here.
+
+First run (17 Dec 2026, local builds of hub v2.5.17 / Origin
+v2.8.22) — what it found, for the record:
+
+- **Cross-page equality held almost everywhere**: topbar, left
+  pill, hamburger, mark, chip height/position, sidebar x/width,
+  item height (42.78 exactly) and the panel's x/y/width are
+  identical on every page measured.
+- **The reference table's basis differs from rect measurement by
+  a few px, uniformly**: the table was screenshot-derived; the
+  gate reads border-box rects. Sidebar y reads **62** on every
+  page (table: 65 — the CSS declares `top: 62px`, so 62 is the
+  code's truth) and the derived top gap reads **9** (table: 13).
+  Left pill width reads **288.13** (table: 286). These are
+  uniform offsets, NOT page drift. **Reconciled in hub v2.5.19
+  (17 Dec 2026):** the three table rows now carry the rect
+  values (pill width 288, sidebar y 62, top gap 9), each
+  annotated with its screenshot-derived predecessor, and the
+  gate's own reference constants were updated to match — the
+  three REF rows pass from that build on.
+- **Two real micro-differences, both cascade-painted** (the class
+  the code-level contract cannot see):
+  1. The chip's name renders **1.64px narrower on Origin**
+     (chip 147.7 wide vs the hub's 149.34; same height, y, font).
+     Cause: the hub's global `button` rule (app.css) sets
+     `letter-spacing: .01em`; the hub chip is a `<button>`, so
+     its name is tracked out by 0.1488px/char. Origin has no
+     equivalent global button letter-spacing. Within the ±2px
+     tolerance, but it is a genuine difference, not noise.
+  2. **Origin's profile panel is 4.56px taller** than the hub's
+     (559.86 vs 555.3, non-game pages). Localised to the first
+     `.pp-action` row: on the hub it is a `<button>` (UA
+     line-height `normal` → 37px); on Origin the mirrored
+     Edit-profile action is an `<a>` (links to `home.html#edit`
+     by design) inheriting the panel's 1.55 line-height →
+     41.56px. Every other panel section matches to 0.01px.
+     An explicit line-height on `.pp-action` on one or both
+     sides closes it; it stands as the gate's first catch.
+     **Closed 17 Dec 2026:** Origin v2.8.23 and hub v2.5.19
+     both set `line-height: 1.25` explicitly on `.pp-action`
+     (1.25 × 15.2px = the 19px line box the button's UA
+     `normal` already produced → the same 37px row on both
+     elements, on both sites), so neither side's row height
+     rests on a UA default or an inherited value any more.
 
 ## Hero band (family pattern — sign-in v2.2.6, Showdown v2.2.9, Home v2.5.17)
 

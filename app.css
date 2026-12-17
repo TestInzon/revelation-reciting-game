@@ -760,9 +760,22 @@ body.in-round .roundbar{ display:flex; }
 .pp-section-title{ font-size:.76rem; font-weight:700; text-transform:uppercase;
   letter-spacing:.07em; color:var(--ink-light); margin-bottom:8px; }
 .pp-switch{ display:flex; padding:4px 0; font-size:.95rem; }
+/* v2.5.19: line-height is EXPLICIT on .pp-action. The class is
+   rendered by both <button> and <a> (Edit profile is a button on
+   the hub, a link on Origin; the Account rows mix the two on both
+   sides), and the two elements did not agree: a button takes the
+   UA line-height `normal` (Lexend → a 19px line box at .95rem →
+   a 37px row), a link inherits the panel's 1.55 (→ 23.56px →
+   41.56px). 1.25 × 15.2px (.95rem) = the same 19px line box the
+   button already rendered, so button rows are pixel-identical
+   and link rows join them at 37px — the row height is now the
+   class's own, independent of the element wearing it. (The
+   rendered-geometry gate's first catch, 17 Dec 2026; Origin's
+   half is its v2.8.23, same value.) */
 .pp-action{ display:block; width:100%; text-align:left; margin-top:8px;
   background:var(--inset-2); border:1px solid var(--border); border-radius:12px;
   padding:8px 12px; font-size:.95rem; font-weight:600; color:var(--ink);
+  line-height:1.25;
   text-decoration:none; cursor:pointer; font-family:inherit; }
 .pp-action:hover{ border-color:var(--accent); background:var(--inset); color:var(--ink); }
 .pp-action.pp-danger{ color:var(--red); }
